@@ -1,36 +1,83 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TalentLens
 
-## Getting Started
+**AI that helps candidates prepare and helps employers hire fairly. People make the decisions.**
 
-First, run the development server:
+Hiring in any sector (healthcare, sales, farming, logistics, tech and more) still starts with a pile of CVs and a first round that is slow, inconsistent and easy to game. Candidates rarely get to practise, or hear back why they didn't move on.
+
+TalentLens gives:
+- **Candidates:** a job board, a CV fit score with suggested edits, and practice interviews with a voice AI that sounds like an expert in their field.
+- **Employers:** an AI that reads the job description, designs a phased interview, screens every CV, and runs a fair, proctored first interview. Every score comes with evidence.
+
+## What's inside
+
+| For | Features |
+|---|---|
+| Candidates | Job board with sector search · CV check (fit score, gaps, suggested edits) · Practice interviews (voice, always-on mic, no interruptions) · Points with a free monthly allowance and top-ups · Shared interview report |
+| Employers | Upload a JD (PDF, Word, Markdown) → AI detects the domain, expert persona, key terms and licences to verify · Interview designer (conversation, spoken multiple-choice, video scenario; live vs practice difficulty) · AI CV screening and pipeline · Shortlist → booking link + live interview invite · Reports with evidence, PDF/TXT downloads, and share links for candidates |
+| Interviews | Questions generated per candidate for the same competency · Experts per domain · 2–3 sentences per turn, plain words · 15 s locked transitions between phases · Connection-strength tracking with pause and reconnect · Live proctoring: one face in focus, external monitor blocked; no video leaves the device |
+| Platform admins | Employer approvals and demo leads → pre-approved workspaces · Clients and usage (cost, revenue, margin per client, daily spend cap) · Editable plans, point rates and packs · Integrations (encrypted keys, one active payment provider) · AI agent configuration |
+| Everyone | Dark mode · Installable app (PWA) with an offline page · Mobile-first layouts |
+
+## AI orchestration
+
+Five agents run behind one gateway (`src/lib/ai/gateway.ts`). It records the cost of every call per client, enforces a platform-wide daily budget, and is provider-agnostic (DeepSeek by default; OpenAI, Anthropic and Moonshot supported).
+
+| Agent | Job |
+|---|---|
+| Analyst | Reads the JD plus the company profile and builds the job context pack: domain, persona, competencies, must-verify items. Also screens and reviews CVs |
+| Interviewer | Runs each phase as a domain expert, using layered context (below) |
+| Evaluator | Scores each phase against its rubric, with quoted evidence |
+| Reporter | Writes the employer report and the candidate-safe summary |
+| Scenario writer | Writes one realistic video scenario per role |
+
+The interviewer's context is layered:
+1. platform rules
+2. company profile
+3. job pack
+4. phase competency
+5. CV highlights
+6. a rolling conversation summary
+
+Layers 1–3 form a stable prefix that providers cache, which keeps long interviews accurate and cheap.
+
+**Voice:** speech-to-text runs in the browser (free and always on); text-to-speech uses Smallest.ai, cached per sentence, with the browser voice as a fallback.
+
+**Automation:** n8n workflows (`n8n/`) save each CV to the employer's Google Drive and log applicants in Google Sheets, tagged by fit level. Cal.com handles interview booking.
+
+## Run locally
+
+Requires Node 22 and Docker.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npx supabase start
+npm run db:reset        # schema + config seed + demo data
+npm run dev             # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Locally, AI, voice, SMS and payments run as realistic mocks until you add keys in **Admin → Integrations**, so every flow works offline.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Demo accounts (password `TalentLens!2026`):
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Account | Role |
+|---|---|
+| ama@candidate.example | Candidate |
+| hiring@northwind.example | Employer (tech) |
+| hr@korlehealth.example | Employer (healthcare) |
+| jobs@harbourline.example | Employer (logistics and agriculture) |
+| owner@kora.example | Employer awaiting approval |
+| admin@talentlens.example | Platform admin |
 
-## Learn More
+**Tests:** `npm test`. Covers the points ledger (including concurrency), payment crediting, webhook signatures and OAuth state.
 
-To learn more about Next.js, take a look at the following resources:
+## Tech
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Next.js 16 (App Router)
+- React 19 and TypeScript
+- Supabase (Postgres, Auth, Storage)
+- Plain CSS design system
+- pdf-lib for reports
+- MediaPipe face detection
+- Vercel hosting
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Architecture rules, the route map and the build log are in `BUILD_PLAN.md`; decisions are in `DECISIONS.md`; deployment is in `DEPLOY.md`.
