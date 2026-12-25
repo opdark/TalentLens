@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireEmployer } from "@/lib/auth";
 import { db } from "@/lib/supabase/server";
-import { fileToText } from "@/lib/files";
+import { contentTypeFor, fileToText } from "@/lib/files";
 import { LEVELS } from "@/lib/phases";
 import { analyseJobDescription, designPhases, type JobPack } from "@/lib/ai/agents/analyst";
 import { checkLimit } from "@/lib/employer/limits";
@@ -30,7 +30,7 @@ export async function analyseJd(form: FormData): Promise<ActionResult<AnalyseRes
     fileName = file.name;
     const safe = file.name.replace(/[^A-Za-z0-9._-]+/g, "-").slice(-80);
     const path = `${ctx.org.id}/${Date.now()}-${safe}`;
-    const up = await db().storage.from("job-files").upload(path, Buffer.from(await file.arrayBuffer()), { contentType: file.type || "application/octet-stream", upsert: false });
+    const up = await db().storage.from("job-files").upload(path, Buffer.from(await file.arrayBuffer()), { contentType: contentTypeFor(file.name), upsert: false });
     if (!up.error) filePath = path;
   }
   if (text.length < 40) return { ok: false, error: "The job description looks too short. Add more detail and try again." };
@@ -75,7 +75,7 @@ export async function saveJobDraft(input: JobInputT, opts: { design: boolean }):
   if (!p.success) return { ok: false, error: p.error.issues[0]?.message ?? "Check the form" };
   const v = p.data;
   if (v.closes_at < v.opens_at) return { ok: false, error: "Applications must close after they open" };
-  if (v.jd_file_path && !v.jd_file_path.startsWith(`${ctx.org.id}/`)) return { ok: false, error: "File not found" };
+  if (v.jd_file_path && (!v.jd_file_path.startsWith(`${ctx.org.id}/`) || v.jd_file_path.includes(".."))) return { ok: false, error: "File not found" };
   const row = {
     title: v.title,
     domain: v.domain,

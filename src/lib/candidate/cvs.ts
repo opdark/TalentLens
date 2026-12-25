@@ -1,7 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/supabase/server";
-import { ACCEPTED, MAX_UPLOAD_BYTES, fileToText } from "@/lib/files";
+import { ACCEPTED, MAX_UPLOAD_BYTES, contentTypeFor, fileToText } from "@/lib/files";
 
 export type CvRow = { id: string; file_name: string; is_default: boolean; created_at: string; chars: number };
 
@@ -39,7 +39,7 @@ export async function saveCv(ownerId: string, file: File): Promise<{ id: string;
   const safe = file.name.replace(/[^\w.\-]+/g, "_").slice(-80);
   const path = `${ownerId}/${randomUUID()}-${safe}`;
   const up = await db().storage.from("cvs").upload(path, Buffer.from(await file.arrayBuffer()), {
-    contentType: file.type || "application/octet-stream",
+    contentType: contentTypeFor(file.name),
     upsert: false,
   });
   if (up.error) throw new Error(up.error.message);

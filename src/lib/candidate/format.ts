@@ -133,6 +133,11 @@ export function appStatus(s: string): [string, string] {
 
 /** Only allow same-site relative redirects. */
 export function safeNext(next: string | null | undefined): string | null {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return null;
-  return next;
+  if (!next || !next.startsWith("/") || next.startsWith("//")) return null;
+  // Browsers drop tabs and newlines and read a backslash as "/", so "/<tab>/evil.com" would leave the site.
+  if ([...next].some((c) => c === "\\" || c.charCodeAt(0) < 0x20 || c.charCodeAt(0) === 0x7f)) return null;
+  const base = "http://same.invalid";
+  const u = new URL(next, base);
+  if (u.origin !== base) return null;
+  return `${u.pathname}${u.search}${u.hash}`;
 }

@@ -141,7 +141,8 @@ export async function getReportBundle(orgId: string, reportId: string) {
   if (!isUuid(reportId)) return null;
   const { data: report } = await db().from("reports").select("*").eq("id", reportId).maybeSingle();
   if (!report) return null;
-  const { data: session } = await db().from("interview_sessions").select("*").eq("id", report.session_id).maybeSingle();
+  // Live interviews only: a candidate's practice runs are theirs, even on this org's jobs.
+  const { data: session } = await db().from("interview_sessions").select("*").eq("id", report.session_id).eq("kind", "live").maybeSingle();
   if (!session) return null;
   const { data: job } = await db().from("jobs").select("id, title, org_id, domain, seniority, shortlist_threshold").eq("id", session.job_id).eq("org_id", orgId).maybeSingle();
   if (!job) return null;

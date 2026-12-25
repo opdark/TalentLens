@@ -276,7 +276,8 @@ export async function sync(l: Loaded, opts: { heartbeat?: boolean } = {}): Promi
     after(() => proctor(l.session.id, "connection_drop", { duration_ms: gap, source: "heartbeat" }));
     changed = true;
   }
-  if (opts.heartbeat !== false) st.heartbeat_at = iso(now);
+  // A credited gap is used up: move the heartbeat on so the same gap can't be credited again.
+  if (opts.heartbeat !== false || changed) st.heartbeat_at = iso(now);
   let over = false;
   if (cur && run?.status === "active" && usedMs(run, now) >= cur.duration_sec * 1000 + GRACE_MS) {
     const s = await getSettings();
@@ -428,7 +429,8 @@ export async function resume(l: Loaded, offlineMs: number) {
   const st = clone(l.session.phase_state);
   const now = Date.now();
   const hb = st.heartbeat_at ? Date.parse(st.heartbeat_at) : now;
-  const gap = Math.max(0, Math.min(offlineMs, now - hb + 10000, 30 * 60 * 1000));
+  // Never credit more than the time since the last heartbeat, so repeated calls can't stretch the clock.
+  const gap = Math.max(0, Math.min(offlineMs, now - hb, 30 * 60 * 1000));
   if (gap < 2000) return;
   const run = st.phases[String(l.session.current_phase)];
   if (run?.running_since) run.running_since = iso(Math.min(now, Date.parse(run.running_since) + gap));

@@ -5,6 +5,15 @@ import { extractText, getDocumentProxy } from "unpdf";
 export const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 export const ACCEPTED = [".pdf", ".docx", ".md", ".txt"];
 
+/** Storage content type from the (already accepted) extension, never the browser's claim. */
+export function contentTypeFor(fileName: string): string {
+  const n = fileName.toLowerCase();
+  if (n.endsWith(".pdf")) return "application/pdf";
+  if (n.endsWith(".docx")) return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  if (n.endsWith(".md") || n.endsWith(".txt")) return "text/plain; charset=utf-8";
+  return "application/octet-stream";
+}
+
 /** Extract plain text from a PDF, Word (.docx), Markdown or text file. */
 export async function fileToText(file: File): Promise<string> {
   if (file.size > MAX_UPLOAD_BYTES) throw new Error("File is larger than 8 MB");

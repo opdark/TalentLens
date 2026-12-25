@@ -21,7 +21,7 @@ export type Eligibility = {
 
 export async function getPracticeJob(jobId: string): Promise<PracticeJob | null> {
   if (!/^[0-9a-f-]{36}$/i.test(jobId)) return null;
-  const { data } = await db().from("jobs").select("*, org:organizations(id, name, industry, about, plan_id)").eq("id", jobId).maybeSingle();
+  const { data } = await db().from("jobs").select("*, org:organizations(id, name, industry, about, plan_id)").eq("id", jobId).in("status", ["open", "closed"]).maybeSingle();
   return (data as unknown as PracticeJob | null) ?? null;
 }
 
