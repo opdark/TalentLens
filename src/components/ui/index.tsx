@@ -3,7 +3,7 @@
  * Shared UI kit. Built on the design-library classes in src/styles/components.css.
  * Rule: every area uses these; do not re-create modals, drawers, pagers or comboboxes locally.
  */
-import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 /* ---------- Logo ---------- */
 export function LogoMark({ size = 28 }: { size?: number }) {
@@ -33,18 +33,21 @@ export function Logo({ sub }: { sub?: string }) {
 }
 
 /* ---------- Theme ---------- */
+function subscribeTheme(cb: () => void) {
+  const mo = new MutationObserver(cb);
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => mo.disconnect();
+}
+const readTheme = () => ((document.documentElement.getAttribute("data-theme") as "light" | "dark") || "light");
+
 export function useTheme() {
-  const [theme, setTheme] = useState<"light" | "dark">("light");
-  useEffect(() => {
-    setTheme((document.documentElement.getAttribute("data-theme") as "light" | "dark") || "light");
-  }, []);
+  const theme = useSyncExternalStore(subscribeTheme, readTheme, () => "light" as const);
   const toggle = useCallback(() => {
     const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", next);
     try {
       localStorage.setItem("tl-theme", next);
     } catch {}
-    setTheme(next);
   }, []);
   return { theme, toggle };
 }
