@@ -178,4 +178,9 @@ Summary; the designs show the details.
 - [x] C — Employer
 - [x] D — Platform admin
 - [x] E — Services
-- [ ] Integration pass, end-to-end tests, Vercel deploy
+- [x] Integration pass: 8 end-to-end journeys pass, 12 seam bugs fixed
+- [x] Security review: 10 issues fixed (see DECISIONS.md 11–15)
+- [x] Production build passes; README, DEPLOY.md, DEMO_SCRIPT.md
+- [ ] Deploy (needs Thomas: `supabase login`, `vercel login`; see DEPLOY.md)
+- [ ] Real keys in Admin → Integrations (DeepSeek, Smallest.ai, payment provider, Twilio, SMTP, Google, Cal.com, n8n)
+- [ ] Manual test with a real mic and camera (speech turn-taking, barge-in, face check)
