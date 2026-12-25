@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/supabase/server";
+import { env } from "@/lib/env";
 import { decryptJson, encryptJson } from "@/lib/crypto";
 import { saveIntegrationSecrets } from "@/lib/integrations";
 import { testProvider } from "@/lib/ai/gateway";
@@ -126,7 +127,7 @@ export async function makeActive(id: string): Promise<ActionResult> {
   const row = await loadRow(id);
   if (!row) return { ok: false, error: "Unknown integration." };
   if (!specFor(row.id, row.category).activatable) return { ok: false, error: "Only payment and SMS providers have an active one." };
-  if (row.status !== "connected") return { ok: false, error: `Add ${row.name}'s keys first.` };
+  if (row.status !== "connected" && !env.allowMocks) return { ok: false, error: `Add ${row.name}'s keys first.` };
   const sb = db();
   // The partial unique index allows one active row per category: clear the others first.
   const { error: e1 } = await sb.from("integrations").update({ is_active: false }).eq("category", row.category).neq("id", id);

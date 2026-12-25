@@ -114,9 +114,9 @@ export function NewJob({ driveConnected }: { driveConnected: boolean }) {
               onFile(e.dataTransfer.files?.[0]);
             }}
           >
-            <span style={{ color: "var(--accent)" }}><UploadIcon /></span>
+            <span style={{ color: "var(--accent-text)" }}><UploadIcon /></span>
             <span style={{ fontSize: 16, fontWeight: 600 }}>
-              Drop the job description, or <span style={{ color: "var(--accent)" }}>browse</span>
+              Drop the job description, or <span style={{ color: "var(--accent-text)" }}>browse</span>
             </span>
             <span style={{ fontSize: 13, color: "var(--muted)" }}>PDF, Word or Markdown</span>
             <input ref={fileRef} type="file" accept=".pdf,.docx,.md,.txt" aria-label="Job description file" onChange={(e) => onFile(e.target.files?.[0])} />

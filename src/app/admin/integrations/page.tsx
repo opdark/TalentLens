@@ -7,5 +7,5 @@ export const metadata = { title: "Integrations" };
 
 export default async function AdminIntegrationsPage() {
   await requireAdmin();
-  return <IntegrationsView items={await loadIntegrations()} appUrl={env.appUrl} />;
+  return <IntegrationsView items={await loadIntegrations()} appUrl={env.appUrl} mocks={env.allowMocks} />;
 }

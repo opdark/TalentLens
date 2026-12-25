@@ -12,13 +12,15 @@ export type AppRow = {
   status: string;
   summary: string | null;
   canBook: boolean;
+  /** The live interview to start or continue (from the shortlist invite). */
+  liveId: string | null;
   booking: { starts_at: string | null; status: string; meeting_url: string | null } | null;
 };
 
 export async function listApplications(candidateId: string): Promise<AppRow[]> {
   const { data } = await db()
     .from("applications")
-    .select("id, job_id, fit_score, fit_band, status, screening, created_at, jobs(title, organizations(name)), bookings(status, starts_at, meeting_url, created_at)")
+    .select("id, job_id, fit_score, fit_band, status, screening, created_at, jobs(title, organizations(name)), bookings(status, starts_at, meeting_url, created_at), interview_sessions(id, kind, status)")
     .eq("candidate_id", candidateId)
     .order("created_at", { ascending: false });
   type R = {
@@ -31,6 +33,7 @@ export async function listApplications(candidateId: string): Promise<AppRow[]> {
     created_at: string;
     jobs: { title: string; organizations: { name: string } | null } | null;
     bookings: { status: string; starts_at: string | null; meeting_url: string | null; created_at: string }[];
+    interview_sessions: { id: string; kind: string; status: string }[];
   };
   return ((data ?? []) as unknown as R[]).map((r) => {
     const booking = [...(r.bookings ?? [])].filter((b) => b.status !== "cancelled").sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null;
@@ -45,7 +48,8 @@ export async function listApplications(candidateId: string): Promise<AppRow[]> {
       status: r.status,
       summary: r.screening?.summary ?? null,
       booking: booking ? { starts_at: booking.starts_at, status: booking.status, meeting_url: booking.meeting_url } : null,
-      canBook: !!booking || r.status === "shortlisted",
+      canBook: r.status === "shortlisted" || r.status === "invited",
+      liveId: (r.interview_sessions ?? []).find((x) => x.kind === "live" && ["ready", "in_progress", "paused"].includes(x.status))?.id ?? null,
     };
   });
 }

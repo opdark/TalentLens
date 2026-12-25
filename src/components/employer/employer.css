@@ -16,7 +16,7 @@
 .emp-banner{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border-radius:12px;background:var(--warn-tint);color:var(--ink);font-size:14px;line-height:1.5}
 .emp-banner svg{color:var(--warn-ink);margin-top:2px}
 .emp-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.emp-back{font-size:13px;font-weight:500;color:var(--accent);text-decoration:none}
+.emp-back{font-size:13px;font-weight:500;color:var(--accent-text);text-decoration:none}
 .emp-back:hover{color:var(--accent-ink)}
 .emp-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
 .emp-stages{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;overflow:hidden}

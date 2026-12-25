@@ -26,7 +26,8 @@ export default async function BookPage({ params }: { params: Promise<{ applicati
   };
   const company = app.jobs?.organizations?.name ?? "The employer";
   const booked = [...(app.bookings ?? [])].filter((b) => b.status === "booked").sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
-  const eligible = app.status === "shortlisted" || app.status === "invited" || (app.bookings ?? []).length > 0;
+  const eligible = app.status === "shortlisted" || app.status === "invited";
+  const done = app.status === "interviewed" || app.status === "hired";
   let link: string | null = null;
   if (eligible && !booked && app.jobs) {
     try {
@@ -51,7 +52,7 @@ export default async function BookPage({ params }: { params: Promise<{ applicati
           <path d="M5 12.5l4.5 4.5L19 7.5" />
         </svg>
         <h1 style={{ margin: 0, fontSize: 22, lineHeight: 1.2, letterSpacing: "-0.02em", fontWeight: 700, flex: "1 1 260px" }}>
-          {booked ? "You're booked." : eligible ? "You're shortlisted. Pick a time." : "Booking opens when you're shortlisted."}
+          {booked ? "You're booked." : eligible ? "You're shortlisted. Pick a time." : done ? "Your interview is done." : "Booking opens when you're shortlisted."}
         </h1>
         <span style={{ fontSize: 13, color: "var(--muted)" }}>
           {app.jobs?.title} · {company}
@@ -86,9 +87,9 @@ export default async function BookPage({ params }: { params: Promise<{ applicati
             </svg>
           </span>
           <h2 className="tl-h2" style={{ fontSize: 18 }}>
-            {eligible ? `${company} will send times by email.` : "Nothing to book yet."}
+            {eligible ? `${company} will send times by email.` : done ? `${company} will review it.` : "Nothing to book yet."}
           </h2>
-          <p style={{ margin: 0, fontSize: 14, color: "var(--muted)" }}>{eligible ? "Keep an eye on your inbox. You don't need to do anything now." : "We'll email you if you're shortlisted."}</p>
+          <p style={{ margin: 0, fontSize: 14, color: "var(--muted)" }}>{eligible ? "Keep an eye on your inbox. You don't need to do anything now." : done ? "People make the hiring decisions." : "We'll email you if you're shortlisted."}</p>
           <Link href="/account" className="tl-btn tl-btn-secondary" style={{ marginTop: 6 }}>
             Back to my applications
           </Link>

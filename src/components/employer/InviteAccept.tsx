@@ -89,7 +89,7 @@ export function InviteAccept({ token, invite, signedInAs }: { token: string; inv
             </label>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", borderTop: "1px solid var(--line)", paddingTop: 16 }}>
               <span className="tl-help">
-                Have an account? <Link href={`/sign-in?next=${encodeURIComponent(`/invite/${token}`)}`} style={{ color: "var(--accent)", fontWeight: 600 }}>Sign in</Link>
+                Have an account? <Link href={`/sign-in?next=${encodeURIComponent(`/invite/${token}`)}`} style={{ color: "var(--accent-text)", fontWeight: 600 }}>Sign in</Link>
               </span>
               <button
                 type="button"

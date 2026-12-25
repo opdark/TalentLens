@@ -143,3 +143,10 @@
     gap: 24px;
   }
 }
+
+/* Long must-haves (whole sentences from a JD) wrap inside the card instead of overflowing it. */
+.pills > :global(.tl-pill) {
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.35;
+}

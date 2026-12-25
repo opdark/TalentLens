@@ -429,7 +429,7 @@ export function Combobox({
                 >
                   {multiple ? <input type="checkbox" readOnly tabIndex={-1} checked={sel} aria-hidden="true" /> : null}
                   <span>{o.label}</span>
-                  {!multiple && sel ? <span style={{ marginLeft: "auto", color: "var(--accent)" }}>✓</span> : null}
+                  {!multiple && sel ? <span style={{ marginLeft: "auto", color: "var(--accent-text)" }}>✓</span> : null}
                   {o.count != null ? <span className="tl-combo-n">{o.count}</span> : null}
                 </li>
               );

@@ -59,7 +59,7 @@ export function ReportView(p: Props) {
             <span style={{ fontSize: 26, fontWeight: 700, letterSpacing: "-0.03em", color: "var(--accent-ink)" }}>{p.report.overall}</span>
           </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-            {app?.status === "rejected" ? <span className="tl-pill tl-pill-bad">Rejected</span> : app?.status === "hired" ? <span className="tl-pill tl-pill-ok">Hired</span> : p.report.recommendation ? <span className="tl-pill tl-pill-indigo">{p.report.recommendation}</span> : null}
+            {app?.status === "rejected" ? <span className="tl-pill tl-pill-bad">Rejected</span> : app?.status === "hired" ? <span className="tl-pill tl-pill-ok">Hired</span> : p.report.recommendation ? <span className="tl-pill tl-pill-indigo" style={{ whiteSpace: "normal", lineHeight: 1.35 }}>{p.report.recommendation}</span> : null}
             {fit ? <span className={BAND_PILL[fit]}>{fit} fit · {app?.fit_score}</span> : null}
             {share ? (
               <span className="tl-pill tl-pill-info">
@@ -398,7 +398,7 @@ function ShareModal({ reportId, candidateName, share, setShare, onClose }: { rep
             <span className="tl-help">
               Expires {longDate(share.expires_at)} · Viewed {share.view_count} {share.view_count === 1 ? "time" : "times"}
             </span>
-            <a href={share.url} target="_blank" rel="noreferrer" style={{ fontSize: 14, fontWeight: 600, alignSelf: "flex-start", minHeight: 40, display: "inline-flex", alignItems: "center", color: "var(--accent)" }}>
+            <a href={share.url} target="_blank" rel="noreferrer" style={{ fontSize: 14, fontWeight: 600, alignSelf: "flex-start", minHeight: 40, display: "inline-flex", alignItems: "center", color: "var(--accent-text)" }}>
               Preview as candidate
             </a>
           </>

@@ -98,7 +98,7 @@ export function EmployerSignUp({ submitted }: { submitted?: Submitted }) {
           </label>
           <div style={{ display: "flex", gap: 8, justifyContent: "space-between", alignItems: "center", borderTop: "1px solid var(--line)", paddingTop: 16, marginTop: 4, flexWrap: "wrap" }}>
             <span className="tl-help">
-              Have an account? <Link href="/sign-in?next=/employer" style={{ color: "var(--accent)", fontWeight: 600 }}>Sign in</Link>
+              Have an account? <Link href="/sign-in?next=/employer" style={{ color: "var(--accent-text)", fontWeight: 600 }}>Sign in</Link>
             </span>
             <button type="button" className="tl-btn tl-btn-primary" onClick={nextFromAccount}>
               Continue

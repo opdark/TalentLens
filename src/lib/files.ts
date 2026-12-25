@@ -16,11 +16,35 @@ export async function fileToText(file: File): Promise<string> {
     return clean(text as string);
   }
   if (name.endsWith(".docx")) {
-    const { value } = await mammoth.extractRawText({ buffer: buf });
-    return clean(value);
+    // Through HTML so headings and bullets survive as Markdown (job pages render description_md).
+    const { value } = await mammoth.convertToHtml(
+      { buffer: buf },
+      {
+        styleMap: ["p[style-name='Title'] => h1:fresh", "p[style-name='Heading 1'] => h2:fresh", "p[style-name='Heading 2'] => h3:fresh", "p[style-name='Heading 3'] => h4:fresh"],
+      },
+    );
+    return clean(htmlToMarkdown(value));
   }
   if (name.endsWith(".md") || name.endsWith(".txt")) return clean(buf.toString("utf8"));
   throw new Error("Use a PDF, Word (.docx), Markdown or text file");
+}
+
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", nbsp: " " };
+
+/** Minimal HTML → Markdown for mammoth output: headings, list items, paragraphs, bold/italic. */
+function htmlToMarkdown(html: string): string {
+  return html
+    .replace(/<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/gi, (_, n: string, t: string) => `\n\n${"#".repeat(Math.min(Number(n), 4))} ${t}\n\n`)
+    .replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, "\n- $1")
+    .replace(/<\/(ul|ol)>/gi, "\n\n")
+    .replace(/<p[^>]*>([\s\S]*?)<\/p>/gi, "\n\n$1\n\n")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<(strong|b)>([\s\S]*?)<\/\1>/gi, "**$2**")
+    .replace(/<(em|i)>([\s\S]*?)<\/\1>/gi, "_$2_")
+    .replace(/<[^>]+>/g, "")
+    .replace(/\*\*\s*\*\*/g, "")
+    .replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (_, e: string) => ENTITIES[e])
+    .replace(/\n- \n/g, "\n");
 }
 
 const clean = (s: string) => s.replace(/\r/g, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, 60_000);

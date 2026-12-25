@@ -28,7 +28,7 @@ function meta(it: IntegrationView) {
 
 const initialOf = (name: string) => (name.startsWith("Email") ? "@" : name[0]?.toUpperCase() ?? "?");
 
-export function IntegrationsView({ items, appUrl }: { items: IntegrationView[]; appUrl: string }) {
+export function IntegrationsView({ items, appUrl, mocks = false }: { items: IntegrationView[]; appUrl: string; mocks?: boolean }) {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("all");
   const [openId, setOpenId] = useState<string | null>(null);
@@ -83,12 +83,12 @@ export function IntegrationsView({ items, appUrl }: { items: IntegrationView[]; 
       </div>
       {tiles.length === 0 ? <p style={{ margin: 0, padding: "32px 0", textAlign: "center", color: "var(--muted)", fontSize: 14 }}>No matches.</p> : null}
 
-      {open ? <IntegrationDrawer key={open.id} it={open} appUrl={appUrl} activePayName={activePay?.name} onClose={() => setOpenId(null)} /> : null}
+      {open ? <IntegrationDrawer key={open.id} it={open} appUrl={appUrl} mocks={mocks} activePayName={activePay?.name} onClose={() => setOpenId(null)} /> : null}
     </>
   );
 }
 
-function IntegrationDrawer({ it, appUrl, activePayName, onClose }: { it: IntegrationView; appUrl: string; activePayName?: string; onClose: () => void }) {
+function IntegrationDrawer({ it, appUrl, mocks, activePayName, onClose }: { it: IntegrationView; appUrl: string; mocks: boolean; activePayName?: string; onClose: () => void }) {
   const router = useRouter();
   const toast = useToast();
   const ask = useConfirm();
@@ -111,7 +111,8 @@ function IntegrationDrawer({ it, appUrl, activePayName, onClose }: { it: Integra
   });
   const [budget, setBudget] = useState(it.budget == null ? "" : String(it.budget));
   const hasSecret = Object.keys(it.masks).length > 0;
-  const canActivate = spec.activatable && it.status === "connected" && !it.is_active;
+  // Local test mode: a provider without keys can be made active; it uses test payments/texts until keys are added.
+  const canActivate = spec.activatable && (it.status === "connected" || mocks) && !it.is_active;
   const isActivePay = it.category === "payments" && it.is_active;
   const canDisconnect = (hasSecret || it.status === "connected") && !isActivePay;
 
@@ -139,7 +140,7 @@ function IntegrationDrawer({ it, appUrl, activePayName, onClose }: { it: Integra
     if (
       !(await ask({
         title: `Make ${it.name} the active ${what} provider?`,
-        body: it.category === "payments" ? `New payments will use it${activePayName ? `; pending ones finish on ${activePayName}` : ""}.` : "New text messages will use it.",
+        body: `${it.category === "payments" ? `New payments will use it${activePayName ? `; pending ones finish on ${activePayName}` : ""}.` : "New text messages will use it."}${it.status === "connected" ? "" : " Until its keys are added, test mode is used."}`,
         confirmLabel: "Make active",
       }))
     )

@@ -66,7 +66,11 @@ export function ApplicationsTab({ apps }: { apps: AppRow[] }) {
                   </td>
                   <td style={{ textAlign: "right", whiteSpace: "nowrap" }} onClick={(e) => e.stopPropagation()}>
                     <span style={{ display: "inline-flex", gap: 8 }}>
-                      {a.canBook ? (
+                      {a.liveId ? (
+                        <Link href={`/interview/${a.liveId}/check`} className="tl-btn tl-btn-primary tl-btn-sm">
+                          Start interview
+                        </Link>
+                      ) : a.canBook ? (
                         <Link href={`/book/${a.id}`} className="tl-btn tl-btn-primary tl-btn-sm">
                           Book interview
                         </Link>
@@ -95,8 +99,13 @@ export function ApplicationsTab({ apps }: { apps: AppRow[] }) {
                 View job
               </Link>
               {open.canBook ? (
-                <Link href={`/book/${open.id}`} className="tl-btn tl-btn-primary">
+                <Link href={`/book/${open.id}`} className={open.liveId ? "tl-btn tl-btn-secondary" : "tl-btn tl-btn-primary"}>
                   Book interview
+                </Link>
+              ) : null}
+              {open.liveId ? (
+                <Link href={`/interview/${open.liveId}/check`} className="tl-btn tl-btn-primary">
+                  Start interview
                 </Link>
               ) : null}
             </div>

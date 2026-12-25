@@ -104,7 +104,7 @@ export function Stepper({ phases, current, usedNow, inTransition }: { phases: Cl
                   {fmt(left)} left
                 </span>
               ) : nextUp ? (
-                <span style={{ marginLeft: "auto", fontWeight: 600, color: "var(--accent)" }}>Next</span>
+                <span style={{ marginLeft: "auto", fontWeight: 600, color: "var(--accent-text)" }}>Next</span>
               ) : null}
             </span>
           </div>

@@ -227,7 +227,8 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
   }, [call, cancelSpeech, tr]);
 
   // Transition countdown (15 s by default): no pause, starts the next section at zero.
-  const count = tr ? Math.max(0, Math.ceil((Date.parse(tr.until) - serverNowEst) / 1000)) : 0;
+  // Clamped: a stale clock tick just after the view arrives must not show 16 for a 15 s pause.
+  const count = tr ? Math.min(view.pauseSeconds, Math.max(0, Math.ceil((Date.parse(tr.until) - serverNowEst) / 1000))) : 0;
   useEffect(() => {
     if (tr && started && count <= 0 && !busy && !net.offline) void goNext();
   }, [tr, count, started, busy, net.offline, goNext]);
@@ -541,7 +542,7 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
           <div className="tl-card" style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", padding: "14px 16px" }}>
             <TickIcon size={20} />
             <span style={{ fontSize: 15, fontWeight: 600, flex: "1 1 200px" }}>You chose {LETTERS[pick]}</span>
-            <button type="button" onClick={() => setPick(null)} style={{ border: 0, background: "transparent", color: "var(--accent)", fontWeight: 600, fontSize: 14, padding: 10, cursor: "pointer", minHeight: 44, fontFamily: "inherit" }}>
+            <button type="button" onClick={() => setPick(null)} style={{ border: 0, background: "transparent", color: "var(--accent-text)", fontWeight: 600, fontSize: 14, padding: 10, cursor: "pointer", minHeight: 44, fontFamily: "inherit" }}>
               Change
             </button>
             <button type="button" className="tl-btn tl-btn-primary" onClick={() => submitMcq(pick)} aria-busy={busy} disabled={busy} data-testid="mcq-next">
@@ -687,7 +688,7 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
                 <Bubble key={t.id} mine={t.role === "candidate"} text={t.content} small />
               ))}
             </ol>
-            <button type="button" className="tl-iv-link" style={{ color: "var(--accent)", alignSelf: "flex-start" }} onClick={() => setShowTranscript(true)}>
+            <button type="button" className="tl-iv-link" style={{ color: "var(--accent-text)", alignSelf: "flex-start" }} onClick={() => setShowTranscript(true)}>
               Full transcript
             </button>
           </div>
@@ -705,7 +706,7 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
             {!live ? (
               <>
                 <span aria-hidden="true">·</span>
-                <button type="button" className="tl-iv-link" style={{ color: "var(--accent)" }} onClick={() => setHint((h) => !h)} aria-expanded={hint}>
+                <button type="button" className="tl-iv-link" style={{ color: "var(--accent-text)" }} onClick={() => setHint((h) => !h)} aria-expanded={hint}>
                   Hint
                 </button>
               </>

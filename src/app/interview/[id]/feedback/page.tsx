@@ -66,6 +66,7 @@ export default async function FeedbackPage({ params }: { params: Promise<{ id: s
       </section>,
     );
   }
+  const { count: applied } = await db().from("applications").select("id", { count: "exact", head: true }).eq("job_id", l.job.id).eq("candidate_id", profile.id);
   const phases = (report.phase_summaries ?? []).filter((p) => p.score != null);
   const details: ReportDetails = { strengths: [], gaps: [], model_answer: null, ...((report.details ?? {}) as Partial<ReportDetails>) };
 
@@ -104,7 +105,11 @@ export default async function FeedbackPage({ params }: { params: Promise<{ id: s
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
         <Link className="tl-btn tl-btn-primary tl-btn-lg" href={`/practice/${l.job.id}`}>Practise again</Link>
-        <Link className="tl-btn tl-btn-secondary tl-btn-lg" href={`/jobs/${l.job.id}`}>Apply now</Link>
+        {applied ? (
+          <Link className="tl-btn tl-btn-secondary tl-btn-lg" href="/account?tab=applications">My applications</Link>
+        ) : (
+          <Link className="tl-btn tl-btn-secondary tl-btn-lg" href={`/jobs/${l.job.id}`}>Apply now</Link>
+        )}
         <span style={{ flex: "1 1 260px", fontSize: 13, color: "var(--muted)" }}>AI feedback · People make hiring decisions</span>
       </div>
     </>,

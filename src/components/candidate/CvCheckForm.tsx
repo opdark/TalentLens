@@ -36,7 +36,7 @@ export function AiAtWork({ title = "Checking your CV" }: { title?: string }) {
                 </svg>
               </span>
             ) : i === step ? (
-              <span style={{ width: 22, height: 22, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--accent)", flex: "none" }}>
+              <span style={{ width: 22, height: 22, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--accent-text)", flex: "none" }}>
                 <span className="tl-spinner" />
               </span>
             ) : (

@@ -69,7 +69,7 @@ export function CandidatesTable({ apps, jobs }: { apps: AppRow[]; jobs: { id: st
                     <td>{STATUS_LABEL[a.status]}</td>
                     <td>
                       {a.report ? (
-                        <Link href={`/employer/reports/${a.report.id}`} onClick={(e) => e.stopPropagation()} style={{ fontWeight: 600, color: "var(--accent)" }}>
+                        <Link href={`/employer/reports/${a.report.id}`} onClick={(e) => e.stopPropagation()} style={{ fontWeight: 600, color: "var(--accent-text)" }}>
                           {a.report.overall_score}
                         </Link>
                       ) : a.session ? "Invited" : "—"}

@@ -232,7 +232,7 @@ export function CheckClient({ sessionId, live, verifiedAt, mode, resuming }: { s
           {live ? (
             <>
               {" · "}
-              <button type="button" onClick={() => setInfo(true)} style={{ border: 0, background: "transparent", color: "var(--accent)", fontWeight: 600, fontSize: 16, cursor: "pointer", padding: 0, fontFamily: "inherit" }}>
+              <button type="button" onClick={() => setInfo(true)} style={{ border: 0, background: "transparent", color: "var(--accent-text)", fontWeight: 600, fontSize: 16, cursor: "pointer", padding: 0, fontFamily: "inherit" }}>
                 What we monitor
               </button>
             </>
@@ -351,7 +351,7 @@ export function CheckClient({ sessionId, live, verifiedAt, mode, resuming }: { s
           <li>Software installs</li>
         </ul>
         <p style={{ margin: "14px 0 0", fontSize: 13, color: "var(--muted)" }}>
-          Flags go to a person. They never reject you. <Link href="/account" style={{ fontWeight: 600, color: "var(--accent)" }}>Need an adjustment?</Link>
+          Flags go to a person. They never reject you. <Link href="/account" style={{ fontWeight: 600, color: "var(--accent-text)" }}>Need an adjustment?</Link>
         </p>
       </Modal>
     </>

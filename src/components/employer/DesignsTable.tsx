@@ -27,7 +27,7 @@ export function DesignsTable({ jobs }: { jobs: Row[] }) {
             {pg.rows.length === 0 ? (
               <tr>
                 <td colSpan={7} className="tl-empty">
-                  No jobs yet. <Link href="/employer/jobs/new" style={{ color: "var(--accent)", fontWeight: 600 }}>Post a job</Link>
+                  No jobs yet. <Link href="/employer/jobs/new" style={{ color: "var(--accent-text)", fontWeight: 600 }}>Post a job</Link>
                 </td>
               </tr>
             ) : (

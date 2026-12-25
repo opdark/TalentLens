@@ -55,7 +55,7 @@ export async function GET(req: NextRequest) {
   const body = `<span class="badge">Test payment</span><h1>${esc(pack)} pack</h1>
 <p>No money moves. This page stands in for the payment provider while testing.</p>
 <div class="row"><span>Points</span><b>${pay.points}</b></div><div class="row"><span>Amount</span><b>${esc(amount)}</b></div>
-${done ? `<p>This payment is already ${esc(pay.status)}.</p><a class="tl-btn tl-btn-primary" href="${esc(`${env.appUrl}/account?tab=points&paid=${encodeURIComponent(pay.reference)}`)}">Back to points</a>` : `<form method="post" class="acts">
+${done ? `<p>This payment is already ${esc(pay.status === "success" ? "paid" : pay.status)}.</p><a class="tl-btn tl-btn-primary" href="${esc(`${env.appUrl}/account?tab=points&paid=${encodeURIComponent(pay.reference)}`)}">Back to points</a>` : `<form method="post" class="acts">
 <input type="hidden" name="reference" value="${esc(pay.reference)}">
 <button class="tl-btn tl-btn-secondary" name="action" value="cancel" data-testid="mock-pay-cancel">Cancel</button>
 <button class="tl-btn tl-btn-primary" name="action" value="pay" data-testid="mock-pay-confirm">Pay ${esc(amount)}</button></form>`}`;
