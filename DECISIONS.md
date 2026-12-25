@@ -14,3 +14,8 @@ Choices made while Thomas was away, following "go with your recommendations". Ea
 | 8 | Face checks run in the browser (MediaPipe face detector); an external monitor is detected with the Window Management API where supported | No video leaves the device; "never records video" stays true |
 | 9 | Monthly free points reset (no rollover) | Keeps free cost predictable |
 | 10 | Approximate token prices in `src/lib/ai/pricing.ts` | Used for the cost dashboard; overridable per model in admin |
+| 11 | Read-aloud (TTS) only speaks the caller's own active interview text, capped at 600 characters and 120 calls a session | Stops the voice credits from being used as a free TTS service |
+| 12 | Connection drops pause the phase clock for at most 3 minutes in total per phase | Fair to candidates with weak internet, without letting the clock be frozen |
+| 13 | Employers awaiting approval can draft jobs with AI analysis, capped at 5 a day | Lets them explore without running up AI cost |
+| 14 | The demo form is limited to 5 requests per hour per address; n8n calls carry a signed timestamp (5-minute window) | Basic abuse and replay protection |
+| 15 | Employer reports cover live interviews only; practice stays private to the candidate | Practice is for learning, not screening |
