@@ -11,11 +11,24 @@ import { getJob } from "@/lib/employer/data";
 import { SENIORITIES, SERVER_DOMAINS } from "@/lib/employer/domains";
 import type { ActionResult } from "@/lib/employer/format";
 
+/** Workspaces waiting for approval can read this many job descriptions per UTC day. */
+const PENDING_ANALYSES_PER_DAY = 5;
+
+async function pendingAnalysesToday(orgId: string): Promise<number> {
+  const d = new Date();
+  const dayStart = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())).toISOString();
+  const { count } = await db().from("usage_events").select("id", { count: "exact", head: true }).eq("org_id", orgId).eq("purpose", "analyst.jd").gte("created_at", dayStart);
+  return count ?? 0;
+}
+
 export type AnalyseResult = { pack: JobPack; text: string; fileName: string | null; filePath: string | null; practiceDefault: boolean };
 
 /** Step 1 of Post a job: read the JD (file or pasted text) and run the Analyst. */
 export async function analyseJd(form: FormData): Promise<ActionResult<AnalyseResult>> {
   const ctx = await requireEmployer();
+  if (ctx.org.status !== "approved" && (await pendingAnalysesToday(ctx.org.id)) >= PENDING_ANALYSES_PER_DAY) {
+    return { ok: false, error: `While your workspace is being reviewed, you can read ${PENDING_ANALYSES_PER_DAY} job descriptions a day. Try again tomorrow.` };
+  }
   const file = form.get("file");
   const pasted = String(form.get("text") ?? "").trim();
   let text = pasted;

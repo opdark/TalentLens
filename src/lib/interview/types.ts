@@ -29,6 +29,8 @@ export type PhaseRun = {
   /** Video phase: the scenario shown (from the phase, or written once per role). */
   brief?: string;
   answered: number;
+  /** Connection-drop time credited back to this phase (ms), capped by MAX_PAUSE_MS. */
+  paused_ms?: number;
 };
 
 export type Transition = { from: number; kind: "done" | "timeout"; until: string; line: string };

@@ -24,17 +24,19 @@ TalentLens sends platform events to n8n. n8n then calls TalentLens back to write
 
 ## Signing
 
-Both directions use `X-TalentLens-Signature: sha256=<hex HMAC-SHA256(raw body, shared secret)>`.
+- **Platform → n8n:** `X-TalentLens-Signature: sha256=<hex HMAC-SHA256(raw body, shared secret)>`. The body is compact JSON `{"event","id","ts","org_id","data"}`. The "Verify signature" Code node drops anything unsigned, or older than 5 minutes.
+- **n8n → platform:** two headers:
+  - `X-TalentLens-Timestamp: <unix seconds>`
+  - `X-TalentLens-Signature: sha256=<hex HMAC-SHA256("<timestamp>.<raw body>", shared secret)>`
 
-- **Platform → n8n:** the body is compact JSON `{"event","id","ts","org_id","data"}`. The "Verify signature" Code node drops anything unsigned, or older than 5 minutes.
-- **n8n → platform:** the Code nodes sign the exact string sent as the raw body.
+  The Code nodes sign the exact string sent as the raw body. The platform rejects (`401`) a call with a missing timestamp, or one more than 5 minutes from its clock, so a captured call can't be replayed.
 
 ## Responses
 
 The endpoints return these statuses:
 
 - `200` when the call worked.
-- `401` for a bad signature.
+- `401` for a bad signature or a stale timestamp.
 - `409` when the employer has not connected Google. The workflow carries on.
 - `503` when Google or n8n is not set up on the platform.
 

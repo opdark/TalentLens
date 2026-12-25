@@ -62,3 +62,14 @@ export function verifyBodySignature(raw: string, header: string | null, secret: 
   const h = header.trim().replace(/^sha256=/i, "").toLowerCase();
   return eq(signBody(raw, secret), h);
 }
+
+/**
+ * n8n → TalentLens: X-TalentLens-Timestamp = unix seconds, and the signature covers "<timestamp>.<raw body>",
+ * so a captured call can't be replayed after `toleranceSec`.
+ */
+export function verifyTimedBodySignature(raw: string, header: string | null, timestamp: string | null, secret: string, toleranceSec = 300, nowMs = Date.now()) {
+  if (!timestamp || !/^\d{9,12}$/.test(timestamp.trim())) return false;
+  const ts = timestamp.trim();
+  if (Math.abs(nowMs / 1000 - Number(ts)) > toleranceSec) return false;
+  return verifyBodySignature(`${ts}.${raw}`, header, secret);
+}

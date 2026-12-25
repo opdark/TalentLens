@@ -20,7 +20,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Verifies the TalentLens signature, then signs the next call back to the platform.\n// Needs: NODE_FUNCTION_ALLOW_BUILTIN=crypto and the env vars TALENTLENS_URL, TALENTLENS_SHARED_SECRET.\nconst crypto = require('crypto');\nconst secret = $env.TALENTLENS_SHARED_SECRET;\nconst hmac = (s) => crypto.createHmac('sha256', secret).update(s).digest('hex');\nconst out = [];\nfor (const item of $input.all()) {\n  const body = item.json.body || {};\n  const got = String((item.json.headers || {})['x-talentlens-signature'] || '').replace(/^sha256=/, '');\n  const want = hmac(JSON.stringify(body)); // the platform sends compact JSON, so this re-serialises byte-for-byte\n  if (got.length !== want.length || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want))) continue; // drop unsigned calls\n  if (Math.abs(Date.now() - Date.parse(body.ts)) > 5 * 60 * 1000) continue; // drop replays\n  const data = body.data || {};\n  if (data.kind !== 'live' || !data.application_id) continue; // practice runs stay private\n  const payload = JSON.stringify({ application_id: data.application_id, interview_score: data.overall_score });\n  out.push({ json: { data, payload, signature: 'sha256=' + hmac(payload) } });\n}\nreturn out;"
+        "jsCode": "// Verifies the TalentLens signature, then signs the next call back to the platform.\n// Needs: NODE_FUNCTION_ALLOW_BUILTIN=crypto and the env vars TALENTLENS_URL, TALENTLENS_SHARED_SECRET.\nconst crypto = require('crypto');\nconst secret = $env.TALENTLENS_SHARED_SECRET;\nconst hmac = (s) => crypto.createHmac('sha256', secret).update(s).digest('hex');\nconst out = [];\nfor (const item of $input.all()) {\n  const body = item.json.body || {};\n  const got = String((item.json.headers || {})['x-talentlens-signature'] || '').replace(/^sha256=/, '');\n  const want = hmac(JSON.stringify(body)); // the platform sends compact JSON, so this re-serialises byte-for-byte\n  if (got.length !== want.length || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want))) continue; // drop unsigned calls\n  if (Math.abs(Date.now() - Date.parse(body.ts)) > 5 * 60 * 1000) continue; // drop replays\n  const data = body.data || {};\n  if (data.kind !== 'live' || !data.application_id) continue; // practice runs stay private\n  const payload = JSON.stringify({ application_id: data.application_id, interview_score: data.overall_score });\n  const timestamp = String(Math.floor(Date.now() / 1000));\n  out.push({ json: { data, payload, timestamp, signature: 'sha256=' + hmac(timestamp + '.' + payload) } });\n}\nreturn out;"
       },
       "id": "ec4e2731-d594-5ca3-be21-ef6289c903ac",
       "name": "Verify signature",
@@ -41,6 +41,10 @@
             {
               "name": "x-talentlens-signature",
               "value": "={{ $json.signature }}"
+            },
+            {
+              "name": "x-talentlens-timestamp",
+              "value": "={{ $json.timestamp }}"
             }
           ]
         },

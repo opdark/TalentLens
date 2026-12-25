@@ -1,6 +1,6 @@
 // Webhook signature checks against vectors computed independently with `openssl dgst -hmac`.
 import { describe, expect, it } from "vitest";
-import { verifyCalSignature, verifyFlutterwaveHash, verifyPaystackSignature, verifyStripeSignature, signBody, verifyBodySignature } from "../signatures";
+import { verifyCalSignature, verifyFlutterwaveHash, verifyPaystackSignature, verifyStripeSignature, signBody, verifyBodySignature, verifyTimedBodySignature } from "../signatures";
 
 const paystackBody = '{"event":"charge.success","data":{"reference":"tl-abc-123","amount":300,"currency":"USD"}}';
 const paystackSig = "7a29470c7f0f2d49eefc35e64e7404f772984147b1f47be89068735810df170a4c9e3182a8f1f0d6c73c50e01c3d659462d1cfa588d5d38073ad5106421ffa78";
@@ -57,5 +57,22 @@ describe("platform HMAC (n8n)", () => {
     expect(verifyBodySignature('{"a":1}', `sha256=${sig}`, "s3cret")).toBe(true);
     expect(verifyBodySignature('{"a":1}', sig, "s3cret")).toBe(true);
     expect(verifyBodySignature('{"a":2}', sig, "s3cret")).toBe(false);
+  });
+});
+
+describe("n8n timed signature", () => {
+  const now = 1_798_000_000_000;
+  const ts = String(now / 1000);
+  const body = '{"application_id":"x"}';
+  const sig = `sha256=${signBody(`${ts}.${body}`, "s3cret")}`;
+  it("accepts a fresh, signed call", () => expect(verifyTimedBodySignature(body, sig, ts, "s3cret", 300, now)).toBe(true));
+  it("rejects a stale or future timestamp", () => {
+    expect(verifyTimedBodySignature(body, sig, ts, "s3cret", 300, now + 301_000)).toBe(false);
+    expect(verifyTimedBodySignature(body, sig, ts, "s3cret", 300, now - 301_000)).toBe(false);
+  });
+  it("rejects a missing timestamp or one not covered by the signature", () => {
+    expect(verifyTimedBodySignature(body, sig, null, "s3cret", 300, now)).toBe(false);
+    expect(verifyTimedBodySignature(body, sig, String(now / 1000 + 1), "s3cret", 300, now)).toBe(false);
+    expect(verifyTimedBodySignature(body, `sha256=${signBody(body, "s3cret")}`, ts, "s3cret", 300, now)).toBe(false);
   });
 });

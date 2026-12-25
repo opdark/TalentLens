@@ -163,14 +163,14 @@ isOneToOne: false
                   ]
                 },"demo_leads": {
                   Row: {
-                    "company": string,"company_size": string | null,"created_at": string,"email": string,"id": string,"job_title": string | null,"name": string,"notes": string | null,"org_id": string | null,"phone": string | null,"preferred_at": string | null,"status": string
+                    "company": string,"company_size": string | null,"created_at": string,"email": string,"id": string,"ip_hash": string | null,"job_title": string | null,"name": string,"notes": string | null,"org_id": string | null,"phone": string | null,"preferred_at": string | null,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "company": string,"company_size"?: string | null,"created_at"?: string,"email": string,"id"?: string,"job_title"?: string | null,"name": string,"notes"?: string | null,"org_id"?: string | null,"phone"?: string | null,"preferred_at"?: string | null,"status"?: string
+                    "company": string,"company_size"?: string | null,"created_at"?: string,"email": string,"id"?: string,"ip_hash"?: string | null,"job_title"?: string | null,"name": string,"notes"?: string | null,"org_id"?: string | null,"phone"?: string | null,"preferred_at"?: string | null,"status"?: string
                   }
                   Update: {
-                    "company"?: string,"company_size"?: string | null,"created_at"?: string,"email"?: string,"id"?: string,"job_title"?: string | null,"name"?: string,"notes"?: string | null,"org_id"?: string | null,"phone"?: string | null,"preferred_at"?: string | null,"status"?: string
+                    "company"?: string,"company_size"?: string | null,"created_at"?: string,"email"?: string,"id"?: string,"ip_hash"?: string | null,"job_title"?: string | null,"name"?: string,"notes"?: string | null,"org_id"?: string | null,"phone"?: string | null,"preferred_at"?: string | null,"status"?: string
                   }
                   Relationships: [
                     {
@@ -243,14 +243,14 @@ isOneToOne: false
                   ]
                 },"interview_sessions": {
                   Row: {
-                    "application_id": string | null,"candidate_id": string,"created_at": string,"current_phase": number,"ended_at": string | null,"id": string,"job_id": string,"kind": Database["public"]['Enums']["session_kind"],"phase_state": NonNullable<Json>,"points_spent": number,"proctoring_verified_at": string | null,"sponsored": boolean,"started_at": string | null,"status": Database["public"]['Enums']["session_status"]
+                    "application_id": string | null,"candidate_id": string,"created_at": string,"current_phase": number,"ended_at": string | null,"id": string,"job_id": string,"kind": Database["public"]['Enums']["session_kind"],"phase_state": NonNullable<Json>,"points_spent": number,"proctoring_verified_at": string | null,"sponsored": boolean,"started_at": string | null,"status": Database["public"]['Enums']["session_status"],"tts_calls": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "application_id"?: string | null,"candidate_id": string,"created_at"?: string,"current_phase"?: number,"ended_at"?: string | null,"id"?: string,"job_id": string,"kind": Database["public"]['Enums']["session_kind"],"phase_state"?: NonNullable<Json>,"points_spent"?: number,"proctoring_verified_at"?: string | null,"sponsored"?: boolean,"started_at"?: string | null,"status"?: Database["public"]['Enums']["session_status"]
+                    "application_id"?: string | null,"candidate_id": string,"created_at"?: string,"current_phase"?: number,"ended_at"?: string | null,"id"?: string,"job_id": string,"kind": Database["public"]['Enums']["session_kind"],"phase_state"?: NonNullable<Json>,"points_spent"?: number,"proctoring_verified_at"?: string | null,"sponsored"?: boolean,"started_at"?: string | null,"status"?: Database["public"]['Enums']["session_status"],"tts_calls"?: number
                   }
                   Update: {
-                    "application_id"?: string | null,"candidate_id"?: string,"created_at"?: string,"current_phase"?: number,"ended_at"?: string | null,"id"?: string,"job_id"?: string,"kind"?: Database["public"]['Enums']["session_kind"],"phase_state"?: NonNullable<Json>,"points_spent"?: number,"proctoring_verified_at"?: string | null,"sponsored"?: boolean,"started_at"?: string | null,"status"?: Database["public"]['Enums']["session_status"]
+                    "application_id"?: string | null,"candidate_id"?: string,"created_at"?: string,"current_phase"?: number,"ended_at"?: string | null,"id"?: string,"job_id"?: string,"kind"?: Database["public"]['Enums']["session_kind"],"phase_state"?: NonNullable<Json>,"points_spent"?: number,"proctoring_verified_at"?: string | null,"sponsored"?: boolean,"started_at"?: string | null,"status"?: Database["public"]['Enums']["session_status"],"tts_calls"?: number
                   }
                   Relationships: [
                     {
@@ -711,7 +711,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "credit_payment":
+            "bump_tts_calls":
+{ Args: { "p_max": number,"p_session": string }; Returns: boolean
+                           },
+"credit_payment":
 { Args: { "p_raw": Json,"p_reference": string }; Returns: boolean
                            },
 "grant_monthly_free":

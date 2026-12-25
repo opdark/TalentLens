@@ -16,6 +16,20 @@ import type { ClientPrompt, PhaseRun, PhaseState, SessionView } from "./types";
 const GRACE_MS = 8000;
 /** A gap between heartbeats longer than this counts as a connection drop (tab closed, offline). */
 const DROP_MS = 30000;
+/** Most connection-drop time credited back per phase; beyond it the clock keeps running (the drop is still logged). */
+const MAX_PAUSE_MS = 180_000;
+
+/** Credits up to `ms` back to the phase clock within the per-phase cap. Returns what was credited. */
+function creditPause(run: PhaseRun, ms: number, now: number): number {
+  if (!run.running_since) return 0;
+  const room = Math.max(0, MAX_PAUSE_MS - (run.paused_ms ?? 0));
+  const credit = Math.max(0, Math.min(ms, now - Date.parse(run.running_since), room));
+  if (credit > 0) {
+    run.running_since = iso(Math.min(now, Date.parse(run.running_since) + credit));
+    run.paused_ms = (run.paused_ms ?? 0) + credit;
+  }
+  return credit;
+}
 
 export class ConflictError extends HttpError {
   constructor(message = "The interview moved on. Refreshing.") {
@@ -271,8 +285,7 @@ export async function sync(l: Loaded, opts: { heartbeat?: boolean } = {}): Promi
   const hb = st.heartbeat_at ? Date.parse(st.heartbeat_at) : now;
   if (run?.running_since && now - hb > DROP_MS) {
     const gap = now - hb;
-    const credit = Math.min(gap, now - Date.parse(run.running_since));
-    run.running_since = iso(Date.parse(run.running_since) + credit);
+    creditPause(run, gap, now);
     after(() => proctor(l.session.id, "connection_drop", { duration_ms: gap, source: "heartbeat" }));
     changed = true;
   }
@@ -433,7 +446,7 @@ export async function resume(l: Loaded, offlineMs: number) {
   const gap = Math.max(0, Math.min(offlineMs, now - hb, 30 * 60 * 1000));
   if (gap < 2000) return;
   const run = st.phases[String(l.session.current_phase)];
-  if (run?.running_since) run.running_since = iso(Math.min(now, Date.parse(run.running_since) + gap));
+  if (run) creditPause(run, gap, now);
   st.heartbeat_at = iso(now);
   await proctor(l.session.id, "connection_drop", { duration_ms: gap, source: "client" });
   await commit(l, st);
