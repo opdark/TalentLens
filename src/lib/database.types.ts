@@ -601,14 +601,14 @@ isOneToOne: false
                   ]
                 },"reports": {
                   Row: {
-                    "band": string,"created_at": string,"id": string,"integrity": NonNullable<Json>,"next_steps": string | null,"overall_score": number,"phase_summaries": NonNullable<Json>,"recommendation": string | null,"risks": (string)[],"session_id": string,"strengths": (string)[],"summary": string | null
+                    "band": string,"created_at": string,"details": NonNullable<Json>,"id": string,"integrity": NonNullable<Json>,"next_steps": string | null,"overall_score": number,"phase_summaries": NonNullable<Json>,"recommendation": string | null,"risks": (string)[],"session_id": string,"strengths": (string)[],"summary": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "band": string,"created_at"?: string,"id"?: string,"integrity"?: NonNullable<Json>,"next_steps"?: string | null,"overall_score": number,"phase_summaries"?: NonNullable<Json>,"recommendation"?: string | null,"risks"?: (string)[],"session_id": string,"strengths"?: (string)[],"summary"?: string | null
+                    "band": string,"created_at"?: string,"details"?: NonNullable<Json>,"id"?: string,"integrity"?: NonNullable<Json>,"next_steps"?: string | null,"overall_score": number,"phase_summaries"?: NonNullable<Json>,"recommendation"?: string | null,"risks"?: (string)[],"session_id": string,"strengths"?: (string)[],"summary"?: string | null
                   }
                   Update: {
-                    "band"?: string,"created_at"?: string,"id"?: string,"integrity"?: NonNullable<Json>,"next_steps"?: string | null,"overall_score"?: number,"phase_summaries"?: NonNullable<Json>,"recommendation"?: string | null,"risks"?: (string)[],"session_id"?: string,"strengths"?: (string)[],"summary"?: string | null
+                    "band"?: string,"created_at"?: string,"details"?: NonNullable<Json>,"id"?: string,"integrity"?: NonNullable<Json>,"next_steps"?: string | null,"overall_score"?: number,"phase_summaries"?: NonNullable<Json>,"recommendation"?: string | null,"risks"?: (string)[],"session_id"?: string,"strengths"?: (string)[],"summary"?: string | null
                   }
                   Relationships: [
                     {
