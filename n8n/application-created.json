@@ -1,0 +1,162 @@
+{
+  "name": "TalentLens · Application created → Drive + Sheet",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "application.created",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "33e94b86-2260-58f0-a3ef-cec492005919",
+      "name": "TalentLens event",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "78b0c2ec-6b5d-576d-8cd9-5722da7686c3"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Verifies the TalentLens signature, then signs the next call back to the platform.\n// Needs: NODE_FUNCTION_ALLOW_BUILTIN=crypto and the env vars TALENTLENS_URL, TALENTLENS_SHARED_SECRET.\nconst crypto = require('crypto');\nconst secret = $env.TALENTLENS_SHARED_SECRET;\nconst hmac = (s) => crypto.createHmac('sha256', secret).update(s).digest('hex');\nconst out = [];\nfor (const item of $input.all()) {\n  const body = item.json.body || {};\n  const got = String((item.json.headers || {})['x-talentlens-signature'] || '').replace(/^sha256=/, '');\n  const want = hmac(JSON.stringify(body)); // the platform sends compact JSON, so this re-serialises byte-for-byte\n  if (got.length !== want.length || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want))) continue; // drop unsigned calls\n  if (Math.abs(Date.now() - Date.parse(body.ts)) > 5 * 60 * 1000) continue; // drop replays\n  const data = body.data || {};\n  if (!data.application_id) continue;\n  const payload = JSON.stringify({ application_id: data.application_id });\n  out.push({ json: { data, payload, signature: 'sha256=' + hmac(payload) } });\n}\nreturn out;"
+      },
+      "id": "ec4e2731-d594-5ca3-be21-ef6289c903ac",
+      "name": "Verify signature",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.TALENTLENS_URL }}/api/google/drive-upload",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-talentlens-signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.payload }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "20ee9f82-9278-5c41-aec1-df7cd1a5abc2",
+      "name": "Save CV to the job's Drive folder",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Signs the Sheet row call, carrying the Drive link from the previous step (if the upload worked).\nconst crypto = require('crypto');\nconst secret = $env.TALENTLENS_SHARED_SECRET;\nreturn $input.all().map((item, i) => {\n  const data = $('Verify signature').all()[i].json.data;\n  const payload = JSON.stringify({ application_id: data.application_id, cv_link: item.json.link || '' });\n  return { json: { payload, signature: 'sha256=' + crypto.createHmac('sha256', secret).update(payload).digest('hex') } };\n});"
+      },
+      "id": "bf54674d-ea65-5d4e-941b-893bc79ddb72",
+      "name": "Sign sheet row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.TALENTLENS_URL }}/api/google/sheet-row",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-talentlens-signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.payload }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "b5d9e6b6-9895-56e4-beed-9fe4927e1d86",
+      "name": "Add applicant row to Sheet",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "TalentLens event": {
+      "main": [
+        [
+          {
+            "node": "Verify signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify signature": {
+      "main": [
+        [
+          {
+            "node": "Save CV to the job's Drive folder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save CV to the job's Drive folder": {
+      "main": [
+        [
+          {
+            "node": "Sign sheet row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign sheet row": {
+      "main": [
+        [
+          {
+            "node": "Add applicant row to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}
