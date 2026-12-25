@@ -173,9 +173,9 @@ Summary; the designs show the details.
 ## Progress
 
 - [x] Foundation (lead): schema, seed, auth/role guards, crypto, AI gateway with cost metering and mocks, points, UI kit, contracts
-- [ ] A — Candidate and public
+- [x] A — Candidate and public
 - [ ] B — Interview runtime
-- [ ] C — Employer
+- [x] C — Employer
 - [x] D — Platform admin
 - [x] E — Services
 - [ ] Integration pass, end-to-end tests, Vercel deploy
