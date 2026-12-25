@@ -1,0 +1,80 @@
+// Shared interview types (server engine + client room). No server-only imports here.
+
+export type PhaseKind = "conversation" | "mcq" | "video";
+export type PhaseStatus = "pending" | "active" | "done" | "timed_out";
+
+/** A multiple-choice item as stored on the server (the answer never leaves the server). */
+export type McqItem = { q: string; options: string[]; answer: number; why?: string };
+
+/** Per-phase run state, stored in interview_sessions.phase_state.phases[position]. */
+export type PhaseRun = {
+  status: PhaseStatus;
+  started_at?: string;
+  ended_at?: string;
+  ended_by?: "complete" | "timeout" | "ended";
+  /** Time used before the current running stretch (ms). */
+  used_ms: number;
+  /** When the clock last started running; null while paused or not active. */
+  running_since: string | null;
+  /** Main question index and follow-ups asked on it (conversation + video questions). */
+  q: number;
+  f: number;
+  /** The interviewer's current question (what the candidate is answering). */
+  prompt?: string;
+  /** Video phase: watching the scenario, then questions. */
+  stage?: "video" | "questions";
+  mcq?: McqItem[];
+  mcq_i?: number;
+  mcq_answers?: (number | null)[];
+  /** Video phase: the scenario shown (from the phase, or written once per role). */
+  brief?: string;
+  answered: number;
+};
+
+export type Transition = { from: number; kind: "done" | "timeout"; until: string; line: string };
+
+export type PhaseState = {
+  v: number;
+  phases: Record<string, PhaseRun>;
+  transition: Transition | null;
+  heartbeat_at?: string;
+  turns_since_summary?: number;
+};
+
+/** What the browser receives. */
+export type ClientPhase = {
+  position: number;
+  name: string;
+  kind: PhaseKind;
+  duration_sec: number;
+  status: PhaseStatus;
+  used_ms: number;
+  running: boolean;
+};
+
+export type ClientPrompt =
+  | { type: "question"; text: string; q: number; qTotal: number; followUp: number; followUpTotal: number }
+  | { type: "mcq"; index: number; total: number; question: string; options: string[] }
+  | { type: "video"; url: string | null; brief: string; questions: number }
+  | { type: "none" };
+
+export type ClientTurn = { id: number; role: "interviewer" | "candidate"; content: string; phase: number };
+
+export type SessionView = {
+  id: string;
+  kind: "practice" | "live";
+  status: "ready" | "in_progress" | "paused" | "completed" | "abandoned";
+  jobTitle: string;
+  orgName: string;
+  candidateName: string;
+  current: number;
+  phases: ClientPhase[];
+  transition: (Transition & { nextName: string | null; nextKind: PhaseKind | null; nextIndex: number; total: number; nextQuestions: number; nextMinutes: number; fromName: string }) | null;
+  prompt: ClientPrompt;
+  turns: ClientTurn[];
+  serverNow: number;
+  proctoringVerified: boolean;
+  pauseSeconds: number;
+  /** The interviewer's last words once the interview is complete. */
+  closing: string | null;
+};

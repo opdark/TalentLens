@@ -174,7 +174,7 @@ Summary; the designs show the details.
 
 - [x] Foundation (lead): schema, seed, auth/role guards, crypto, AI gateway with cost metering and mocks, points, UI kit, contracts
 - [x] A — Candidate and public
-- [ ] B — Interview runtime
+- [x] B — Interview runtime
 - [x] C — Employer
 - [x] D — Platform admin
 - [x] E — Services

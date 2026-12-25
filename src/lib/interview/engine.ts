@@ -1,0 +1,448 @@
+import "server-only";
+import { after } from "next/server";
+import { db } from "@/lib/supabase/server";
+import { HttpError } from "@/lib/auth";
+import { getSettings } from "@/lib/settings";
+import { emit } from "@/lib/automation";
+import { generateMcqs, nextUtterance, summarize, type Turn } from "@/lib/ai/agents/interviewer";
+import { evaluatePhase, type Evaluation } from "@/lib/ai/agents/evaluator";
+import { writeReport } from "@/lib/ai/agents/reporter";
+import { scenarioFor } from "@/lib/ai/agents/scenario";
+import { loadSession, type Loaded, type PhaseRow } from "./context";
+import { mockClosing, mockTransitionLine } from "./mocks";
+import type { ClientPrompt, PhaseRun, PhaseState, SessionView } from "./types";
+
+/** Answers that arrive this long after the phase clock ran out are still accepted. */
+const GRACE_MS = 8000;
+/** A gap between heartbeats longer than this counts as a connection drop (tab closed, offline). */
+const DROP_MS = 30000;
+
+export class ConflictError extends HttpError {
+  constructor(message = "The interview moved on. Refreshing.") {
+    super(409, message);
+  }
+}
+
+const iso = (t = Date.now()) => new Date(t).toISOString();
+const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+
+export function usedMs(run: PhaseRun | undefined, at = Date.now()): number {
+  if (!run) return 0;
+  return run.used_ms + (run.running_since ? Math.max(0, at - Date.parse(run.running_since)) : 0);
+}
+
+function stop(run: PhaseRun, at = Date.now()) {
+  run.used_ms = usedMs(run, at);
+  run.running_since = null;
+}
+
+/* ---------- persistence ---------- */
+
+type Patch = { status?: Loaded["session"]["status"]; current_phase?: number; started_at?: string; ended_at?: string };
+
+/** Writes the new state if nobody else changed it since it was read (optimistic lock on phase_state.v). */
+async function commit(l: Loaded, state: PhaseState, patch: Patch = {}) {
+  const prev = l.session.phase_state.v ?? 0;
+  state.v = prev + 1;
+  const q = db()
+    .from("interview_sessions")
+    .update({ phase_state: state as never, ...patch })
+    .eq("id", l.session.id);
+  // v is written from 1 upwards; a session that was never started has no v yet.
+  const { data, error } = await (prev > 0 ? q.eq("phase_state->>v", String(prev)) : q.or("phase_state->>v.is.null,phase_state->>v.eq.0")).select("id");
+  if (error) throw error;
+  if (!data?.length) throw new ConflictError();
+  l.session.phase_state = state;
+  Object.assign(l.session, patch);
+}
+
+export async function getTurns(sessionId: string): Promise<(Turn & { id: number })[]> {
+  const { data } = await db().from("session_turns").select("id, role, content, phase_position").eq("session_id", sessionId).order("id");
+  return (data ?? []) as (Turn & { id: number })[];
+}
+
+async function addTurn(l: Loaded, phase: number, role: Turn["role"], content: string, meta: Record<string, unknown> = {}) {
+  await db().from("session_turns").insert({ session_id: l.session.id, phase_position: phase, role, content, meta: meta as never });
+}
+
+async function summaryText(sessionId: string): Promise<string> {
+  const { data } = await db().from("session_summaries").select("phase_position, summary").eq("session_id", sessionId).order("phase_position");
+  return ((data ?? []) as { summary: string }[]).map((r) => r.summary).join("\n");
+}
+
+async function proctor(sessionId: string, kind: string, detail: Record<string, unknown>) {
+  await db().from("proctor_events").insert({ session_id: sessionId, kind, detail: detail as never });
+}
+
+/* ---------- view ---------- */
+
+export async function viewOf(l: Loaded): Promise<SessionView> {
+  const [turns, settings] = await Promise.all([getTurns(l.session.id), getSettings()]);
+  const st = l.session.phase_state;
+  const now = Date.now();
+  const phases = l.phases.map((p) => {
+    const run = st.phases[String(p.position)];
+    return { position: p.position, name: p.name, kind: p.kind, duration_sec: p.duration_sec, status: run?.status ?? "pending", used_ms: usedMs(run, now), running: !!run?.running_since };
+  });
+  const cur = l.phases.find((p) => p.position === l.session.current_phase);
+  const run = cur ? st.phases[String(cur.position)] : undefined;
+  let prompt: ClientPrompt = { type: "none" };
+  if (cur && run?.status === "active" && !st.transition) {
+    if (cur.kind === "mcq" && run.mcq && run.mcq_i != null && run.mcq[run.mcq_i]) {
+      const it = run.mcq[run.mcq_i];
+      prompt = { type: "mcq", index: run.mcq_i, total: run.mcq.length, question: it.q, options: it.options };
+    } else if (cur.kind === "video" && run.stage === "video") {
+      prompt = { type: "video", url: cur.video_url, brief: run.brief ?? "", questions: cur.question_count };
+    } else if (run.prompt) {
+      prompt = { type: "question", text: run.prompt, q: run.q, qTotal: cur.question_count, followUp: run.f, followUpTotal: cur.follow_ups };
+    }
+  }
+  let transition: SessionView["transition"] = null;
+  if (st.transition) {
+    const from = l.phases.find((p) => p.position === st.transition!.from);
+    const idx = l.phases.findIndex((p) => p.position === st.transition!.from) + 1;
+    const nxt = l.phases[idx];
+    transition = {
+      ...st.transition,
+      fromName: from?.name ?? "",
+      nextName: nxt?.name ?? null,
+      nextKind: nxt?.kind ?? null,
+      nextIndex: idx + 1,
+      total: l.phases.length,
+      nextQuestions: nxt?.question_count ?? 0,
+      nextMinutes: Math.max(1, Math.round((nxt?.duration_sec ?? 60) / 60)),
+    };
+  }
+  const lastInterviewer = [...turns].reverse().find((t) => t.role === "interviewer");
+  return {
+    id: l.session.id,
+    kind: l.session.kind,
+    status: l.session.status,
+    jobTitle: l.job.title,
+    orgName: l.org.name,
+    candidateName: l.candidate.name,
+    current: l.session.current_phase,
+    phases,
+    transition,
+    prompt,
+    turns: turns.filter((t) => t.role !== "system").map((t) => ({ id: t.id, role: t.role as "interviewer" | "candidate", content: t.content, phase: t.phase_position })),
+    serverNow: now,
+    proctoringVerified: !!l.session.proctoring_verified_at,
+    pauseSeconds: settings.phase_pause_seconds,
+    closing: l.session.status === "completed" ? lastInterviewer?.content ?? null : null,
+  };
+}
+
+/* ---------- phase lifecycle ---------- */
+
+async function beginPhase(l: Loaded, st: PhaseState, p: PhaseRow, first: boolean) {
+  const existing = st.phases[String(p.position)];
+  if (existing && existing.status !== "pending") throw new ConflictError("That section is closed.");
+  const run: PhaseRun = { status: "active", started_at: iso(), used_ms: 0, running_since: iso(), q: 0, f: 0, answered: 0 };
+  const turns = await getTurns(l.session.id);
+  const summary = await summaryText(l.session.id);
+  if (p.kind === "mcq") {
+    run.mcq = await generateMcqs(l, p);
+    run.mcq_i = 0;
+    run.mcq_answers = [];
+    const intro = first ? `Hi ${l.candidate.firstName}, thanks for joining. ` : "";
+    await addTurn(l, p.position, "interviewer", `${intro}Question 1 of ${run.mcq.length}. ${run.mcq[0].q}`, { mcq: 0 });
+  } else if (p.kind === "video") {
+    run.stage = "video";
+    run.brief = await scenarioFor(l, p);
+    await addTurn(l, p.position, "system", "Scenario shown", {});
+  } else {
+    run.prompt = await nextUtterance({ l, phase: p, mode: "open", q: 0, turns, summary, first });
+    await addTurn(l, p.position, "interviewer", run.prompt, { q: 0, f: 0 });
+  }
+  // The clock starts once the first question is ready.
+  run.running_since = iso();
+  st.phases[String(p.position)] = run;
+}
+
+/** Closes a phase. Returns true when the whole interview is over. */
+function closePhase(l: Loaded, st: PhaseState, p: PhaseRow, how: "complete" | "timeout", pauseSeconds: number): boolean {
+  const run = st.phases[String(p.position)];
+  stop(run);
+  run.status = how === "timeout" ? "timed_out" : "done";
+  run.ended_at = iso();
+  run.ended_by = how;
+  const idx = l.phases.findIndex((x) => x.position === p.position);
+  const nxt = l.phases[idx + 1];
+  scheduleEvaluation(l, p, clone(run));
+  if (!nxt) {
+    st.transition = null;
+    return true;
+  }
+  st.transition = {
+    from: p.position,
+    kind: how === "timeout" ? "timeout" : "done",
+    until: iso(Date.now() + pauseSeconds * 1000),
+    line: mockTransitionLine({ firstName: l.candidate.firstName, nextName: nxt.name, nextKind: nxt.kind }),
+  };
+  return false;
+}
+
+function scheduleEvaluation(l: Loaded, p: PhaseRow, run: PhaseRun) {
+  after(async () => {
+    try {
+      await evaluatePhase(l, p, run, await getTurns(l.session.id));
+    } catch (e) {
+      console.error("evaluatePhase failed", e);
+    }
+  });
+}
+
+function maybeSummarize(l: Loaded, st: PhaseState, p: PhaseRow) {
+  st.turns_since_summary = (st.turns_since_summary ?? 0) + 1;
+  if (st.turns_since_summary < 4) return;
+  st.turns_since_summary = 0;
+  after(async () => {
+    try {
+      const { data } = await db().from("session_summaries").select("summary").eq("session_id", l.session.id).eq("phase_position", p.position).maybeSingle();
+      const turns = (await getTurns(l.session.id)).filter((t) => t.phase_position === p.position).slice(-8);
+      const text = await summarize(l, p, (data as { summary: string } | null)?.summary ?? "", turns);
+      await db().from("session_summaries").upsert({ session_id: l.session.id, phase_position: p.position, summary: text, updated_at: iso() });
+    } catch (e) {
+      console.error("summary failed", e);
+    }
+  });
+}
+
+async function finish(l: Loaded, st: PhaseState, how: "complete" | "ended") {
+  for (const p of l.phases) {
+    const run = st.phases[String(p.position)];
+    if (run?.status === "active") {
+      stop(run);
+      run.status = "done";
+      run.ended_at = iso();
+      run.ended_by = "ended";
+      scheduleEvaluation(l, p, clone(run));
+    }
+  }
+  st.transition = null;
+  const last = l.phases[l.phases.length - 1];
+  await addTurn(l, last?.position ?? 0, "interviewer", how === "ended" ? `Thank you, ${l.candidate.firstName}. The interview has ended. Your answers so far are saved.` : mockClosing(l.candidate.firstName), { closing: true });
+  await commit(l, st, { status: "completed", ended_at: iso() });
+  after(() => completeSession(l.session.id));
+}
+
+/** Evaluates any unscored phases, writes the report and fires interview.completed. Safe to call twice. */
+export async function completeSession(sessionId: string) {
+  const l = await loadSession(sessionId);
+  if (!l) return;
+  try {
+    const turns = await getTurns(sessionId);
+    const { data } = await db().from("evaluations").select("phase_position, score, rubric_level, evidence, feedback").eq("session_id", sessionId);
+    const have = new Map(((data ?? []) as Evaluation[]).map((e) => [e.phase_position, e]));
+    const evals: Evaluation[] = [];
+    for (const p of l.phases) {
+      const run = l.session.phase_state.phases[String(p.position)];
+      if (!run || run.status === "pending") continue;
+      evals.push(have.get(p.position) ?? (await evaluatePhase(l, p, run, turns)));
+    }
+    const rep = await writeReport(l, evals, turns);
+    if (l.session.kind === "live" && l.session.application_id) {
+      await db().from("applications").update({ status: "interviewed" }).eq("id", l.session.application_id).in("status", ["shortlisted", "invited"]);
+    }
+    await emit(
+      "interview.completed",
+      { session_id: sessionId, kind: l.session.kind, job_id: l.job.id, job_title: l.job.title, candidate_id: l.candidate.id, application_id: l.session.application_id, report_id: rep.id, overall_score: rep.overall },
+      { orgId: l.session.kind === "live" || l.session.sponsored ? l.job.org_id : null },
+    );
+  } catch (e) {
+    console.error("completeSession failed", e);
+  }
+}
+
+/* ---------- timers ---------- */
+
+/**
+ * Brings server state up to date: credits long heartbeat gaps (connection drops) and times out
+ * the active phase when its clock has run out. Call at the start of every request.
+ */
+export async function sync(l: Loaded, opts: { heartbeat?: boolean } = {}): Promise<void> {
+  if (l.session.status !== "in_progress") return;
+  const st = clone(l.session.phase_state);
+  const now = Date.now();
+  let changed = false;
+  const cur = l.phases.find((p) => p.position === l.session.current_phase);
+  const run = cur ? st.phases[String(cur.position)] : undefined;
+  const hb = st.heartbeat_at ? Date.parse(st.heartbeat_at) : now;
+  if (run?.running_since && now - hb > DROP_MS) {
+    const gap = now - hb;
+    const credit = Math.min(gap, now - Date.parse(run.running_since));
+    run.running_since = iso(Date.parse(run.running_since) + credit);
+    after(() => proctor(l.session.id, "connection_drop", { duration_ms: gap, source: "heartbeat" }));
+    changed = true;
+  }
+  if (opts.heartbeat !== false) st.heartbeat_at = iso(now);
+  let over = false;
+  if (cur && run?.status === "active" && usedMs(run, now) >= cur.duration_sec * 1000 + GRACE_MS) {
+    const s = await getSettings();
+    over = closePhase(l, st, cur, "timeout", s.phase_pause_seconds);
+    changed = true;
+  }
+  if (!changed) {
+    // Heartbeat only: write without bumping the version so in-flight actions are not rejected.
+    if (opts.heartbeat === false || !st.v) return;
+    await db().from("interview_sessions").update({ phase_state: st as never }).eq("id", l.session.id).eq("phase_state->>v", String(st.v));
+    l.session.phase_state = st;
+    return;
+  }
+  if (over) return finish(l, st, "complete");
+  try {
+    await commit(l, st);
+  } catch (e) {
+    if (!(e instanceof ConflictError)) throw e;
+    const fresh = await loadSession(l.session.id);
+    if (fresh) Object.assign(l, fresh);
+  }
+}
+
+/* ---------- actions ---------- */
+
+function activePhase(l: Loaded, position: number): { p: PhaseRow; run: PhaseRun; st: PhaseState } {
+  if (l.session.status !== "in_progress") throw new ConflictError("The interview is not running.");
+  const st = clone(l.session.phase_state);
+  if (st.transition) throw new ConflictError("That section is closed.");
+  if (position !== l.session.current_phase) throw new ConflictError("That section is closed.");
+  const p = l.phases.find((x) => x.position === position);
+  const run = st.phases[String(position)];
+  if (!p || !run || run.status !== "active") throw new ConflictError("That section is closed.");
+  return { p, run, st };
+}
+
+export async function start(l: Loaded) {
+  if (l.session.status === "completed" || l.session.status === "abandoned") throw new ConflictError("This interview has finished.");
+  if (l.session.status === "in_progress") return;
+  if (l.session.kind === "live" && !l.session.proctoring_verified_at) throw new HttpError(403, "Please finish the room check first.");
+  const first = l.phases[0];
+  if (!first) throw new HttpError(400, "This interview has no sections yet.");
+  const st = clone(l.session.phase_state);
+  st.phases = {};
+  st.transition = null;
+  st.heartbeat_at = iso();
+  await beginPhase(l, st, first, true);
+  await commit(l, st, { status: "in_progress", started_at: iso(), current_phase: first.position });
+}
+
+export async function answer(l: Loaded, o: { position: number; text: string; skip?: boolean }) {
+  const { p, run, st } = activePhase(l, o.position);
+  if (p.kind === "mcq" || (p.kind === "video" && run.stage === "video")) throw new ConflictError();
+  const text = o.skip ? "(skipped)" : o.text.trim().slice(0, 4000);
+  if (!text) throw new HttpError(400, "Say or type an answer first.");
+  const now = Date.now();
+  const timedOut = usedMs(run, now) >= p.duration_sec * 1000;
+  if (usedMs(run, now) >= p.duration_sec * 1000 + GRACE_MS) {
+    await sync(l);
+    throw new ConflictError("Time is up for this section.");
+  }
+  await addTurn(l, p.position, "candidate", text, { q: run.q, f: run.f, skipped: !!o.skip });
+  run.answered += 1;
+  maybeSummarize(l, st, p);
+  const s = await getSettings();
+  const moreFollowUps = !o.skip && run.f < p.follow_ups && text.split(/\s+/).length >= 3;
+  const moreMain = run.q + 1 < p.question_count;
+  if (timedOut || (!moreFollowUps && !moreMain)) {
+    const over = closePhase(l, st, p, timedOut ? "timeout" : "complete", s.phase_pause_seconds);
+    if (over) return finish(l, st, "complete");
+    return commit(l, st);
+  }
+  const turns = await getTurns(l.session.id);
+  const summary = await summaryText(l.session.id);
+  if (moreFollowUps) {
+    run.f += 1;
+    run.prompt = await nextUtterance({ l, phase: p, mode: "follow", q: run.q, turns, summary, lastAnswer: text, brief: run.brief });
+  } else {
+    run.q += 1;
+    run.f = 0;
+    run.prompt = await nextUtterance({ l, phase: p, mode: "main", q: run.q, turns, summary, lastAnswer: text, brief: run.brief });
+  }
+  await commit(l, st);
+  await addTurn(l, p.position, "interviewer", run.prompt, { q: run.q, f: run.f });
+}
+
+export async function mcqAnswer(l: Loaded, o: { position: number; index: number; choice: number | null }) {
+  const { p, run, st } = activePhase(l, o.position);
+  if (p.kind !== "mcq" || !run.mcq) throw new ConflictError();
+  if (o.index !== run.mcq_i) throw new ConflictError("That question is closed.");
+  const it = run.mcq[o.index];
+  const choice = o.choice != null && o.choice >= 0 && o.choice < it.options.length ? o.choice : null;
+  const now = Date.now();
+  if (usedMs(run, now) >= p.duration_sec * 1000 + GRACE_MS) {
+    await sync(l);
+    throw new ConflictError("Time is up for this section.");
+  }
+  const answers = run.mcq_answers ?? [];
+  answers[o.index] = choice;
+  run.mcq_answers = answers;
+  run.mcq_i = o.index + 1;
+  run.answered += 1;
+  await addTurn(l, p.position, "candidate", choice == null ? "(skipped)" : `${"ABCDEFGH"[choice]}. ${it.options[choice]}`, { mcq: o.index, choice });
+  const s = await getSettings();
+  if (run.mcq_i >= run.mcq.length || usedMs(run, now) >= p.duration_sec * 1000) {
+    const over = closePhase(l, st, p, run.mcq_i >= run.mcq.length ? "complete" : "timeout", s.phase_pause_seconds);
+    if (over) return finish(l, st, "complete");
+    return commit(l, st);
+  }
+  await commit(l, st);
+  await addTurn(l, p.position, "interviewer", `Question ${run.mcq_i + 1} of ${run.mcq.length}. ${run.mcq[run.mcq_i].q}`, { mcq: run.mcq_i });
+}
+
+export async function videoDone(l: Loaded, position: number) {
+  const { p, run, st } = activePhase(l, position);
+  if (p.kind !== "video" || run.stage !== "video") return;
+  run.stage = "questions";
+  const turns = await getTurns(l.session.id);
+  run.prompt = await nextUtterance({ l, phase: p, mode: "open", q: 0, turns, summary: await summaryText(l.session.id), brief: run.brief });
+  await commit(l, st);
+  await addTurn(l, p.position, "interviewer", run.prompt, { q: 0, f: 0 });
+}
+
+/** Starts the next phase after a transition ("Start now" or the countdown ending). */
+export async function nextPhase(l: Loaded, from: number) {
+  if (l.session.status !== "in_progress") throw new ConflictError();
+  const st = clone(l.session.phase_state);
+  if (!st.transition || st.transition.from !== from) return; // already moved on
+  const idx = l.phases.findIndex((p) => p.position === from);
+  const nxt = l.phases[idx + 1];
+  if (!nxt) return finish(l, st, "complete");
+  await beginPhase(l, st, nxt, false);
+  st.transition = null;
+  await commit(l, st, { current_phase: nxt.position });
+}
+
+export async function endInterview(l: Loaded) {
+  if (l.session.status === "completed") return;
+  if (l.session.status === "ready") {
+    await db().from("interview_sessions").update({ status: "abandoned", ended_at: iso() }).eq("id", l.session.id);
+    return;
+  }
+  await finish(l, clone(l.session.phase_state), "ended");
+}
+
+/** The browser was offline for offlineMs: pause the clock for that long and note the drop. */
+export async function resume(l: Loaded, offlineMs: number) {
+  if (l.session.status !== "in_progress") return;
+  const st = clone(l.session.phase_state);
+  const now = Date.now();
+  const hb = st.heartbeat_at ? Date.parse(st.heartbeat_at) : now;
+  const gap = Math.max(0, Math.min(offlineMs, now - hb + 10000, 30 * 60 * 1000));
+  if (gap < 2000) return;
+  const run = st.phases[String(l.session.current_phase)];
+  if (run?.running_since) run.running_since = iso(Math.min(now, Date.parse(run.running_since) + gap));
+  st.heartbeat_at = iso(now);
+  await proctor(l.session.id, "connection_drop", { duration_ms: gap, source: "client" });
+  await commit(l, st);
+}
+
+const PROCTOR_KINDS = new Set(["no_face", "multiple_faces", "out_of_focus", "tab_hidden", "external_monitor", "fullscreen_exit", "paste"]);
+
+export async function recordProctor(l: Loaded, kind: string, detail: Record<string, unknown>) {
+  if (l.session.kind !== "live") return;
+  if (!PROCTOR_KINDS.has(kind)) throw new HttpError(400, "Unknown event");
+  const safe: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(detail).slice(0, 8)) if (["number", "string", "boolean"].includes(typeof v)) safe[k] = typeof v === "string" ? v.slice(0, 80) : v;
+  await proctor(l.session.id, kind, { ...safe, phase: l.session.current_phase });
+}
