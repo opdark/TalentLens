@@ -289,7 +289,7 @@ export function Pager({ page, pages, size, total, setPage, setSize }: Omit<Retur
   return (
     <div className="tl-pager">
       <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, color: "var(--muted)" }}>
-        Rows per page
+        <span className="tl-pager-label">Rows per page</span>
         <select value={size} onChange={(e) => setSize(Number(e.target.value))} style={{ width: 76 }}>
           {PAGE_SIZES.map((n) => (
             <option key={n} value={n}>
@@ -474,9 +474,4 @@ export function Field({ label, help, error, children }: { label: string; help?: 
   );
 }
 
-/** Domains used across jobs, Post a job, Settings → Industry. */
-export const DOMAINS = [
-  "Healthcare", "Sales", "Agriculture", "Logistics", "Business", "Finance", "Technology", "Education",
-  "Engineering", "Construction", "Hospitality", "Retail", "Manufacturing", "Legal", "Marketing", "Media",
-  "Energy", "Mining", "Public sector", "NGO", "Telecoms", "Transport", "Real estate", "Other",
-];
+export { DOMAINS } from "@/lib/domains";

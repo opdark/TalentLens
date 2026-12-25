@@ -1,0 +1,138 @@
+"use client";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRef, useState, useTransition } from "react";
+import { Combobox, DOMAINS } from "@/components/ui";
+import s from "./board.module.css";
+
+function useParamNav() {
+  const router = useRouter();
+  const path = usePathname();
+  const params = useSearchParams();
+  const [pending, start] = useTransition();
+  const go = (patch: Record<string, string | null>) => {
+    const sp = new URLSearchParams(params.toString());
+    for (const [k, v] of Object.entries(patch)) {
+      if (v == null || v === "") sp.delete(k);
+      else sp.set(k, v);
+    }
+    sp.delete("page");
+    const qs = sp.toString();
+    start(() => router.push(qs ? `${path}?${qs}` : path, { scroll: false }));
+  };
+  return { params, go, pending };
+}
+
+export function HeroSearch() {
+  const { params, go } = useParamNav();
+  const [q, setQ] = useState(params.get("q") ?? "");
+  const [loc, setLoc] = useState(params.get("loc") ?? "");
+  return (
+    <form
+      className={s.search}
+      role="search"
+      onSubmit={(e) => {
+        e.preventDefault();
+        go({ q: q.trim() || null, loc: loc.trim() || null });
+        document.getElementById("jobs")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }}
+    >
+      <label className={s.field}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="M20 20l-3.5-3.5" />
+        </svg>
+        <span className="tl-sr-only">Role or skill</span>
+        <input type="search" name="q" placeholder="Role, skill or company" value={q} onChange={(e) => setQ(e.target.value)} />
+      </label>
+      <label className={`${s.field} ${s.fieldLoc}`}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" />
+          <circle cx="12" cy="10" r="2.5" />
+        </svg>
+        <span className="tl-sr-only">Location</span>
+        <input name="loc" placeholder="City or remote" value={loc} onChange={(e) => setLoc(e.target.value)} />
+      </label>
+      <button className="tl-btn tl-btn-primary tl-btn-lg" type="submit">
+        Search jobs
+      </button>
+    </form>
+  );
+}
+
+export function BoardFilters({ counts }: { counts: Record<string, number> }) {
+  const { params, go } = useParamNav();
+  const initial = (params.get("sector") ?? "").split(",").filter((x) => DOMAINS.includes(x));
+  const [sectors, setSectors] = useState<string[]>(initial);
+  const comboWrap = useRef<HTMLDivElement>(null);
+  const remote = params.get("remote") === "1";
+  const practice = params.get("practice") === "1";
+
+  const setSec = (v: string[]) => {
+    setSectors(v);
+    go({ sector: v.length ? v.join(",") : null });
+  };
+  const options = DOMAINS.map((d) => ({ value: d, label: d, count: counts[d] ?? 0 }));
+
+  return (
+    <>
+      <div className={s.filters}>
+        <div ref={comboWrap}>
+          <Combobox label="Sector" placeholder="Search sectors" options={options} value={sectors} onChange={setSec} multiple />
+        </div>
+        <label className={s.switch}>
+          <input type="checkbox" role="switch" checked={remote} onChange={() => go({ remote: remote ? null : "1" })} />
+          Remote
+        </label>
+        <label className={s.switch}>
+          <input type="checkbox" role="switch" checked={practice} onChange={() => go({ practice: practice ? null : "1" })} />
+          <span>
+            Practice<span className={s.more}> available</span>
+          </span>
+        </label>
+      </div>
+      {sectors.length ? (
+        <div className={s.chips}>
+          {sectors.slice(0, 3).map((c) => (
+            <span key={c} className="tl-filter-chip">
+              {c}
+              <button type="button" aria-label={`Remove ${c}`} onClick={() => setSec(sectors.filter((x) => x !== c))}>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </button>
+            </span>
+          ))}
+          {sectors.length > 3 ? (
+            <button
+              type="button"
+              className={`tl-filter-chip ${s.chipMore}`}
+              onClick={() => comboWrap.current?.querySelector<HTMLButtonElement>(".tl-combo-btn")?.click()}
+            >
+              +{sectors.length - 3} more
+            </button>
+          ) : null}
+          <button type="button" className={s.clearAll} onClick={() => setSec([])}>
+            Clear all
+          </button>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+export function LevelSelect({ levels }: { levels: string[] }) {
+  const { params, go } = useParamNav();
+  return (
+    <label className={s.level}>
+      Seniority
+      <select value={params.get("level") ?? ""} onChange={(e) => go({ level: e.target.value || null })}>
+        <option value="">Any level</option>
+        {levels.map((l) => (
+          <option key={l} value={l}>
+            {l}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}

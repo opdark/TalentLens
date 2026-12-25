@@ -1,0 +1,289 @@
+.heroIn {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 56px 24px 48px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 32px 48px;
+}
+.heroText {
+  flex: 1 1 480px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.h1 {
+  margin: 0;
+  font-size: 52px;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  font-weight: 700;
+  max-width: 760px;
+}
+.lead {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--muted);
+  max-width: 620px;
+}
+.search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 8px;
+  max-width: 760px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+}
+.field {
+  flex: 2 1 190px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+}
+.fieldLoc {
+  flex: 1 1 130px;
+  border-left: 1px solid var(--line);
+}
+.field input {
+  width: 0;
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  flex: 1;
+  font-size: 16px;
+  padding: 12px 0;
+  min-width: 0;
+}
+.field svg {
+  color: var(--muted);
+  flex: none;
+}
+.art {
+  flex: 1 1 380px;
+  min-width: 0;
+}
+.main {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 32px 24px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+}
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.chipMore {
+  border: 0;
+  padding: 0 10px !important;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.clearAll {
+  border: 0;
+  background: none;
+  padding: 0 6px;
+  min-height: 28px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-ink);
+  cursor: pointer;
+}
+.countRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.countRow p {
+  margin: 0;
+  flex: 1;
+  font-size: 14px;
+  color: var(--muted);
+}
+.level {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.level select {
+  min-height: 38px;
+  padding-top: 7px;
+  padding-bottom: 7px;
+  font-size: 14px;
+}
+.card {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  position: relative;
+}
+.logo {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 18px;
+  flex: none;
+}
+.body {
+  flex: 1 1 220px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.titleRow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.title {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+.title:hover {
+  color: var(--accent-ink);
+}
+.meta {
+  font-size: 14px;
+  color: var(--muted);
+}
+.tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+  justify-content: center;
+  flex: 0 1 180px;
+}
+.phonePills {
+  display: none;
+}
+.empty {
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+@media (max-width: 899px) {
+  .art {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .heroIn {
+    padding: 20px 16px 20px;
+    gap: 12px;
+  }
+  .heroText {
+    gap: 12px;
+  }
+  .h1 {
+    font-size: 26px;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+  }
+  .lead,
+  .heroPill {
+    display: none !important;
+  }
+  .search {
+    padding: 4px;
+  }
+  .fieldLoc {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    flex-basis: 100%;
+  }
+  .field {
+    flex-basis: 100%;
+  }
+  .search button {
+    flex: 1 1 100%;
+  }
+  .main {
+    padding: 16px 16px 48px;
+    gap: 12px;
+  }
+  .card {
+    padding: 14px;
+    gap: 12px;
+    flex-wrap: nowrap;
+  }
+  .logo {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    font-size: 16px;
+  }
+  .title {
+    font-size: 15px;
+  }
+  .title::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .meta {
+    font-size: 13px;
+  }
+  .levelPill,
+  .tags,
+  .actions,
+  .more {
+    display: none !important;
+  }
+  .phonePills {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 2px;
+  }
+  .body {
+    gap: 4px;
+  }
+}

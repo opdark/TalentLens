@@ -1,0 +1,23 @@
+{
+  "name": "TalentLens",
+  "short_name": "TalentLens",
+  "description": "Find jobs, check your CV fit and practise interviews.",
+  "id": "/",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#4F46E5",
+  "orientation": "any",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Browse jobs", "url": "/" },
+    { "name": "Check my CV", "url": "/cv-check" },
+    { "name": "My account", "url": "/account" }
+  ]
+}

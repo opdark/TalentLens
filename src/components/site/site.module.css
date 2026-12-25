@@ -1,0 +1,291 @@
+.header {
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  position: relative;
+  z-index: 20;
+}
+.headerIn {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  flex: none;
+}
+.nav {
+  display: flex;
+  gap: 4px;
+  flex: 1 1 auto;
+}
+.nav a {
+  min-height: 36px;
+}
+.right {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-left: auto;
+  position: relative;
+}
+.menuBtn {
+  display: none !important;
+  width: 40px;
+  height: 40px;
+}
+.drawerNav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.drawerNav a {
+  min-height: 44px;
+  font-size: 16px;
+  justify-content: flex-start;
+}
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--accent-tint);
+  color: var(--accent-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  flex: none;
+}
+.avatar:hover,
+.avatar[aria-expanded="true"] {
+  box-shadow: 0 0 0 3px var(--accent-line);
+}
+.menu {
+  position: absolute;
+  top: 48px;
+  right: 0;
+  z-index: 46;
+  width: 220px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 12px 24px var(--shadow);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+}
+.menu a,
+.menu button {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  text-decoration: none;
+}
+.menu a:hover,
+.menu button:hover {
+  background: var(--soft-2);
+}
+.who {
+  padding: 8px 12px 10px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.who span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+}
+
+@media (max-width: 640px) {
+  .headerIn {
+    padding: 12px 16px;
+  }
+  .desk {
+    display: none !important;
+  }
+  .menuBtn {
+    display: inline-flex !important;
+  }
+}
+
+/* footer */
+.band {
+  background: var(--band);
+  color: #ffffff;
+}
+.bandIn {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 48px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: center;
+}
+.bandText {
+  flex: 1 1 380px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bandText h2 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+}
+.bandText p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.55;
+  color: #c7cad6;
+}
+.ghostOnBand {
+  color: #ffffff !important;
+  background: transparent !important;
+  border-color: #5b6172 !important;
+}
+.ghostOnBand:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+.foot {
+  background: var(--soft);
+  border-bottom: 1px solid var(--line);
+}
+.footIn {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 48px 24px 40px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 40px;
+}
+.footAbout {
+  flex: 1 1 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 380px;
+}
+.footAbout p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.footNav {
+  flex: 999 1 480px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px 24px;
+}
+.footCol {
+  flex: 1 1 130px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.footCol h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.footCol a {
+  font-size: 14px;
+  color: var(--muted);
+  text-decoration: none;
+  align-self: flex-start;
+}
+.footCol a:hover {
+  color: var(--ink);
+}
+.legal {
+  background: var(--soft);
+}
+.legalIn {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 20px 24px 28px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* install banner */
+.install {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  z-index: 40;
+  width: min(460px, calc(100% - 32px));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 10px 14px;
+  box-shadow: 0 12px 32px var(--shadow);
+}
+.installIcon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+@media print {
+  .header,
+  .band,
+  .foot,
+  .legal,
+  .install {
+    display: none !important;
+  }
+}
+
+/* Workaround: globals.css `.tl-page` (page container) collides with the kit's pager button class. */
+.shell :global(.tl-pager .tl-page) {
+  padding: 0 8px;
+  margin: 0;
+  max-width: none;
+}

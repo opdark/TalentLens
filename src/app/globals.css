@@ -40,7 +40,7 @@ a {
   position: fixed;
 }
 
-.tl-page {
+.tl-container {
   max-width: 1180px;
   margin: 0 auto;
   padding: 32px 24px 64px;
@@ -105,4 +105,10 @@ a {
   padding: 48px 24px;
   text-align: center;
   color: var(--muted);
+}
+
+/* Pager: compact on phones so it stays on one line */
+@media (max-width: 480px) {
+  .tl-pager { gap: 6px; padding: 8px 10px; }
+  .tl-pager .tl-pager-label { display: none; }
 }
