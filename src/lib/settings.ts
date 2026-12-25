@@ -1,0 +1,40 @@
+import "server-only";
+import { db } from "@/lib/supabase/server";
+
+export type PlatformSettings = {
+  candidate_free_points: number;
+  attempts_per_job: number;
+  practice_cooldown_hours: number;
+  require_verification: boolean;
+  sponsored_practice_uses_employer_plan: boolean;
+  daily_spend_cap_usd: number;
+  phase_pause_seconds: number;
+};
+
+const DEFAULTS: PlatformSettings = {
+  candidate_free_points: 80,
+  attempts_per_job: 2,
+  practice_cooldown_hours: 24,
+  require_verification: true,
+  sponsored_practice_uses_employer_plan: true,
+  daily_spend_cap_usd: 15,
+  phase_pause_seconds: 15,
+};
+
+export async function getSettings(): Promise<PlatformSettings> {
+  const { data } = await db().from("platform_settings").select("key, value");
+  const out = { ...DEFAULTS } as Record<string, unknown>;
+  for (const row of (data ?? []) as { key: string; value: unknown }[]) out[row.key] = row.value;
+  return out as PlatformSettings;
+}
+
+export async function setSetting<K extends keyof PlatformSettings>(key: K, value: PlatformSettings[K]) {
+  await db()
+    .from("platform_settings")
+    .upsert({ key, value: value as never, updated_at: new Date().toISOString() });
+}
+
+export async function getPointRate(action: "cv_review" | "practice_interview"): Promise<number> {
+  const { data } = await db().from("point_rates").select("points").eq("action", action).maybeSingle();
+  return (data as { points: number } | null)?.points ?? (action === "cv_review" ? 10 : 50);
+}

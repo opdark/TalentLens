@@ -1,0 +1,885 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My account</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:var(--bg,#FFFFFF)}
+*{box-sizing:border-box}
+a{color:var(--accent);text-decoration:none}a:hover{color:var(--accent-ink)}
+input,select,button{font:inherit}
+.tl-nav{display:flex;gap:4px;flex-wrap:wrap}.tl-nav a{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:8px;font-size:14px;font-weight:500;color:var(--muted)}.tl-nav a:hover{color:var(--ink);background:var(--soft)}.tl-nav a[aria-current="page"]{color:var(--ink);background:var(--soft-2)}
+.tl-root .tl-menu-btn{display:none;width:40px;height:40px}
+.tl-menu-nav{flex-direction:column;flex-wrap:nowrap;align-items:stretch}.tl-menu-nav a{min-height:44px;font-size:16px;justify-content:flex-start}
+@media (max-width: 640px){.tl-root .tl-desk{display:none}.tl-root .tl-menu-btn{display:inline-flex}.tl-root .tl-job-actions{flex:1 1 100% !important}.tl-root .tl-search-loc{border-left:0 !important}}
+.ac-avatar{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;border:0;background:var(--accent-tint);color:var(--accent-ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer;flex:none}
+.ac-avatar:hover,.ac-avatar[aria-expanded="true"]{box-shadow:0 0 0 3px var(--accent-line)}
+.ac-menu{position:absolute;top:48px;right:0;z-index:46;width:200px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 24px var(--shadow);padding:6px;display:flex;flex-direction:column}
+.ac-menu a,.ac-menu button{display:flex;align-items:center;min-height:40px;padding:0 12px;border-radius:8px;border:0;background:transparent;font:inherit;font-size:14px;font-weight:500;color:var(--ink);text-align:left;cursor:pointer}
+.ac-menu a:hover,.ac-menu button:hover{background:var(--soft-2);color:var(--ink)}
+.ac-menu .ac-menu-who{padding:8px 12px 10px;border-bottom:1px solid var(--line);margin-bottom:4px;display:flex;flex-direction:column;gap:2px}
+.ac-row{cursor:pointer}
+.tl-label input,.tl-label select,.tl-label textarea{font-weight:400}
+.ac-fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.ac-set{display:flex;align-items:center;gap:16px;padding:14px 0;border-top:1px solid var(--line)}
+.ac-set>span{flex:1;font-size:14px;font-weight:600;color:var(--ink)}
+.ac-up{position:relative;overflow:hidden}
+.ac-up input{position:absolute;inset:0;opacity:0;cursor:pointer}
+@media (max-width: 640px){.ac-main{padding:20px 16px 48px !important}.ac-fields{grid-template-columns:1fr}}
+.ac-vrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--line);min-height:54px}
+.ac-code{display:flex;gap:8px}
+.ac-code input{width:44px;min-width:0;flex:0 1 44px;text-align:center;padding-left:0;padding-right:0;font-size:18px;font-weight:600}
+.ac-packs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.ac-pack{display:flex;align-items:flex-start;gap:12px;padding:16px;border:1px solid var(--line-strong);border-radius:14px;background:var(--surface);cursor:pointer;min-height:44px}
+.ac-pack:hover{border-color:var(--accent-line)}
+.ac-pack:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--accent-tint)}
+.ac-pack input{margin-top:2px}
+.ac-sum{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:14px}
+/* tl-inputs */
+/* TalentLens form controls: replaces browser defaults */
+input[type="text"],input[type="email"],input[type="password"],input[type="search"],input[type="number"],input[type="url"],input[type="tel"],input[type="date"],input[type="time"],input:not([type]),textarea,select{-webkit-appearance:none;appearance:none;background-color:var(--surface);border:1px solid var(--line-strong);border-radius:10px;color:var(--ink);font-size:15px;line-height:1.4;padding:10px 12px;min-height:44px;box-shadow:0 1px 2px rgba(16,24,40,.05);transition:border-color .15s,box-shadow .15s;outline:none;max-width:100%}
+input::placeholder,textarea::placeholder{color:var(--placeholder)}
+input:hover,textarea:hover,select:hover{border-color:var(--line-strong)}
+input:focus-visible,textarea:focus-visible,select:focus-visible{border-color:var(--accent);box-shadow:0 0 0 4px rgba(79,70,229,.16)}
+input[aria-invalid="true"],textarea[aria-invalid="true"],select[aria-invalid="true"]{border-color:#F04438;box-shadow:0 0 0 4px rgba(240,68,56,.12)}
+input:disabled,textarea:disabled,select:disabled{background-color:var(--soft);color:var(--muted);cursor:not-allowed;box-shadow:none}
+textarea{resize:vertical;min-height:96px}
+select{padding-right:38px !important;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235B6172' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") !important;background-repeat:no-repeat !important;background-position:right 12px center !important;background-size:16px !important}
+input[type="number"]{-moz-appearance:textfield}
+input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none}
+input[type="checkbox"],input[type="radio"]{-webkit-appearance:none;appearance:none;flex:none;width:20px;height:20px;margin:0;border:1.5px solid var(--line-strong);background:var(--surface) center/14px no-repeat;cursor:pointer;transition:background-color .15s,border-color .15s,box-shadow .15s;vertical-align:middle}
+input[type="checkbox"]{border-radius:6px}
+input[type="radio"]{border-radius:50%}
+input[type="checkbox"]:hover,input[type="radio"]:hover{border-color:var(--accent)}
+input[type="checkbox"]:checked{background-color:var(--accent);border-color:var(--accent);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFFFFF' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E")}
+input[type="radio"]:checked{border-color:var(--accent);border-width:6px}
+input[type="checkbox"]:focus-visible,input[type="radio"]:focus-visible{box-shadow:0 0 0 4px rgba(79,70,229,.2);outline:none}
+input[type="checkbox"]:disabled,input[type="radio"]:disabled{background-color:var(--soft-2);border-color:var(--line-strong);cursor:not-allowed}
+input[type="checkbox"][role="switch"]{width:40px;height:24px;border-radius:999px;border:0;background:var(--line-strong);position:relative}
+input[type="checkbox"][role="switch"]::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--surface);box-shadow:0 1px 3px rgba(16,24,40,.25);transition:transform .18s}
+input[type="checkbox"][role="switch"]:checked{background:var(--accent);background-image:none}
+input[type="checkbox"][role="switch"]:checked::after{transform:translateX(16px)}
+input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:24px;background:transparent;cursor:pointer;margin:0}
+input[type="range"]::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:var(--line)}
+input[type="range"]::-moz-range-track{height:6px;border-radius:999px;background:var(--line)}
+input[type="range"]::-moz-range-progress{height:6px;border-radius:999px;background:var(--accent)}
+input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:var(--surface);border:2px solid var(--accent);box-shadow:0 1px 3px rgba(16,24,40,.2)}
+input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--surface);border:2px solid var(--accent)}
+input[type="range"]:focus-visible{outline:none}
+input[type="range"]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px rgba(79,70,229,.2)}
+input[type="file"]{font-size:14px;color:var(--muted)}
+input[type="file"]::file-selector-button{font:inherit;font-weight:600;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:10px;padding:9px 14px;margin-right:12px;cursor:pointer}
+input[type="file"]::file-selector-button:hover{background:var(--soft)}
+button:focus-visible,a:focus-visible{outline:none;box-shadow:0 0 0 4px rgba(79,70,229,.2)}
+input,select,textarea,button{font:inherit}
+.tl-label input,.tl-label select,.tl-label textarea{font-weight:400}
+/* /tl-inputs */
+/* tl-components */
+/* TalentLens component library: the one source for every screen */
+.tl-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;font:inherit;font-size:14px;font-weight:600;line-height:1;cursor:pointer;border:1px solid transparent;text-decoration:none;white-space:nowrap;transition:background-color .15s,border-color .15s,color .15s}
+.tl-btn-sm{min-height:40px;padding:0 12px;font-size:13px;border-radius:8px}
+.tl-btn-lg{min-height:48px;padding:0 22px;font-size:15px}
+.tl-btn-primary{background:var(--accent);color:#FFFFFF}.tl-btn-primary:hover{background:var(--accent-hover);color:#FFFFFF}
+.tl-btn-dark{background:var(--inverse);color:var(--inverse-ink)}.tl-btn-dark:hover{background:var(--inverse);color:var(--inverse-ink);opacity:.9}
+.tl-btn-secondary{background:var(--surface);color:var(--ink);border-color:var(--line-strong)}.tl-btn-secondary:hover{background:var(--soft);color:var(--ink)}
+.tl-btn-ghost{background:transparent;color:var(--accent-ink)}.tl-btn-ghost:hover{background:var(--accent-tint);color:var(--accent-ink)}
+.tl-btn-danger{background:var(--danger);color:#FFFFFF}.tl-btn-danger:hover{background:var(--danger);color:#FFFFFF;filter:brightness(.92)}
+.tl-btn-danger-outline{background:var(--surface);color:var(--bad-ink);border-color:var(--bad-line)}.tl-btn-danger-outline:hover{background:var(--bad-tint);color:var(--bad-ink)}
+.tl-btn:disabled,.tl-btn[aria-disabled="true"]{background:var(--line);color:var(--muted);border-color:transparent;cursor:not-allowed}
+.tl-icon-btn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:8px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink-2);cursor:pointer;flex:none}
+.tl-icon-btn:hover{background:var(--soft)}.tl-icon-btn:disabled{opacity:.45;cursor:not-allowed}
+.tl-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px}
+.tl-pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;line-height:1;padding:5px 8px;border-radius:6px;white-space:nowrap}
+.tl-pill-indigo{color:var(--accent-ink);background:var(--accent-tint)}.tl-pill-grey{color:var(--ink-2);background:var(--soft-2)}
+.tl-pill-strong,.tl-pill-ok{color:var(--ok-ink);background:var(--ok-tint)}.tl-pill-good,.tl-pill-info{color:var(--info-ink);background:var(--info-tint)}
+.tl-pill-partial,.tl-pill-warn{color:var(--warn-ink);background:var(--warn-tint)}.tl-pill-low,.tl-pill-bad{color:var(--bad-ink);background:var(--bad-tint)}
+.tl-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tl-tab{border:0;background:transparent;font:inherit;font-size:14px;font-weight:600;color:var(--muted);padding:12px 12px;border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer;white-space:nowrap}
+.tl-tab:hover{color:var(--ink)}.tl-tab[aria-selected="true"]{color:var(--accent-ink);border-bottom-color:var(--accent)}
+.tl-seg{display:inline-flex;background:var(--soft-2);border-radius:10px;padding:3px;gap:2px;flex-wrap:wrap}
+.tl-seg button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:600;padding:0 14px;min-height:36px;border-radius:8px;cursor:pointer}
+.tl-seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(16,24,40,.12)}
+.tl-chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink-2);font:inherit;font-size:14px;font-weight:500;cursor:pointer}
+.tl-chip[aria-pressed="true"]{background:var(--inverse);border-color:var(--inverse);color:var(--inverse-ink)}
+.tl-table-wrap{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.tl-table-scroll{overflow-x:auto}
+.tl-table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
+.tl-table th{text-align:left;font-size:12px;font-weight:600;color:var(--muted);background:var(--soft);padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tl-table td{padding:12px 14px;border-bottom:1px solid var(--line);color:var(--ink-2);vertical-align:middle}
+.tl-table tbody tr:last-child td{border-bottom:0}
+.tl-table tbody tr:hover td{background:var(--hover)}
+.tl-pager{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px;border-top:1px solid var(--line);font-size:14px;color:var(--ink-2)}
+.tl-pager select{min-height:36px;padding-top:6px;padding-bottom:6px}
+.tl-pager .tl-page{min-width:40px;height:40px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink-2);border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
+.tl-pager .tl-page[aria-current="page"]{background:var(--accent-tint);color:var(--accent-ink);border-color:var(--accent-line)}
+.tl-backdrop{position:absolute;inset:0;background:var(--scrim);z-index:40}
+.tl-modal-wrap{position:absolute;inset:0;z-index:46;pointer-events:none;display:flex;align-items:flex-start;justify-content:center;padding:120px 16px 16px}
+.tl-modal-wrap>*{pointer-events:auto}
+.tl-modal{background:var(--surface);border-radius:16px;width:min(440px,100%);padding:24px;display:flex;flex-direction:column;gap:12px;box-shadow:0 24px 48px rgba(16,24,40,.22)}
+.tl-modal-lg{width:min(600px,100%)}
+.tl-modal h2,.tl-drawer h2{margin:0;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.tl-modal-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px}
+.tl-drawer{position:absolute;top:0;right:0;bottom:0;z-index:41;width:min(520px,100%);background:var(--surface);box-shadow:-12px 0 32px rgba(16,24,40,.16);display:flex;flex-direction:column}
+.tl-drawer-head{display:flex;align-items:center;gap:12px;padding:18px 20px;border-bottom:1px solid var(--line)}
+.tl-drawer-body{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:18px}
+.tl-drawer-foot{display:flex;gap:8px;justify-content:flex-end;padding:14px 20px;border-top:1px solid var(--line)}
+.tl-toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:10px;background:var(--inverse);color:var(--inverse-ink);font-size:14px;font-weight:500;padding:12px 16px;border-radius:12px;box-shadow:0 12px 24px rgba(16,24,40,.2)}
+.tl-label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;color:var(--ink-2)}
+.tl-help{font-size:13px;font-weight:400;color:var(--muted)}
+.tl-error{font-size:13px;font-weight:500;color:var(--bad-ink)}
+.tl-bar{height:8px;background:var(--soft-2);border-radius:999px;overflow:hidden}.tl-bar>span{display:block;height:100%;background:var(--accent);border-radius:999px}
+.tl-h1{margin:0;font-size:28px;font-weight:700;letter-spacing:-.03em}
+.tl-h2{margin:0;font-size:16px;font-weight:600}
+.tl-muted{color:var(--muted)}
+.tl-nav{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border-radius:8px;font-size:14px;font-weight:500;color:var(--muted);text-decoration:none}
+.tl-nav:hover{color:var(--ink);background:var(--soft-2)}
+.tl-nav[aria-current="page"]{color:var(--ink);background:var(--soft-2);font-weight:600}
+.tl-side-nav{display:flex;align-items:center;min-height:40px;padding:0 12px;border-radius:8px;font-size:14px;font-weight:500;color:var(--ink-2);text-decoration:none}
+.tl-side-nav:hover{background:var(--soft-2);color:var(--ink)}
+.tl-side-nav[aria-current="page"]{color:var(--accent-ink);background:var(--accent-tint);font-weight:600}
+/* loading states */
+.tl-loader{position:relative;width:64px;height:64px;display:inline-flex;align-items:center;justify-content:center}
+.tl-loader::before{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid var(--accent-tint);border-top-color:var(--accent);animation:tl-spin 0.9s linear infinite}
+.tl-loader-mark{width:36px;height:36px;border-radius:10px;background:var(--accent);display:flex;align-items:center;justify-content:center;animation:tl-breath 1.8s ease-in-out infinite}
+.tl-spinner{display:inline-block;width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:tl-spin .7s linear infinite;flex:none;opacity:.9}
+.tl-spinner-lg{width:24px;height:24px;border-width:3px}
+.tl-btn[aria-busy="true"]{position:relative;color:transparent !important;pointer-events:none}
+.tl-btn[aria-busy="true"]::after{content:"";position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:2px solid #FFFFFF;border-right-color:transparent;animation:tl-spin .7s linear infinite}
+.tl-btn-secondary[aria-busy="true"]::after,.tl-btn-ghost[aria-busy="true"]::after{border-color:var(--ink-2);border-right-color:transparent}
+.tl-skel{display:block;border-radius:8px;background:linear-gradient(90deg,var(--soft-2) 0%,var(--hover) 40%,var(--soft-2) 80%);background-size:300% 100%;animation:tl-shimmer 1.4s ease-in-out infinite}
+.tl-skel-text{height:12px}.tl-skel-title{height:18px}.tl-skel-circle{border-radius:50%}
+.tl-progress{height:6px;border-radius:999px;background:var(--soft-2);overflow:hidden}
+.tl-progress>span{display:block;height:100%;border-radius:999px;background:var(--accent);transition:width .6s ease}
+.tl-progress-indeterminate>span{width:35%;animation:tl-indet 1.3s ease-in-out infinite}
+.tl-dots{display:inline-flex;gap:4px}.tl-dots span{width:6px;height:6px;border-radius:50%;background:currentColor;animation:tl-dot 1.2s ease-in-out infinite}
+.tl-dots span:nth-child(2){animation-delay:.15s}.tl-dots span:nth-child(3){animation-delay:.3s}
+@keyframes tl-spin{to{transform:rotate(360deg)}}
+@keyframes tl-breath{0%,100%{transform:scale(.92)}50%{transform:scale(1.04)}}
+@keyframes tl-shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
+@keyframes tl-indet{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
+@keyframes tl-dot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+@media (prefers-reduced-motion: reduce){.tl-loader::before,.tl-loader-mark,.tl-spinner,.tl-btn[aria-busy="true"]::after,.tl-skel,.tl-progress-indeterminate>span,.tl-dots span{animation:none}.tl-progress-indeterminate>span{width:60%}}
+.tl-drawer .tl-backdrop,.tl-backdrop.tl-backdrop-top{z-index:45}
+/* micro-interactions: one easing, short durations */
+.tl-root{--ease:cubic-bezier(.2,.8,.2,1);--t-fast:120ms;--t-med:180ms;--t-slow:240ms}
+.tl-btn,.tl-icon-btn,.tl-theme-btn,.tl-chip,.tl-tab,.tl-seg button,.tl-page,.tl-nav,.tl-side-nav{transition:background-color var(--t-fast) var(--ease),border-color var(--t-fast) var(--ease),color var(--t-fast) var(--ease),box-shadow var(--t-med) var(--ease),transform var(--t-fast) var(--ease),opacity var(--t-fast) var(--ease)}
+.tl-btn:active:not(:disabled),.tl-icon-btn:active:not(:disabled),.tl-theme-btn:active,.tl-chip:active,.tl-page:active{transform:scale(.97)}
+.tl-btn-primary:hover:not(:disabled){box-shadow:0 4px 12px -4px var(--accent)}
+.tl-seg button[aria-pressed="true"]{transition:background-color var(--t-med) var(--ease),box-shadow var(--t-med) var(--ease),color var(--t-med) var(--ease)}
+.tl-tab{position:relative}
+.tl-tab::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:2px;border-radius:2px;background:var(--accent);transform:scaleX(0);transition:transform var(--t-med) var(--ease)}
+.tl-tab[aria-selected="true"]{border-bottom-color:transparent}
+.tl-tab[aria-selected="true"]::after{transform:scaleX(1)}
+a.tl-card,button.tl-card,.tl-card[role="button"],.tl-card-link{transition:transform var(--t-med) var(--ease),box-shadow var(--t-med) var(--ease),border-color var(--t-med) var(--ease)}
+a.tl-card:hover,button.tl-card:hover,.tl-card[role="button"]:hover,.tl-card-link:hover{transform:translateY(-2px);box-shadow:0 8px 24px -12px var(--shadow);border-color:var(--line-strong)}
+.tl-table tbody tr td{transition:background-color var(--t-fast) var(--ease)}
+.tl-backdrop{animation:tl-fade var(--t-med) var(--ease) both}
+.tl-modal{animation:tl-modal-in var(--t-slow) var(--ease) both}
+.tl-drawer{animation:tl-drawer-in var(--t-slow) var(--ease) both}
+.tl-toast{animation:tl-toast-in var(--t-slow) var(--ease) both}
+.tl-pill{transition:background-color var(--t-med) var(--ease),color var(--t-med) var(--ease)}
+.tl-bar>span,.tl-progress>span{transition:width .5s var(--ease)}
+input[type="checkbox"]:checked:not([role="switch"]){animation:tl-check-pop var(--t-med) var(--ease)}
+input[type="checkbox"][role="switch"]::after{transition:transform var(--t-med) var(--ease)}
+input,select,textarea{transition:border-color var(--t-fast) var(--ease),box-shadow var(--t-med) var(--ease),background-color var(--t-fast) var(--ease)}
+a:not([class]){text-decoration-line:underline;text-decoration-color:transparent;text-underline-offset:3px;transition:text-decoration-color var(--t-fast) var(--ease),color var(--t-fast) var(--ease)}
+a:not([class]):hover{text-decoration-color:currentColor}
+@keyframes tl-fade{from{opacity:0}to{opacity:1}}
+@keyframes tl-modal-in{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes tl-drawer-in{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
+@keyframes tl-toast-in{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes tl-check-pop{0%{transform:scale(.8)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion: reduce){.tl-root *{animation-duration:1ms !important;animation-iteration-count:1 !important;transition-duration:1ms !important}.tl-btn:active,.tl-chip:active,.tl-icon-btn:active{transform:none}a.tl-card:hover,button.tl-card:hover,.tl-card-link:hover{transform:none}}
+/* pixel grid: 4px spacing, control heights 40/44/48, radii 8/10/14, icons 16/18/20 */
+.tl-root{--r-sm:8px;--r-md:10px;--r-lg:14px;--s-1:4px;--s-2:8px;--s-3:12px;--s-4:16px;--s-5:20px;--s-6:24px;--s-8:32px}
+.tl-root svg{flex:none}
+.tl-btn svg,.tl-icon-btn svg{width:16px;height:16px}
+.tl-btn-lg svg{width:18px;height:18px}
+.tl-root img{display:block;max-width:100%}
+.tl-root{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;font-feature-settings:"cv11","ss01"}
+.tl-root :where(h1,h2,h3){text-wrap:balance}
+.tl-root :where(p,li){text-wrap:pretty}
+.tl-root :where(.tl-pill,.tl-btn,.tl-chip,.tl-tab){font-variant-numeric:tabular-nums}
+/* pointer cursor on every interactive element */
+.tl-root :where(a[href],button,[role="button"],[role="tab"],[role="radio"],[role="switch"],[role="option"],[role="menuitem"],summary,label[for],label:has(input),select,input[type="checkbox"],input[type="radio"],input[type="range"],input[type="file"],input[type="submit"],input[type="button"],[onclick],.tl-chip,.tl-page,.tl-card-link){cursor:pointer}
+.tl-root :where(button:disabled,[aria-disabled="true"],input:disabled,select:disabled,label:has(input:disabled)){cursor:not-allowed}
+.tl-root :where([aria-busy="true"]){cursor:progress}
+.tl-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+/* connection strength */
+.tl-signal{display:inline-flex;align-items:flex-end;gap:2px;height:14px}
+.tl-signal i{display:block;width:3px;border-radius:1px;background:var(--line-strong);transition:background-color var(--t-med,180ms) ease}
+.tl-signal i:nth-child(1){height:4px}.tl-signal i:nth-child(2){height:7px}.tl-signal i:nth-child(3){height:10px}.tl-signal i:nth-child(4){height:14px}
+.tl-signal[data-level="4"] i,.tl-signal[data-level="3"] i:nth-child(-n+3){background:var(--ok-ink)}
+.tl-signal[data-level="2"] i:nth-child(-n+2){background:var(--warn-ink)}
+.tl-signal[data-level="1"] i:nth-child(1){background:var(--bad-ink)}
+.tl-signal[data-level="0"] i{background:var(--line-strong)}
+.tl-net{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.tl-reconnect{position:absolute;inset:0;z-index:48;background:var(--scrim);display:flex;align-items:center;justify-content:center;padding:16px;animation:tl-fade var(--t-med,180ms) ease both}
+/* searchable combobox (sector / domain / industry) */
+.tl-combo{position:relative;display:inline-flex;min-width:0}
+.tl-combo-btn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);color:var(--ink);font-size:14px;font-weight:500;white-space:nowrap;cursor:pointer;transition:border-color var(--t-fast,120ms) ease,box-shadow var(--t-med,180ms) ease}
+.tl-combo-btn:hover{border-color:var(--muted)}
+.tl-combo-btn[aria-expanded="true"]{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-tint)}
+.tl-combo-count{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--accent);color:#FFFFFF;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.tl-combo-pop{position:absolute;top:calc(100% + 6px);left:0;z-index:30;width:280px;max-width:calc(100vw - 32px);background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px -16px var(--shadow);padding:8px;animation:tl-modal-in var(--t-med,180ms) var(--ease,ease) both}
+.tl-combo-search{position:relative;margin-bottom:6px}
+.tl-combo-search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.tl-combo-search input{width:100%;padding-left:36px !important}
+.tl-combo-list{list-style:none;margin:0;padding:0;max-height:240px;overflow-y:auto}
+.tl-combo-opt{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 10px;border-radius:8px;font-size:14px;color:var(--ink);cursor:pointer}
+.tl-combo-opt:hover,.tl-combo-opt[data-active="true"]{background:var(--hover)}
+.tl-combo-opt[aria-selected="true"]{font-weight:600}
+.tl-combo-opt .tl-combo-n{margin-left:auto;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.tl-combo-empty{padding:14px 10px;font-size:14px;color:var(--muted)}
+.tl-combo-foot{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);margin-top:6px;padding-top:8px}
+.tl-filter-chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 6px 0 10px;border-radius:14px;background:var(--accent-tint);color:var(--accent-ink);font-size:13px;font-weight:600}
+.tl-filter-chip button{width:20px;height:20px;border:0;border-radius:50%;background:transparent;color:inherit;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.tl-filter-chip button:hover{background:var(--accent-line)}
+/* hero background: mesh gradient + masked dot grid + lens visual */
+.tl-hero{position:relative;isolation:isolate;overflow:hidden;background:var(--bg)}
+.tl-hero::before{content:"";position:absolute;inset:-20%;z-index:-2;background:radial-gradient(38% 55% at 18% 28%,color-mix(in srgb,var(--accent) 26%,transparent),transparent 70%),radial-gradient(32% 48% at 82% 18%,rgba(20,184,166,.20),transparent 70%),radial-gradient(36% 46% at 68% 92%,rgba(245,158,11,.14),transparent 70%);filter:blur(8px);animation:tl-hero-drift 18s var(--ease,ease) infinite alternate}
+.tl-hero::after{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(var(--line-strong) 1px,transparent 1px);background-size:22px 22px;-webkit-mask-image:radial-gradient(ellipse 70% 65% at 50% 40%,#000 25%,transparent 75%);mask-image:radial-gradient(ellipse 70% 65% at 50% 40%,#000 25%,transparent 75%);opacity:.55}
+.tl-root[data-theme="dark"] .tl-hero::before{opacity:.9}
+.tl-root[data-theme="dark"] .tl-hero::after{opacity:.35}
+.tl-lens{position:relative;width:100%;max-width:460px;aspect-ratio:1/1;margin:0 auto}
+.tl-lens-ring{position:absolute;inset:0;border-radius:50%;border:1px solid var(--accent-line)}
+.tl-lens-ring:nth-child(2){inset:12%;border-color:color-mix(in srgb,var(--accent) 30%,transparent)}
+.tl-lens-ring:nth-child(3){inset:24%;border:1.5px solid color-mix(in srgb,var(--accent) 45%,transparent);background:radial-gradient(circle,color-mix(in srgb,var(--accent) 10%,transparent),transparent 70%)}
+.tl-lens-sweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 300deg,color-mix(in srgb,var(--accent) 28%,transparent) 360deg);-webkit-mask-image:radial-gradient(circle,transparent 23%,#000 24%);mask-image:radial-gradient(circle,transparent 23%,#000 24%);animation:tl-spin 7s linear infinite}
+.tl-lens-core{position:absolute;inset:38%;border-radius:50%;background:var(--accent);color:#FFFFFF;display:flex;align-items:center;justify-content:center;box-shadow:0 12px 40px -8px var(--accent)}
+.tl-lens-chip{position:absolute;display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px -14px var(--shadow);font-size:13px;white-space:nowrap;animation:tl-float 6s var(--ease,ease) infinite alternate}
+.tl-lens-chip:nth-of-type(2){animation-delay:-2s}.tl-lens-chip:nth-of-type(3){animation-delay:-4s}
+@keyframes tl-hero-drift{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(-3%,2%,0) scale(1.06)}}
+@keyframes tl-float{from{transform:translateY(0)}to{transform:translateY(-8px)}}
+@media (prefers-reduced-motion: reduce){.tl-hero::before,.tl-lens-sweep,.tl-lens-chip{animation:none}}
+.tl-filter-chip button{position:relative}
+.tl-filter-chip button::before{content:"";position:absolute;inset:-10px}
+/* /tl-components */
+/* tl-theme */
+/* TalentLens theme tokens: light default, dark via data-theme="dark" on the page root */
+.tl-root{--bg:#FFFFFF;--surface:#FFFFFF;--soft:#F7F8FB;--soft-2:#F3F4F8;--hover:#FAFAFD;--line:#E6E8EC;--line-strong:#D0D5DD;--ink:#0F1222;--ink-2:#344054;--muted:#5B6172;--placeholder:#667085;--accent:#4F46E5;--accent-hover:#4338CA;--accent-ink:#3730A3;--accent-tint:#EEF0FF;--accent-line:#C7CAF5;--inverse:#0F1222;--inverse-ink:#FFFFFF;--band:#0F1222;--on-accent:#FFFFFF;--ok-ink:#067647;--ok-tint:#ECFDF3;--info-ink:#175CD3;--info-tint:#EFF8FF;--warn-ink:#B54708;--warn-tint:#FFFAEB;--bad-ink:#B42318;--bad-tint:#FEF3F2;--bad-line:#FECDCA;--danger:#D92D20;--scrim:rgba(15,18,34,.45);--shadow:rgba(16,24,40,.12);--sb-track:#F3F4F8;--sb-thumb:#C4C8D2;--sb-thumb-hover:#98A2B3;color-scheme:light;background:var(--bg);color:var(--ink)}
+.tl-root[data-theme="dark"]{--bg:#0B0D17;--surface:#141726;--soft:#10131F;--soft-2:#1B1F31;--hover:#191D2E;--line:#262B40;--line-strong:#363C55;--ink:#F2F3F8;--ink-2:#C9CCD8;--muted:#9EA3B5;--placeholder:#7D8297;--accent:#5B54E6;--accent-hover:#7F79F5;--accent-ink:#B4B1FF;--accent-tint:#23234A;--accent-line:#3A3A72;--inverse:#F2F3F8;--inverse-ink:#0F1222;--band:#1B1F31;--on-accent:#FFFFFF;--ok-ink:#5BD49B;--ok-tint:#0F2A1F;--info-ink:#7DB6FF;--info-tint:#0F2240;--warn-ink:#F5B65B;--warn-tint:#2E2210;--bad-ink:#FF8A80;--bad-tint:#33151A;--bad-line:#5A2229;--danger:#E5483C;--scrim:rgba(0,0,0,.6);--shadow:rgba(0,0,0,.45);--sb-track:#10131F;--sb-thumb:#363C55;--sb-thumb-hover:#4A5170;color-scheme:dark}
+.tl-root,.tl-root *{scrollbar-width:thin;scrollbar-color:var(--sb-thumb) var(--sb-track)}
+.tl-root ::-webkit-scrollbar,.tl-root::-webkit-scrollbar{width:10px;height:10px}
+.tl-root ::-webkit-scrollbar-track,.tl-root::-webkit-scrollbar-track{background:var(--sb-track)}
+.tl-root ::-webkit-scrollbar-thumb,.tl-root::-webkit-scrollbar-thumb{background:var(--sb-thumb);border-radius:999px;border:2px solid var(--sb-track)}
+.tl-root ::-webkit-scrollbar-thumb:hover{background:var(--sb-thumb-hover)}
+.tl-root ::-webkit-scrollbar-corner{background:var(--sb-track)}
+.tl-theme-btn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink-2);cursor:pointer;flex:none}
+.tl-theme-btn:hover{background:var(--soft)}
+.tl-root,.tl-root *{transition-property:background-color,border-color,color;transition-duration:.2s}
+@media (prefers-reduced-motion: reduce){.tl-root,.tl-root *{transition:none}}
+/* /tl-theme */
+</style>
+</helmet>
+<div class="tl-root" data-theme="{{theme}}" style="font-family: Inter, system-ui, sans-serif; color: var(--ink); background: var(--soft); position: relative; min-height: 100vh">
+
+  <header style="border-bottom: 1px solid var(--line); background: var(--surface)">
+    <div style="max-width: 1180px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 24px; flex-wrap: wrap">
+      <a href="Main.dc.html" aria-label="TalentLens home" style="display: flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 700; font-size: 18px; letter-spacing: -0.02em">
+        <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="#4F46E5"></rect><circle cx="12.5" cy="12.5" r="5.5" fill="none" stroke="#FFFFFF" stroke-width="2.2"></circle><path d="M16.6 16.6 L21 21" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"></path></svg>
+        TalentLens
+      </a>
+      <nav aria-label="Main" class="tl-nav tl-desk" style="flex: 1 1 auto">
+        <a href="Main.dc.html">Jobs</a>
+        <a href="Setup.dc.html">Practice</a>
+        <a href="ForEmployers.dc.html">For employers</a>
+      </nav>
+      <div style="display: flex; gap: 8px; align-items: center; margin-left: auto; position: relative">
+        <button type="button" class="tl-theme-btn" onClick="{{toggleTheme}}" aria-label="{{themeAria}}" title="{{themeAria}}"><sc-if value="{{isLight}}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg></sc-if><sc-if value="{{isDark}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg></sc-if></button>
+        <button type="button" class="ac-avatar" onClick="{{toggleAvatar}}" aria-label="Account menu for Ama Owusu" aria-haspopup="menu" aria-expanded="{{avatarAria}}">AO</button>
+        <button type="button" class="tl-icon-btn tl-menu-btn" onClick="{{openMenu}}" aria-label="Open menu" aria-expanded="{{menuAria}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
+        <sc-if value="{{avatarOpen}}" hint-placeholder-val="{{ false }}">
+          <div role="menu" aria-label="Account" class="ac-menu">
+            <div class="ac-menu-who"><span style="font-size: 14px; font-weight: 600">Ama Owusu</span><span style="font-size: 12px; color: var(--muted)">ama@example.com</span></div>
+            <a role="menuitem" href="Account.dc.html">Account</a>
+            <button type="button" role="menuitem" onClick="{{askSignOut}}">Sign out</button>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+    <sc-if value="{{avatarOpen}}" hint-placeholder-val="{{ false }}">
+      <div onClick="{{closeAvatar}}" style="position: fixed; inset: 0; z-index: 45"></div>
+    </sc-if>
+    <sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
+      <div class="tl-backdrop" onClick="{{closeMenu}}" style="position: fixed"></div>
+      <div class="tl-drawer" role="dialog" aria-modal="true" aria-labelledby="tl-menu-title" style="position: fixed; width: min(300px, 86%)">
+        <div class="tl-drawer-head">
+          <h2 id="tl-menu-title" style="flex: 1">Menu</h2>
+          <button type="button" class="tl-icon-btn" onClick="{{closeMenu}}" aria-label="Close menu" style="width: 40px; height: 40px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+        </div>
+        <nav aria-label="Menu" class="tl-drawer-body tl-nav tl-menu-nav" style="gap: 4px; align-items: stretch">
+          <a href="Main.dc.html">Jobs</a>
+          <a href="Setup.dc.html">Practice</a>
+          <a href="ForEmployers.dc.html">For employers</a>
+          <a href="Account.dc.html" aria-current="page">My account</a>
+        </nav>
+        <div class="tl-drawer-foot" style="flex-direction: column; align-items: stretch">
+          <button type="button" class="tl-btn tl-btn-secondary" onClick="{{askSignOut}}">Sign out</button>
+        </div>
+      </div>
+    </sc-if>
+  </header>
+
+  <main class="ac-main" style="max-width: 1180px; margin: 0 auto; padding: 32px 24px 64px; display: flex; flex-direction: column; gap: 20px">
+    <h1 class="tl-h1">My account</h1>
+
+    <div role="tablist" aria-label="Account" class="tl-tabs">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+        <button type="button" role="tab" class="tl-tab" aria-selected="{{t.on}}" onClick="{{t.pick}}">{{t.label}}</button>
+      </sc-for>
+    </div>
+
+    <sc-if value="{{tApps}}" hint-placeholder-val="{{ true }}">
+      <section aria-label="Applications" class="tl-table-wrap">
+        <div class="tl-table-scroll">
+          <table class="tl-table" style="min-width: 760px">
+            <thead><tr><th>Job</th><th>Company</th><th>Applied</th><th>Fit</th><th>Status</th><th><span style="position: absolute; left: -9999px">Action</span></th></tr></thead>
+            <tbody>
+              <sc-for list="{{apps}}" as="a" hint-placeholder-count="10">
+                <tr class="ac-row" onClick="{{a.open}}">
+                  <td style="font-weight: 600; color: var(--ink)">{{a.job}}</td>
+                  <td>{{a.company}}</td>
+                  <td style="white-space: nowrap">{{a.applied}}</td>
+                  <td><span style="display: inline-flex; align-items: center; gap: 8px"><strong style="color: var(--ink); font-variant-numeric: tabular-nums">{{a.score}}</strong><sc-if value="{{a.fit.ok}}" hint-placeholder-val="{{ true }}"><span class="tl-pill tl-pill-ok">{{a.fit.text}}</span></sc-if><sc-if value="{{a.fit.indigo}}" hint-placeholder-val="{{ false }}"><span class="tl-pill tl-pill-indigo">{{a.fit.text}}</span></sc-if><sc-if value="{{a.fit.grey}}" hint-placeholder-val="{{ false }}"><span class="tl-pill tl-pill-grey">{{a.fit.text}}</span></sc-if><sc-if value="{{a.fit.info}}" hint-placeholder-val="{{ false }}"><span class="tl-pill tl-pill-info">{{a.fit.text}}</span></sc-if><sc-if value="{{a.fit.warn}}" hint-placeholder-val="{{ false }}"><span class="tl-pill tl-pill-warn">{{a.fit.text}}</span></sc-if><sc-if value="{{a.fit.bad}}" hint-placeholder-val="{{ false }}"><span class="tl-pill tl-pill-bad">{{a.fit.text}}</span></sc-if></span></td>
+                  <td><sc-if value="{{a.st.ok}}" hint-placeholder-val="{{ true }}"><span class="tl-pill tl-pill-ok">{{a.st.text}}</span></sc-if><sc-if value="{{a.st.indigo}}" hint-placeholder-val="{{ false }}"><span class="tl-pill tl-pill-indigo">{{a.st.text}}</span></sc-if><sc-if value="{{a.st.grey}}" hint-placeholder-val="{{ false }}"><span class="tl-pill tl-pill-grey">{{a.st.text}}</span></sc-if><sc-if value="{{a.st.info}}" hint-placeholder-val="{{ false }}"><span class="tl-pill tl-pill-info">{{a.st.text}}</span></sc-if><sc-if value="{{a.st.warn}}" hint-placeholder-val="{{ false }}"><span class="tl-pill tl-pill-warn">{{a.st.text}}</span></sc-if><sc-if value="{{a.st.bad}}" hint-placeholder-val="{{ false }}"><span class="tl-pill tl-pill-bad">{{a.st.text}}</span></sc-if></td>
+                  <td style="text-align: right"><button type="button" class="tl-btn tl-btn-secondary tl-btn-sm" onClick="{{a.open}}" aria-label="View {{a.job}} application">View</button></td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+        <div class="tl-pager">
+          <label style="display: flex; align-items: center; gap: 8px">Rows per page
+            <select value="{{pgA.size}}" onChange="{{pgA.setSize}}" aria-label="Rows per page"><option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="100">100</option></select>
+          </label>
+          <span style="flex: 1; min-width: 80px; font-variant-numeric: tabular-nums">{{pgA.range}}</span>
+          <div style="display: flex; align-items: center; gap: 4px">
+            <button type="button" class="tl-icon-btn" aria-label="Previous page" disabled="{{pgA.atStart}}" onClick="{{pgA.prev}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>
+            <sc-for list="{{pgA.pages}}" as="pn" hint-placeholder-count="1">
+              <button type="button" class="tl-page" aria-label="Page {{pn.n}}" aria-current="{{pn.current}}" onClick="{{pn.go}}">{{pn.n}}</button>
+            </sc-for>
+            <button type="button" class="tl-icon-btn" aria-label="Next page" disabled="{{pgA.atEnd}}" onClick="{{pgA.next}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+          </div>
+        </div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{tPractice}}" hint-placeholder-val="{{ false }}">
+      <section aria-label="Practice" style="display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+          <h2 class="tl-h2" style="flex: 1">Practice sessions</h2>
+          <a href="Setup.dc.html" class="tl-btn tl-btn-primary">Start a practice</a>
+        </div>
+        <div class="tl-table-wrap">
+          <div class="tl-table-scroll">
+            <table class="tl-table" style="min-width: 600px">
+              <thead><tr><th>Role</th><th>Date</th><th>Level</th><th>Score</th><th><span style="position: absolute; left: -9999px">Action</span></th></tr></thead>
+              <tbody>
+                <sc-for list="{{practice}}" as="p" hint-placeholder-count="10">
+                  <tr>
+                    <td style="font-weight: 600; color: var(--ink)">{{p.role}}</td>
+                    <td style="white-space: nowrap">{{p.date}}</td>
+                    <td>{{p.level}}</td>
+                    <td style="font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums">{{p.score}}</td>
+                    <td style="text-align: right"><a href="Feedback.dc.html" class="tl-btn tl-btn-secondary tl-btn-sm">View feedback</a></td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+          <div class="tl-pager">
+          <label style="display: flex; align-items: center; gap: 8px">Rows per page
+            <select value="{{pgP.size}}" onChange="{{pgP.setSize}}" aria-label="Rows per page"><option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="100">100</option></select>
+          </label>
+          <span style="flex: 1; min-width: 80px; font-variant-numeric: tabular-nums">{{pgP.range}}</span>
+          <div style="display: flex; align-items: center; gap: 4px">
+            <button type="button" class="tl-icon-btn" aria-label="Previous page" disabled="{{pgP.atStart}}" onClick="{{pgP.prev}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>
+            <sc-for list="{{pgP.pages}}" as="pn" hint-placeholder-count="1">
+              <button type="button" class="tl-page" aria-label="Page {{pn.n}}" aria-current="{{pn.current}}" onClick="{{pn.go}}">{{pn.n}}</button>
+            </sc-for>
+            <button type="button" class="tl-icon-btn" aria-label="Next page" disabled="{{pgP.atEnd}}" onClick="{{pgP.next}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+          </div>
+        </div>
+        </div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{tInterviews}}" hint-placeholder-val="{{ false }}">
+      <section aria-label="Interviews" style="display: flex; flex-direction: column; gap: 14px">
+        <h2 class="tl-h2">Upcoming</h2>
+        <div class="tl-card" style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 16px 20px">
+          <span aria-hidden="true" style="width: 44px; height: 44px; border-radius: 10px; background: var(--accent-tint); color: var(--accent-ink); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; flex: none">N</span>
+          <div style="flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+            <span style="font-size: 15px; font-weight: 600">Northwind · Senior Backend Engineer</span>
+            <span style="font-size: 14px; color: var(--muted)">Tue 12 Jan, 10:30 · 35 min</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+            <button type="button" class="tl-btn tl-btn-secondary" onClick="{{askReschedule}}">Reschedule</button>
+            <button type="button" class="tl-btn tl-btn-primary" disabled aria-describedby="join-when">Join</button>
+            <span id="join-when" style="font-size: 13px; color: var(--muted)">Opens 10:20</span>
+          </div>
+        </div>
+        <h2 class="tl-h2" style="margin-top: 8px">Past</h2>
+        <div class="tl-table-wrap">
+          <div class="tl-table-scroll">
+            <table class="tl-table" style="min-width: 520px">
+              <thead><tr><th>Company</th><th>Role</th><th>Date</th><th>Result</th></tr></thead>
+              <tbody>
+                <sc-for list="{{past}}" as="p" hint-placeholder-count="3">
+                  <tr>
+                    <td style="font-weight: 600; color: var(--ink)">{{p.company}}</td>
+                    <td>{{p.role}}</td>
+                    <td style="white-space: nowrap">{{p.date}}</td>
+                    <td><sc-if value="{{p.res.ok}}" hint-placeholder-val="{{ true }}"><span class="tl-pill tl-pill-ok">{{p.res.text}}</span></sc-if><sc-if value="{{p.res.indigo}}" hint-placeholder-val="{{ false }}"><span class="tl-pill tl-pill-indigo">{{p.res.text}}</span></sc-if><sc-if value="{{p.res.grey}}" hint-placeholder-val="{{ false }}"><span class="tl-pill tl-pill-grey">{{p.res.text}}</span></sc-if><sc-if value="{{p.res.info}}" hint-placeholder-val="{{ false }}"><span class="tl-pill tl-pill-info">{{p.res.text}}</span></sc-if><sc-if value="{{p.res.warn}}" hint-placeholder-val="{{ false }}"><span class="tl-pill tl-pill-warn">{{p.res.text}}</span></sc-if><sc-if value="{{p.res.bad}}" hint-placeholder-val="{{ false }}"><span class="tl-pill tl-pill-bad">{{p.res.text}}</span></sc-if></td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+          <div class="tl-pager">
+          <label style="display: flex; align-items: center; gap: 8px">Rows per page
+            <select value="{{pgI.size}}" onChange="{{pgI.setSize}}" aria-label="Rows per page"><option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="100">100</option></select>
+          </label>
+          <span style="flex: 1; min-width: 80px; font-variant-numeric: tabular-nums">{{pgI.range}}</span>
+          <div style="display: flex; align-items: center; gap: 4px">
+            <button type="button" class="tl-icon-btn" aria-label="Previous page" disabled="{{pgI.atStart}}" onClick="{{pgI.prev}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>
+            <sc-for list="{{pgI.pages}}" as="pn" hint-placeholder-count="1">
+              <button type="button" class="tl-page" aria-label="Page {{pn.n}}" aria-current="{{pn.current}}" onClick="{{pn.go}}">{{pn.n}}</button>
+            </sc-for>
+            <button type="button" class="tl-icon-btn" aria-label="Next page" disabled="{{pgI.atEnd}}" onClick="{{pgI.next}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+          </div>
+        </div>
+        </div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{tCvs}}" hint-placeholder-val="{{ false }}">
+      <section aria-label="CVs" style="display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+          <h2 class="tl-h2" style="flex: 1">CVs</h2>
+          <label class="tl-btn tl-btn-primary ac-up">Upload new<input type="file" accept=".pdf,.doc,.docx" onChange="{{uploadCv}}" aria-label="Upload a new CV"></label>
+        </div>
+        <div class="tl-table-wrap">
+          <div class="tl-table-scroll">
+            <table class="tl-table" style="min-width: 520px">
+              <thead><tr><th>Name</th><th>Uploaded</th><th><span style="position: absolute; left: -9999px">Actions</span></th></tr></thead>
+              <tbody>
+                <sc-for list="{{cvs}}" as="c" hint-placeholder-count="3">
+                  <tr>
+                    <td><span style="display: inline-flex; align-items: center; gap: 10px; font-weight: 600; color: var(--ink)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" style="color: var(--muted); flex: none"><path d="M6 3h8l4 4v14H6z"></path><path d="M14 3v4h4"></path></svg>{{c.name}}<sc-if value="{{c.isDefault}}" hint-placeholder-val="{{ true }}"><span class="tl-pill tl-pill-indigo">Default</span></sc-if></span></td>
+                    <td style="white-space: nowrap">{{c.uploaded}}</td>
+                    <td style="text-align: right; white-space: nowrap">
+                      <span style="display: inline-flex; gap: 8px; align-items: center">
+                        <sc-if value="{{c.notDefault}}" hint-placeholder-val="{{ false }}"><button type="button" class="tl-btn tl-btn-secondary tl-btn-sm" onClick="{{c.setDefault}}">Set default</button></sc-if>
+                        <button type="button" class="tl-icon-btn" onClick="{{c.del}}" aria-label="Delete {{c.name}}" style="width: 40px; height: 40px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"></path></svg></button>
+                      </span>
+                    </td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+          <div class="tl-pager">
+          <label style="display: flex; align-items: center; gap: 8px">Rows per page
+            <select value="{{pgC.size}}" onChange="{{pgC.setSize}}" aria-label="Rows per page"><option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="100">100</option></select>
+          </label>
+          <span style="flex: 1; min-width: 80px; font-variant-numeric: tabular-nums">{{pgC.range}}</span>
+          <div style="display: flex; align-items: center; gap: 4px">
+            <button type="button" class="tl-icon-btn" aria-label="Previous page" disabled="{{pgC.atStart}}" onClick="{{pgC.prev}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>
+            <sc-for list="{{pgC.pages}}" as="pn" hint-placeholder-count="1">
+              <button type="button" class="tl-page" aria-label="Page {{pn.n}}" aria-current="{{pn.current}}" onClick="{{pn.go}}">{{pn.n}}</button>
+            </sc-for>
+            <button type="button" class="tl-icon-btn" aria-label="Next page" disabled="{{pgC.atEnd}}" onClick="{{pgC.next}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+          </div>
+        </div>
+        </div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{tCredits}}" hint-placeholder-val="{{ false }}">
+      <section aria-label="Points" style="display: flex; flex-direction: column; gap: 20px; max-width: 860px">
+        <div class="tl-card" style="display: flex; flex-direction: column">
+          <div class="ac-vrow">
+            <span style="font-size: 14px; font-weight: 600; color: var(--ink)">Email</span>
+            <span class="tl-pill tl-pill-ok">✓ Verified</span>
+            <span style="font-size: 14px; font-weight: 600; color: var(--ink); margin-left: 12px">Phone</span>
+            <sc-if value="{{phoneOk}}" hint-placeholder-val="{{ true }}"><span class="tl-pill tl-pill-ok">✓ Verified</span></sc-if>
+            <sc-if value="{{phoneNo}}" hint-placeholder-val="{{ false }}"><button type="button" class="tl-btn tl-btn-secondary tl-btn-sm" onClick="{{openVerify}}" aria-haspopup="dialog">Verify</button></sc-if>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 6px; padding: 16px 0; border-bottom: 1px solid var(--line)">
+            <span style="font-size: 32px; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: tabular-nums">{{ptsTotal}}</span>
+            <span style="font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums">{{ptsSplit}}</span>
+            <sc-if value="{{phoneOk}}" hint-placeholder-val="{{ true }}"><span class="tl-help">Free points reset 1 Feb</span></sc-if>
+            <sc-if value="{{phoneNo}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; font-weight: 600; color: var(--warn-ink)">Verify your phone to get 80 free points</span></sc-if>
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px 16px; flex-wrap: wrap; padding-top: 14px; font-size: 13px; color: var(--muted)">
+            <span style="font-weight: 600; color: var(--ink-2)">What things cost</span>
+            <span>CV review <strong style="color: var(--ink)">10 pts</strong></span>
+            <span>Practice interview <strong style="color: var(--ink)">50 pts</strong></span>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+            <h2 class="tl-h2" style="flex: 1">Top up</h2>
+            <span class="tl-pill tl-pill-grey">Sample prices</span>
+          </div>
+          <div role="radiogroup" aria-label="Point packs" class="ac-packs">
+            <sc-for list="{{packs}}" as="k" hint-placeholder-count="3">
+              <label class="ac-pack">
+                <input type="radio" name="ac-pack" checked="{{k.on}}" onChange="{{k.pick}}">
+                <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+                  <span style="font-size: 14px; font-weight: 600; color: var(--ink)">{{k.label}}</span>
+                  <span style="font-size: 20px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums">{{k.price}}</span>
+                </span>
+                <sc-if value="{{k.best}}" hint-placeholder-val="{{ false }}"><span class="tl-pill tl-pill-ok">Best value</span></sc-if>
+              </label>
+            </sc-for>
+          </div>
+          <div style="display: flex; justify-content: flex-end"><button type="button" class="tl-btn tl-btn-primary" onClick="{{openPay}}" aria-haspopup="dialog">Continue to payment</button></div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <h2 class="tl-h2">History</h2>
+          <div class="tl-table-wrap">
+            <div class="tl-table-scroll">
+              <table class="tl-table" style="min-width: 520px">
+                <thead><tr><th>Date</th><th>Item</th><th style="text-align: right">Points</th><th style="text-align: right">Amount</th></tr></thead>
+                <tbody>
+                  <sc-for list="{{hist}}" as="h" hint-placeholder-count="10">
+                    <tr>
+                      <td style="white-space: nowrap">{{h.date}}</td>
+                      <td style="font-weight: 600; color: var(--ink)">{{h.item}}</td>
+                      <td style="text-align: right; white-space: nowrap; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums">{{h.pts}}</td>
+                      <td style="text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums">{{h.amount}}</td>
+                    </tr>
+                  </sc-for>
+                </tbody>
+              </table>
+            </div>
+            <div class="tl-pager">
+              <label style="display: flex; align-items: center; gap: 8px">Rows per page
+                <select value="{{pgH.size}}" onChange="{{pgH.setSize}}" aria-label="Rows per page"><option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="100">100</option></select>
+              </label>
+              <span style="flex: 1; min-width: 80px; font-variant-numeric: tabular-nums">{{pgH.range}}</span>
+              <div style="display: flex; align-items: center; gap: 4px">
+                <button type="button" class="tl-icon-btn" aria-label="Previous page" disabled="{{pgH.atStart}}" onClick="{{pgH.prev}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>
+                <sc-for list="{{pgH.pages}}" as="pn" hint-placeholder-count="2">
+                  <button type="button" class="tl-page" aria-label="Page {{pn.n}}" aria-current="{{pn.current}}" onClick="{{pn.go}}">{{pn.n}}</button>
+                </sc-for>
+                <button type="button" class="tl-icon-btn" aria-label="Next page" disabled="{{pgH.atEnd}}" onClick="{{pgH.next}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="border: 1px dashed var(--line-strong); border-radius: 12px; padding: 10px 12px; display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; background: var(--soft)">
+          <span style="font-size: 12px; font-weight: 600; color: var(--muted)">Design preview only</span>
+          <span style="font-size: 13px; font-weight: 600; color: var(--ink-2)">Phone</span>
+          <div role="group" aria-label="Phone preview" class="tl-seg">
+            <sc-for list="{{phoneOpts}}" as="o" hint-placeholder-count="2"><button type="button" onClick="{{o.pick}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for>
+          </div>
+        </div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{tProfile}}" hint-placeholder-val="{{ false }}">
+      <section aria-label="Profile" style="display: flex; flex-direction: column; gap: 20px; max-width: 860px">
+        <form class="tl-card" onSubmit="{{saveProfile}}" style="display: flex; flex-direction: column; gap: 20px">
+          <div class="ac-fields">
+            <label class="tl-label">Full name<input type="text" value="{{pf.name}}" onChange="{{pf.setName}}" autocomplete="name"></label>
+            <label class="tl-label">Email<input type="email" value="{{pf.email}}" onChange="{{pf.setEmail}}" autocomplete="email"></label>
+            <label class="tl-label">Phone<input type="tel" value="{{pf.phone}}" onChange="{{pf.setPhone}}" autocomplete="tel"></label>
+            <label class="tl-label">Location<input type="text" value="{{pf.location}}" onChange="{{pf.setLocation}}"></label>
+            <label class="tl-label">LinkedIn<input type="url" value="{{pf.linkedin}}" onChange="{{pf.setLinkedin}}" placeholder="linkedin.com/in/"></label>
+          </div>
+          <div>
+            <label class="ac-set"><span>Email me job matches</span><input type="checkbox" role="switch" checked="{{pf.matches}}" onChange="{{pf.toggleMatches}}"></label>
+            <label class="ac-set"><span>Interview reminders</span><input type="checkbox" role="switch" checked="{{pf.reminders}}" onChange="{{pf.toggleReminders}}"></label>
+          </div>
+          <div style="display: flex; justify-content: flex-end"><button type="button" class="tl-btn tl-btn-primary" onClick="{{saveProfile}}">Save</button></div>
+        </form>
+        <div class="tl-card" style="border-color: var(--bad-line); display: flex; align-items: center; gap: 16px; flex-wrap: wrap">
+          <div style="flex: 1 1 240px; display: flex; flex-direction: column; gap: 4px">
+            <h2 class="tl-h2" style="color: var(--bad-ink)">Danger zone</h2>
+            <span style="font-size: 14px; color: var(--muted)">Permanent. This can't be undone.</span>
+          </div>
+          <button type="button" class="tl-btn tl-btn-danger" onClick="{{askDeleteAccount}}">Delete account</button>
+        </div>
+      </section>
+    </sc-if>
+  </main>
+
+  <sc-if value="{{appOpen}}" hint-placeholder-val="{{ false }}">
+    <div class="tl-backdrop" onClick="{{closeApp}}"></div>
+    <aside class="tl-drawer" role="dialog" aria-modal="true" aria-labelledby="app-title">
+      <div class="tl-drawer-head">
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+          <h2 id="app-title">{{app.job}}</h2>
+          <span style="font-size: 13px; color: var(--muted)">{{app.company}} · applied {{app.applied}}</span>
+        </div>
+        <button type="button" class="tl-icon-btn" aria-label="Close" onClick="{{closeApp}}" style="width: 40px; height: 40px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+      </div>
+      <div class="tl-drawer-body">
+        <div style="display: flex; gap: 24px; flex-wrap: wrap; padding-bottom: 16px; border-bottom: 1px solid var(--line)">
+          <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--muted)">CV fit</span><span style="display: flex; align-items: center; gap: 8px"><span style="font-size: 24px; font-weight: 700">{{app.score}}</span><sc-if value="{{app.fit.ok}}" hint-placeholder-val="{{ true }}"><span class="tl-pill tl-pill-ok">{{app.fit.text}}</span></sc-if><sc-if value="{{app.fit.indigo}}" hint-placeholder-val="{{ false }}"><span class="tl-pill tl-pill-indigo">{{app.fit.text}}</span></sc-if><sc-if value="{{app.fit.grey}}" hint-placeholder-val="{{ false }}"><span class="tl-pill tl-pill-grey">{{app.fit.text}}</span></sc-if><sc-if value="{{app.fit.info}}" hint-placeholder-val="{{ false }}"><span class="tl-pill tl-pill-info">{{app.fit.text}}</span></sc-if><sc-if value="{{app.fit.warn}}" hint-placeholder-val="{{ false }}"><span class="tl-pill tl-pill-warn">{{app.fit.text}}</span></sc-if><sc-if value="{{app.fit.bad}}" hint-placeholder-val="{{ false }}"><span class="tl-pill tl-pill-bad">{{app.fit.text}}</span></sc-if></span></div>
+          <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--muted)">Status</span><span style="display: flex; align-items: center; min-height: 31px"><sc-if value="{{app.st.ok}}" hint-placeholder-val="{{ true }}"><span class="tl-pill tl-pill-ok">{{app.st.text}}</span></sc-if><sc-if value="{{app.st.indigo}}" hint-placeholder-val="{{ false }}"><span class="tl-pill tl-pill-indigo">{{app.st.text}}</span></sc-if><sc-if value="{{app.st.grey}}" hint-placeholder-val="{{ false }}"><span class="tl-pill tl-pill-grey">{{app.st.text}}</span></sc-if><sc-if value="{{app.st.info}}" hint-placeholder-val="{{ false }}"><span class="tl-pill tl-pill-info">{{app.st.text}}</span></sc-if><sc-if value="{{app.st.warn}}" hint-placeholder-val="{{ false }}"><span class="tl-pill tl-pill-warn">{{app.st.text}}</span></sc-if><sc-if value="{{app.st.bad}}" hint-placeholder-val="{{ false }}"><span class="tl-pill tl-pill-bad">{{app.st.text}}</span></sc-if></span></div>
+        </div>
+        <h3 style="margin: 0; font-size: 14px; font-weight: 600">Timeline</h3>
+        <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column">
+          <sc-for list="{{app.steps}}" as="e" hint-placeholder-count="4">
+            <li style="display: flex; gap: 12px">
+              <span style="display: flex; flex-direction: column; align-items: center"><span style="width: 10px; height: 10px; border-radius: 50%; background: {{e.dot}}; margin-top: 5px"></span><span style="flex: 1; width: 2px; background: var(--line)"></span></span>
+              <span style="display: flex; flex-direction: column; gap: 2px; padding-bottom: 16px"><span style="font-size: 14px; font-weight: 600">{{e.what}}</span><span style="font-size: 12px; color: var(--muted)">{{e.when}}</span></span>
+            </li>
+          </sc-for>
+        </ol>
+      </div>
+      <sc-if value="{{app.canWithdraw}}" hint-placeholder-val="{{ true }}">
+        <div class="tl-drawer-foot"><button type="button" class="tl-btn tl-btn-danger-outline" onClick="{{askWithdraw}}">Withdraw application</button></div>
+      </sc-if>
+    </aside>
+  </sc-if>
+
+  <sc-if value="{{confirmOpen}}" hint-placeholder-val="{{ false }}">
+    <div class="tl-backdrop" onClick="{{cfNo}}" style="z-index: 47"></div>
+    <div class="tl-modal-wrap" style="z-index: 48">
+      <div class="tl-modal" role="alertdialog" aria-modal="true" aria-labelledby="cf-title" aria-describedby="cf-text">
+        <h2 id="cf-title">{{cf.title}}</h2>
+        <p id="cf-text" class="tl-muted" style="margin: 0; font-size: 14px; line-height: 1.5">{{cf.text}}</p>
+        <div class="tl-modal-actions">
+          <button type="button" onClick="{{cfNo}}" class="tl-btn tl-btn-secondary">Cancel</button>
+          <sc-if value="{{cf.danger}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{cfYes}}" class="tl-btn tl-btn-danger">{{cf.label}}</button></sc-if>
+          <sc-if value="{{cf.major}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{cfYes}}" class="tl-btn tl-btn-primary">{{cf.label}}</button></sc-if>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+  <sc-if value="{{payOpen}}" hint-placeholder-val="{{ false }}">
+    <div class="tl-backdrop" onClick="{{closePay}}" style="z-index: 47"></div>
+    <div class="tl-modal-wrap" style="z-index: 48">
+      <div class="tl-modal" role="dialog" aria-modal="true" aria-labelledby="pay-title">
+        <h2 id="pay-title">Confirm top-up</h2>
+        <div>
+          <div class="ac-sum"><span style="flex: 1; font-weight: 600; color: var(--ink)">{{sel.label}}</span><span style="font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums">{{sel.price}}</span></div>
+          <div class="ac-sum" style="border-bottom: 1px solid var(--line)"><span style="flex: 1; color: var(--ink-2)">Continue to secure payment · card or mobile money</span></div>
+        </div>
+        <p class="tl-help" style="margin: 0">You'll finish on our payment partner's secure page.</p>
+        <div class="tl-modal-actions">
+          <button type="button" class="tl-btn tl-btn-secondary" onClick="{{closePay}}">Cancel</button>
+          <button type="button" class="tl-btn tl-btn-primary" onClick="{{confirmPay}}" aria-busy="{{payBusy}}">Pay {{sel.price}}</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+  <sc-if value="{{verifyOpen}}" hint-placeholder-val="{{ false }}">
+    <div class="tl-backdrop" onClick="{{closeVerify}}" style="z-index: 47"></div>
+    <div class="tl-modal-wrap" style="z-index: 48">
+      <div class="tl-modal" role="dialog" aria-modal="true" aria-labelledby="vf-title">
+        <h2 id="vf-title">Verify your phone</h2>
+        <div style="display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap">
+          <label class="tl-label" style="flex: 1 1 180px">Phone<input type="tel" value="{{vfPhone}}" onChange="{{setVfPhone}}" autocomplete="tel"></label>
+          <button type="button" class="tl-btn tl-btn-secondary" onClick="{{sendCode}}" disabled="{{vfSent}}">Send code</button>
+        </div>
+        <sc-if value="{{vfSent}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <span class="tl-label" id="vf-code-label">6-digit code</span>
+            <div class="ac-code" role="group" aria-labelledby="vf-code-label">
+              <sc-for list="{{codeBoxes}}" as="c" hint-placeholder-count="6"><input type="text" inputmode="numeric" maxlength="1" autocomplete="one-time-code" value="{{c.v}}" onInput="{{c.input}}" aria-label="Digit {{c.n}}"></sc-for>
+            </div>
+            <sc-if value="{{canResend}}" hint-placeholder-val="{{ false }}"><button type="button" class="tl-btn tl-btn-ghost tl-btn-sm" onClick="{{sendCode}}" style="align-self: flex-start">Resend code</button></sc-if>
+            <sc-if value="{{waitResend}}" hint-placeholder-val="{{ true }}"><span class="tl-help" style="min-height: 40px; display: flex; align-items: center">Resend in {{resendText}}</span></sc-if>
+          </div>
+        </sc-if>
+        <div class="tl-modal-actions">
+          <button type="button" class="tl-btn tl-btn-secondary" onClick="{{closeVerify}}">Cancel</button>
+          <button type="button" class="tl-btn tl-btn-primary" onClick="{{doVerify}}" disabled="{{codeIncomplete}}">Verify</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+  <sc-if value="{{toastOn}}" hint-placeholder-val="{{ false }}">
+    <div class="tl-toast" role="status" style="position: fixed"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#32D583" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>{{toast}}</div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { theme: (() => { try { return localStorage.getItem('tl-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) { return 'light'; } })(), tab: 'Applications', app: null, confirm: null, toast: null, avatarOpen: false, menuOpen: false, statusOver: {},
+      cvs: [{ id: 1, name: 'Ama_Owusu_CV_2026.pdf', uploaded: '18 Dec 2026' }, { id: 2, name: 'Ama_Owusu_Backend.pdf', uploaded: '2 Nov 2026' }, { id: 3, name: 'Ama_Owusu_CV_old.docx', uploaded: '14 Jun 2026' }],
+      defaultCv: 1, nextCv: 4,
+      pack: 1, payOpen: false, paying: false, bal: { free: 80, bought: 50 }, buys: [], phoneOk: true, verifyOpen: false, vfSent: false, vfPhone: '+233 24 555 0142', resend: 0, code: ['', '', '', '', '', ''],
+      profile: { name: 'Ama Owusu', email: 'ama@example.com', phone: '+233 24 555 0142', location: 'Accra, Ghana', linkedin: 'linkedin.com/in/amaowusu', matches: true, reminders: true } };
+  }
+  renderVals() {
+    
+    const TONES = ['ok', 'indigo', 'grey', 'info', 'warn', 'bad'];
+    const pl = (text, tone) => { const o = { text }; TONES.forEach((t) => { o[t] = t === tone; }); return o; };
+    const toast = (msg) => { this.setState({ toast: msg }); clearTimeout(this._toastT); this._toastT = setTimeout(() => this.setState({ toast: null }), 2600); };
+    const ask = (title, text, label, danger, onYes, done) => () => this.setState({ confirm: { title, text, label, danger, onYes, done } });
+    const cfc = this.state.confirm;
+    const cfVals = {
+      confirmOpen: !!cfc, toastOn: !!this.state.toast, toast: this.state.toast || '',
+      cf: cfc ? { title: cfc.title, text: cfc.text, label: cfc.label, danger: !!cfc.danger, major: !cfc.danger } : { title: '', text: '', label: '', danger: false, major: true },
+      cfNo: () => this.setState({ confirm: null }),
+      cfYes: () => { const c = this.state.confirm; this.setState({ confirm: null }); if (c && c.onYes) c.onYes(); if (c && c.done) toast(c.done); }
+    };
+    const pager = (key, items) => {
+      const size = this.state[key + 'Size'] || 10, total = items.length, count = Math.max(1, Math.ceil(total / size));
+      const page = Math.min(this.state[key + 'Page'] || 1, count), start = (page - 1) * size;
+      const go = (p) => () => { if (p >= 1 && p <= count) this.setState({ [key + 'Page']: p }); };
+      const ui = {
+        size: String(size), range: total ? (start + 1) + '–' + Math.min(start + size, total) + ' of ' + total : '0 of 0',
+        atStart: page === 1, atEnd: page === count, prev: go(page - 1), next: go(page + 1),
+        setSize: (e) => this.setState({ [key + 'Size']: Number(e.target.value), [key + 'Page']: 1 }),
+        pages: Array.from({ length: count }, (_, i) => ({ n: i + 1, current: i + 1 === page ? 'page' : 'false', go: go(i + 1) }))
+      };
+      return { rows: items.slice(start, start + size), ui };
+    };
+    const st = this.state;
+    const fitOf = (n) => n >= 80 ? pl('Strong fit', 'ok') : n >= 65 ? pl('Good fit', 'info') : n >= 50 ? pl('Partial fit', 'warn') : pl('Low fit', 'bad');
+    const stTone = { 'Shortlisted': 'ok', 'Interview booked': 'indigo', 'In review': 'grey', 'Not selected': 'bad', 'Withdrawn': 'grey' };
+    const base = [
+      ['Senior Backend Engineer', 'Northwind Payments', '22 Dec', 78, 'Interview booked'],
+      ['Backend Engineer', 'Kora Logistics', '20 Dec', 84, 'Shortlisted'],
+      ['Platform Engineer', 'Sankofa Labs', '19 Dec', 71, 'In review'],
+      ['Staff Backend Engineer', 'Adinkra Cloud', '18 Dec', 52, 'Not selected'],
+      ['Data Engineer', 'Meridian Learn', '17 Dec', 66, 'In review'],
+      ['Frontend Engineer', 'Brightpath Health', '15 Dec', 58, 'In review'],
+      ['Graduate Software Engineer', 'Sankofa Labs', '12 Dec', 88, 'Shortlisted'],
+      ['QA Engineer', 'Kora Logistics', '10 Dec', 45, 'Not selected'],
+      ['Backend Engineer', 'Brightpath Health', '8 Dec', 74, 'In review'],
+      ['Site Reliability Engineer', 'Adinkra Cloud', '5 Dec', 61, 'Not selected'],
+      ['API Engineer', 'Meridian Learn', '2 Dec', 80, 'Shortlisted'],
+      ['Go Developer', 'Kora Logistics', '28 Nov', 69, 'In review']
+    ];
+    const all = base.map(([job, company, applied, score, status], id) => {
+      const s = st.statusOver[id] || status;
+      return { id, job, company, applied, score, status: s, fit: fitOf(score), st: pl(s, stTone[s]), open: () => this.setState({ app: id }) };
+    });
+    const A = pager('pgA', all);
+    const cur = st.app == null ? null : all[st.app];
+    const steps = (a) => {
+      const done = 'var(--accent)', s = [['Applied', a.applied + ' · 09:14'], ['CV screened · fit ' + a.score, a.applied + ' · 09:15']];
+      if (a.status === 'Shortlisted' || a.status === 'Interview booked') s.push(['Shortlisted', a.applied + ' · 16:02']);
+      if (a.status === 'Interview booked') s.push(['Interview booked', 'Tue 12 Jan, 10:30']);
+      if (a.status === 'In review') s.push(['In review by employer', 'Now']);
+      if (a.status === 'Not selected') s.push(['Not selected', '24 Dec']);
+      if (a.status === 'Withdrawn') s.push(['Withdrawn', 'Today']);
+      return s.map(([what, when], i) => ({ what, when, dot: i === s.length - 1 ? done : 'var(--line-strong)' }));
+    };
+    const app = cur ? { ...cur, steps: steps(cur), canWithdraw: cur.status !== 'Not selected' && cur.status !== 'Withdrawn' } : { job: '', company: '', applied: '', score: '', fit: pl('', 'grey'), st: pl('', 'grey'), steps: [], canWithdraw: false };
+
+    const pr = [
+      ['Senior Backend Engineer', '23 Dec', 'Senior', 81], ['Senior Backend Engineer', '21 Dec', 'Senior', 74], ['Backend Engineer', '19 Dec', 'Mid-level', 79],
+      ['Platform Engineer', '16 Dec', 'Senior', 68], ['Backend Engineer', '14 Dec', 'Mid-level', 72], ['Data Engineer', '11 Dec', 'Mid-level', 63],
+      ['Backend Engineer', '8 Dec', 'Mid-level', 66], ['API Engineer', '5 Dec', 'Mid-level', 70], ['Graduate Software Engineer', '1 Dec', 'Graduate', 84],
+      ['Graduate Software Engineer', '27 Nov', 'Graduate', 77], ['Go Developer', '22 Nov', 'Mid-level', 61], ['Backend Engineer', '18 Nov', 'Mid-level', 58],
+      ['Graduate Software Engineer', '12 Nov', 'Graduate', 55]
+    ].map(([role, date, level, score]) => ({ role, date, level, score }));
+    const P = pager('pgP', pr);
+    const I = pager('pgI', [
+      { company: 'Kora Logistics', role: 'Backend Engineer', date: '2 Dec', res: pl('Passed', 'ok') },
+      { company: 'Sankofa Labs', role: 'Platform Engineer', date: '26 Nov', res: pl('Awaiting result', 'grey') },
+      { company: 'Adinkra Cloud', role: 'Staff Backend Engineer', date: '20 Nov', res: pl('Not progressed', 'bad') }
+    ]);
+    const cvList = st.cvs.map((c) => ({ ...c, isDefault: c.id === st.defaultCv, notDefault: c.id !== st.defaultCv,
+      setDefault: () => { this.setState({ defaultCv: c.id }); toast(c.name + ' is now your default'); },
+      del: ask('Delete ' + c.name + '?', 'It is removed from your account.', 'Delete', true, () => this.setState({ cvs: this.state.cvs.filter((x) => x.id !== c.id), defaultCv: this.state.defaultCv === c.id ? ((this.state.cvs.find((x) => x.id !== c.id) || {}).id || null) : this.state.defaultCv }), 'CV deleted') }));
+    const C = pager('pgC', cvList);
+    const pfS = st.profile;
+    const setP = (k) => (e) => this.setState({ profile: { ...this.state.profile, [k]: e.target.value } });
+    const togP = (k) => () => this.setState({ profile: { ...this.state.profile, [k]: !this.state.profile[k] } });
+    const pf = { ...pfS, setName: setP('name'), setEmail: setP('email'), setPhone: setP('phone'), setLocation: setP('location'), setLinkedin: setP('linkedin'), toggleMatches: togP('matches'), toggleReminders: togP('reminders') };
+    const PACKS = [
+      { label: '100 pts', price: '$3', pts: 100 },
+      { label: '300 pts', price: '$8', pts: 300, best: true },
+      { label: '1,000 pts', price: '$24', pts: 1000 }
+    ];
+    const fmt = (n) => n.toLocaleString('en-US');
+    const phoneOk = !!st.phoneOk, free = phoneOk ? st.bal.free : 0;
+    const packs = PACKS.map((k, i) => ({ label: k.label, price: k.price, best: !!k.best, on: i === st.pack, pick: () => this.setState({ pack: i }) }));
+    const selP = PACKS[st.pack] || PACKS[0];
+    const histBase = [
+      ['23 Dec', 'Practice · Senior Backend Engineer', '−50', 'Free points'],
+      ['22 Dec', 'CV review · Northwind Payments', '−10', 'Free points'],
+      ['20 Dec', 'CV review · Kora Logistics', '−10', 'Free points'],
+      ['18 Dec', '100 pts', '+100', '$3.00'],
+      ['16 Dec', 'Practice · Platform Engineer', '−50', 'Purchased'],
+      ['14 Dec', 'Practice · Backend Engineer', '0', 'Sponsored'],
+      ['11 Dec', 'CV review · Meridian Learn', '−10', 'Free points'],
+      ['8 Dec', 'CV review · Sankofa Labs', '−10', 'Free points'],
+      ['5 Dec', 'Practice · Backend Engineer', '−50', 'Free points'],
+      ['2 Dec', 'CV review · Adinkra Cloud', '−10', 'Free points'],
+      ['1 Dec', 'Free monthly points', '+80', 'Free'],
+      ['27 Nov', '300 pts', '+300', '$8.00']
+    ].map(([date, item, pts, amount]) => ({ date, item, pts, amount }));
+    const H = pager('pgH', st.buys.concat(histBase));
+    const code = st.code || ['', '', '', '', '', ''];
+    const sendCode = () => {
+      clearInterval(this._rsT);
+      this.setState({ vfSent: true, resend: 30, code: ['', '', '', '', '', ''] });
+      this._rsT = setInterval(() => { const r = (this.state.resend || 0) - 1; this.setState({ resend: Math.max(0, r) }); if (r <= 0) clearInterval(this._rsT); }, 1000);
+    };
+    const closeVerify = () => { clearInterval(this._rsT); this.setState({ verifyOpen: false, vfSent: false, code: ['', '', '', '', '', ''] }); };
+    const credVals = {
+      ptsTotal: fmt(free + st.bal.bought) + ' pts', ptsSplit: free + ' free · ' + st.bal.bought + ' purchased',
+      phoneOk, phoneNo: !phoneOk,
+      phoneOpts: ['Verified', 'Unverified'].map((label) => ({ label, on: (label === 'Verified') === phoneOk ? 'true' : 'false', pick: () => this.setState({ phoneOk: label === 'Verified' }) })),
+      packs, sel: { label: selP.label, price: selP.price }, hist: H.rows, pgH: H.ui,
+      payOpen: !!st.payOpen, payBusy: st.paying ? 'true' : 'false',
+      openPay: () => this.setState({ payOpen: true }),
+      closePay: () => { if (!this.state.paying) this.setState({ payOpen: false }); },
+      confirmPay: () => {
+        if (this.state.paying) return;
+        this.setState({ paying: true });
+        clearTimeout(this._payT);
+        this._payT = setTimeout(() => {
+          const k = PACKS[this.state.pack] || PACKS[0], bb = this.state.bal;
+          this.setState({ paying: false, payOpen: false, bal: { ...bb, bought: bb.bought + k.pts },
+            buys: [{ date: 'Today', item: k.label, pts: '+' + fmt(k.pts), amount: k.price + '.00' }].concat(this.state.buys) });
+          toast(k.label + ' added');
+        }, 1400);
+      },
+      verifyOpen: !!st.verifyOpen, openVerify: () => this.setState({ verifyOpen: true }), closeVerify,
+      vfPhone: st.vfPhone, setVfPhone: (e) => this.setState({ vfPhone: e.target.value }),
+      vfSent: !!st.vfSent, sendCode,
+      canResend: !!st.vfSent && !st.resend, waitResend: !!st.vfSent && !!st.resend, resendText: '0:' + String(st.resend || 0).padStart(2, '0'),
+      codeBoxes: code.map((v, i) => ({ v, n: i + 1, input: (e) => {
+        const d = String(e.target.value || '').replace(/\D/g, '').slice(-1);
+        const c = (this.state.code || ['', '', '', '', '', '']).slice(); c[i] = d; this.setState({ code: c });
+        if (d && e.target.nextElementSibling) e.target.nextElementSibling.focus();
+      } })),
+      codeIncomplete: code.join('').length < 6,
+      doVerify: () => { closeVerify(); this.setState({ phoneOk: true }); toast('Phone verified · 80 free points added'); }
+    };
+    const t = st.tab;
+    const tabs = ['Applications', 'Practice', 'Interviews', 'CVs', 'Points', 'Profile'].map((label) => ({ label, on: label === t ? 'true' : 'false', pick: () => this.setState({ tab: label, app: null }) }));
+    return { theme: this.state.theme, isDark: this.state.theme === 'dark', isLight: this.state.theme !== 'dark', themeAria: this.state.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode', toggleTheme: () => { const t = this.state.theme === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('tl-theme', t); } catch (e) {} this.setState({ theme: t }); }, /* tl-theme */
+      ...cfVals, tabs, tApps: t === 'Applications', tPractice: t === 'Practice', tInterviews: t === 'Interviews', tCvs: t === 'CVs', tCredits: t === 'Points', ...credVals, tProfile: t === 'Profile',
+      apps: A.rows, pgA: A.ui, practice: P.rows, pgP: P.ui, past: I.rows, pgI: I.ui, cvs: C.rows, pgC: C.ui, pf,
+      appOpen: !!cur, app, closeApp: () => this.setState({ app: null }),
+      askWithdraw: cur ? ask('Withdraw this application?', cur.job + ' at ' + cur.company + '. You can\'t undo this.', 'Withdraw', true, () => this.setState({ statusOver: { ...this.state.statusOver, [cur.id]: 'Withdrawn' } }), 'Application withdrawn') : () => {},
+      askReschedule: ask('Reschedule this interview?', 'Your 12 Jan slot is released and you get a new booking link.', 'Reschedule', false, null, 'New booking link sent'),
+      askSignOut: () => { this.setState({ avatarOpen: false, menuOpen: false }); ask('Sign out?', 'You will need to sign in again.', 'Sign out', false, null, 'Signed out')(); },
+      askDeleteAccount: ask('Delete your account?', 'This removes your CVs, applications and practice history.', 'Delete account', true, null, 'Account deletion requested'),
+      saveProfile: (e) => { if (e && e.preventDefault) e.preventDefault(); toast('Profile saved'); },
+      uploadCv: (e) => { const f = e && e.target && e.target.files && e.target.files[0]; const id = this.state.nextCv; this.setState({ cvs: [{ id, name: f ? f.name : 'New_CV.pdf', uploaded: 'Today' }].concat(this.state.cvs), nextCv: id + 1 }); toast('CV uploaded'); },
+      avatarOpen: !!st.avatarOpen, avatarAria: st.avatarOpen ? 'true' : 'false', toggleAvatar: () => this.setState({ avatarOpen: !this.state.avatarOpen }), closeAvatar: () => this.setState({ avatarOpen: false }),
+      menuOpen: !!st.menuOpen, menuAria: st.menuOpen ? 'true' : 'false', openMenu: () => this.setState({ menuOpen: true }), closeMenu: () => this.setState({ menuOpen: false }) };
+  }
+}
+</script>
+</body>
+</html>

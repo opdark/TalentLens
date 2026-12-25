@@ -1,49 +1,108 @@
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* TalentLens global styles: the approved design library (see design canvas) */
+@import "../styles/theme.css";
+@import "../styles/inputs.css";
+@import "../styles/components.css";
+@import "../styles/orb.css";
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-html {
-  height: 100%;
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 html,
 body {
-  max-width: 100vw;
-  overflow-x: hidden;
+  margin: 0;
+  padding: 0;
 }
 
 body {
-  min-height: 100%;
-  display: flex;
-  flex-direction: column;
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-* {
-  box-sizing: border-box;
-  padding: 0;
-  margin: 0;
+  font-family: var(--font-inter), Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+  font-size: 15px;
+  line-height: 1.5;
 }
 
 a {
   color: inherit;
-  text-decoration: none;
 }
 
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
+/* In the app, overlays sit over the viewport (in the canvas they sat inside each artboard) */
+.tl-backdrop,
+.tl-modal-wrap,
+.tl-drawer,
+.tl-reconnect {
+  position: fixed;
+}
+.tl-toast {
+  position: fixed;
+}
+
+.tl-page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 32px 24px 64px;
+}
+
+.tl-stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.tl-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.tl-sr-only:focus-visible {
+  position: static;
+  width: auto;
+  height: auto;
+  clip: auto;
+}
+
+/* Shell: sidebar + content (employer, admin) */
+.tl-shell {
+  display: flex;
+  flex-wrap: wrap;
+  min-height: 100vh;
+  background: var(--soft);
+}
+.tl-shell-side {
+  flex: 0 0 240px;
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+  padding: 20px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tl-shell-main {
+  flex: 999 1 560px;
+  min-width: 0;
+  padding: 28px 32px 64px;
+}
+@media (max-width: 860px) {
+  .tl-shell-side {
+    flex-basis: 100%;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 10px 12px;
   }
+  .tl-shell-main {
+    padding: 20px 16px 48px;
+  }
+}
+
+.tl-empty {
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--muted);
 }

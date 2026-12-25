@@ -1,0 +1,143 @@
+/**
+ * Demo data: accounts for every role, three organisations across sectors, and open jobs
+ * with interview designs. Idempotent-ish: run after `supabase db reset`.
+ *   npm run seed
+ * Demo password for every account: TalentLens!2026
+ */
+import { createClient } from "@supabase/supabase-js";
+import { defaultPhases } from "../src/lib/phases";
+
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+const key = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+const sb = createClient(url, key, { auth: { persistSession: false } });
+const PASSWORD = "TalentLens!2026";
+
+async function user(email: string, full_name: string, role: "candidate" | "employer" | "platform_admin", phoneVerified = true) {
+  const { data: list } = await sb.auth.admin.listUsers({ perPage: 1000 });
+  let u = list.users.find((x) => x.email === email);
+  if (!u) {
+    const { data, error } = await sb.auth.admin.createUser({
+      email,
+      password: PASSWORD,
+      email_confirm: true,
+      user_metadata: { full_name, role: role === "platform_admin" ? "candidate" : role },
+    });
+    if (error) throw error;
+    u = data.user!;
+  }
+  await sb
+    .from("profiles")
+    .update({
+      full_name,
+      role,
+      email_verified_at: new Date().toISOString(),
+      phone: phoneVerified ? "+233200000000" : null,
+      phone_verified_at: phoneVerified ? new Date().toISOString() : null,
+    })
+    .eq("id", u.id);
+  return u.id;
+}
+
+const day = 86400000;
+const iso = (d: number) => new Date(Date.now() + d * day).toISOString();
+
+type J = { title: string; domain: string; seniority: string; location: string; work_mode: "onsite" | "remote" | "hybrid"; persona: string; summary: string; must: string[]; nice: string[]; terms: string[]; verify: string[]; posted: number; closes: number; practice: boolean };
+
+const ORGS: { name: string; industry: string; about: string; email: string; owner: string; jobs: J[] }[] = [
+  {
+    name: "Korle Health Group",
+    industry: "Healthcare",
+    about: "A hospital group running three teaching hospitals and twelve clinics in Greater Accra.",
+    email: "hr@korlehealth.example",
+    owner: "Efua Asante",
+    jobs: [
+      { title: "Registered Nurse, ICU", domain: "Healthcare", seniority: "Mid-level", location: "Accra", work_mode: "onsite", persona: "Senior ICU nurse manager", summary: "Care for critically ill adults in a 20-bed ICU.", must: ["Nursing licence", "BLS", "ICU experience"], nice: ["ACLS", "Ventilator care"], terms: ["Critical care", "Ventilators", "Sepsis"], verify: ["Nursing licence"], posted: -1, closes: 2, practice: true },
+      { title: "Medical Laboratory Scientist", domain: "Healthcare", seniority: "Mid-level", location: "Accra", work_mode: "onsite", persona: "Laboratory quality lead", summary: "Run haematology and microbiology tests to strict quality standards.", must: ["Lab science degree", "QC routines"], nice: ["ISO 15189"], terms: ["Haematology", "Microbiology", "QC"], verify: ["Professional registration"], posted: -4, closes: 12, practice: true },
+      { title: "Pharmacist", domain: "Healthcare", seniority: "Senior", location: "Tema", work_mode: "onsite", persona: "Chief pharmacist", summary: "Lead a hospital pharmacy team and medicine safety.", must: ["Pharmacy licence", "Dispensing"], nice: ["Team leadership"], terms: ["Dispensing", "Medicine safety"], verify: ["Pharmacy licence"], posted: -6, closes: 20, practice: false },
+    ],
+  },
+  {
+    name: "Northwind Payments",
+    industry: "Technology",
+    about: "A payments company moving money for 2 million mobile money users in West Africa.",
+    email: "hiring@northwind.example",
+    owner: "Kofi Boateng",
+    jobs: [
+      { title: "Senior Backend Engineer", domain: "Technology", seniority: "Senior", location: "Accra · Hybrid", work_mode: "hybrid", persona: "Senior backend engineer, payments", summary: "Own payment ledger services end to end and mentor two engineers.", must: ["Go or Java", "PostgreSQL", "Distributed systems"], nice: ["Kafka", "Kubernetes"], terms: ["Ledger", "Idempotency", "Reconciliation", "Mobile money"], verify: ["On-call experience"], posted: -3, closes: 18, practice: true },
+      { title: "Customer Success Lead", domain: "Business", seniority: "Lead", location: "Remote", work_mode: "remote", persona: "Head of customer success", summary: "Keep merchants successful and growing.", must: ["Account management", "Churn reduction"], nice: ["Fintech"], terms: ["Onboarding", "NPS", "Renewals"], verify: [], posted: 0, closes: 25, practice: true },
+      { title: "Accountant", domain: "Finance", seniority: "Mid-level", location: "Accra", work_mode: "onsite", persona: "Finance controller", summary: "Monthly close, reconciliations and reporting.", must: ["ICAG or ACCA", "IFRS"], nice: ["Payments industry"], terms: ["Month-end close", "Reconciliation", "IFRS"], verify: ["ICAG or ACCA membership"], posted: -2, closes: 14, practice: false },
+      { title: "Data Analyst", domain: "Technology", seniority: "Graduate", location: "Remote", work_mode: "remote", persona: "Analytics lead", summary: "Turn payment data into weekly insights.", must: ["SQL", "Dashboards"], nice: ["Python"], terms: ["SQL", "Power BI", "Reporting"], verify: [], posted: 0, closes: 17, practice: true },
+    ],
+  },
+  {
+    name: "Harbourline Freight",
+    industry: "Logistics",
+    about: "Freight forwarding and agribusiness supply chains from Tema Port to the Sahel.",
+    email: "jobs@harbourline.example",
+    owner: "Yaw Mensah",
+    jobs: [
+      { title: "Logistics Coordinator", domain: "Logistics", seniority: "Mid-level", location: "Tema Port", work_mode: "onsite", persona: "Port operations manager", summary: "Coordinate container moves and customs paperwork.", must: ["Customs clearance", "Shipping documents"], nice: ["ICUMS"], terms: ["Bill of lading", "Demurrage", "Customs"], verify: [], posted: -2, closes: 4, practice: true },
+      { title: "Fleet Supervisor", domain: "Transport", seniority: "Senior", location: "Kumasi", work_mode: "onsite", persona: "Fleet operations director", summary: "Run a fleet of 60 trucks safely and on time.", must: ["Fleet maintenance", "Driver safety"], nice: ["Telematics"], terms: ["Route planning", "Preventive maintenance"], verify: ["Driving licence class C"], posted: 0, closes: 18, practice: false },
+      { title: "Farm Operations Manager", domain: "Agriculture", seniority: "Lead", location: "Ashanti Region", work_mode: "onsite", persona: "Cocoa farm operations director", summary: "Run 400 hectares of cocoa with 80 staff.", must: ["Crop planning", "Team leadership"], nice: ["Certification schemes"], terms: ["Cocoa", "Yield", "Pest control"], verify: [], posted: -4, closes: -1, practice: true },
+      { title: "Agronomist", domain: "Agriculture", seniority: "Mid-level", location: "Tamale", work_mode: "onsite", persona: "Senior agronomist", summary: "Advise outgrower farmers on soil and crops.", must: ["Agronomy degree", "Soil testing"], nice: ["Extension work"], terms: ["Soil health", "Fertiliser", "Outgrowers"], verify: [], posted: -1, closes: 22, practice: true },
+      { title: "Regional Sales Manager (FMCG)", domain: "Sales", seniority: "Senior", location: "Kumasi", work_mode: "onsite", persona: "Regional sales director, FMCG", summary: "Grow distributor sales across the Ashanti region.", must: ["Distributor management", "Sales targets"], nice: ["FMCG"], terms: ["Route to market", "Distributors", "Trade marketing"], verify: [], posted: -5, closes: 10, practice: true },
+    ],
+  },
+];
+
+async function main() {
+  const admin = await user("admin@talentlens.example", "Platform Admin", "platform_admin");
+  const cand = await user("ama@candidate.example", "Ama Owusu", "candidate");
+  await user("kwame@candidate.example", "Kwame Mensah", "candidate");
+  await user("new@candidate.example", "New Candidate", "candidate", false);
+  const { data: growth } = await sb.from("plans").select("id").eq("slug", "growth").single();
+
+  for (const [i, o] of ORGS.entries()) {
+    const owner = await user(o.email, o.owner, "employer");
+    let { data: org } = await sb.from("organizations").select("id").eq("name", o.name).maybeSingle();
+    if (!org) {
+      const ins = await sb
+        .from("organizations")
+        .insert({ name: o.name, industry: o.industry, about: o.about, country: "Ghana", size: "201-1000", status: "approved", plan_id: growth!.id, created_by: owner, approved_by: admin, approved_at: new Date().toISOString() })
+        .select("id")
+        .single();
+      org = ins.data!;
+      await sb.from("org_members").insert({ org_id: org.id, user_id: owner, role: "owner" });
+    }
+    for (const j of o.jobs) {
+      const { data: exists } = await sb.from("jobs").select("id").eq("org_id", org.id).eq("title", j.title).maybeSingle();
+      if (exists) continue;
+      const { data: job } = await sb
+        .from("jobs")
+        .insert({
+          org_id: org.id, title: j.title, domain: j.domain, persona: j.persona, seniority: j.seniority, location: j.location, work_mode: j.work_mode,
+          summary: j.summary, description_md: `## About the role\n\n${j.summary}\n\n## Must-haves\n\n${j.must.map((m) => `- ${m}`).join("\n")}\n`,
+          must_haves: j.must, nice_to_haves: j.nice, key_terms: j.terms, must_verify: j.verify, practice_enabled: j.practice,
+          status: j.closes < 0 ? "closed" : "open", opens_at: iso(j.posted), published_at: iso(j.posted), closes_at: iso(j.closes), created_by: owner,
+        })
+        .select("id")
+        .single();
+      const phases = defaultPhases({ domain: j.domain, title: j.title, seniority: j.seniority }).map((p) => ({ ...p, job_id: job!.id }));
+      await sb.from("phases").insert(phases);
+    }
+    if (i === 0) continue;
+  }
+
+  // A pending employer for the approvals queue
+  const pendingOwner = await user("owner@kora.example", "Adjoa Kora", "employer");
+  const { data: pend } = await sb.from("organizations").select("id").eq("name", "Kora Logistics").maybeSingle();
+  if (!pend) {
+    const { data: org } = await sb.from("organizations").insert({ name: "Kora Logistics", industry: "Logistics", country: "Nigeria", size: "51-200", status: "pending", created_by: pendingOwner, registration_no: "RC-1840221" }).select("id").single();
+    await sb.from("org_members").insert({ org_id: org!.id, user_id: pendingOwner, role: "owner" });
+  }
+  await sb.from("demo_leads").insert({ name: "Abena Darko", email: "abena@sankofa.example", company: "Sankofa Retail", company_size: "51-200", job_title: "HR Manager", preferred_at: iso(2), status: "booked" });
+
+  // Ama gets this month's free points
+  await sb.rpc("grant_monthly_free", { p_user: cand, p_amount: 80 });
+  console.log("Seeded. Password for all demo accounts:", PASSWORD);
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
