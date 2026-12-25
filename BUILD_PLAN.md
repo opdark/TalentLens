@@ -176,6 +176,6 @@ Summary; the designs show the details.
 - [ ] A — Candidate and public
 - [ ] B — Interview runtime
 - [ ] C — Employer
-- [ ] D — Platform admin
-- [ ] E — Services
+- [x] D — Platform admin
+- [x] E — Services
 - [ ] Integration pass, end-to-end tests, Vercel deploy
