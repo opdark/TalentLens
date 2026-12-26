@@ -7,6 +7,7 @@ import { db } from "@/lib/supabase/server";
 import { eligibility, getPracticeJob } from "@/lib/interview/practice";
 import { PageHeader } from "@/components/interview/PageHeader";
 import { SetupClient } from "@/components/interview/SetupClient";
+import { InfoTip } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Practice interview" };
 
@@ -39,12 +40,10 @@ export default async function PracticeSetupPage({ params }: { params: Promise<{ 
         </div>
 
         <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
-            <h2 className="tl-h2" style={{ flex: 1 }}>
-              Phases
-            </h2>
-            <span className="tl-help">The real interview is harder.</span>
-          </div>
+          <h2 className="tl-h2" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            Phases
+            <InfoTip label="About the real interview">The real interview may ask different questions, and the employer can set it up differently.</InfoTip>
+          </h2>
           <ol style={{ margin: 0, padding: 0, listStyle: "none" }}>
             {rows.map((p, i) => (
               <li key={p.position} style={{ display: "flex", gap: 12, padding: "10px 0", borderTop: "1px solid var(--line)", alignItems: "center" }}>
