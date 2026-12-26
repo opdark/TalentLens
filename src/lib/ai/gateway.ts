@@ -75,6 +75,15 @@ function parseJson<T>(text: string): T | null {
   }
 }
 
+/**
+ * Reasoning models (deepseek-reasoner, OpenAI o-series) count their hidden thinking against
+ * max_tokens, so a budget sized for the answer gets used up before the answer is written. Give
+ * them room to think on top of the answer budget.
+ */
+export const isReasoningModel = (model: string) => /reasoner|(^|\/)o\d|(^|[-/])r1\b/i.test(model);
+const REASONING_HEADROOM = 8000;
+const outputBudget = (model: string, answer: number) => (isReasoningModel(model) ? Math.min(32_000, answer + REASONING_HEADROOM) : answer);
+
 export async function chat<T = unknown>(o: ChatOptions<T>): Promise<ChatResult<T>> {
   const cfg = await getAgentConfig(o.agent);
   const model = (o.practice && cfg.practice_model) || cfg.model;
@@ -95,14 +104,15 @@ export async function chat<T = unknown>(o: ChatOptions<T>): Promise<ChatResult<T
 
   if (cfg.provider === "anthropic") {
     const client = new Anthropic({ apiKey: integ.secrets.api_key });
-    const system = o.messages.filter((m) => m.role === "system").map((m) => m.content).join("\n\n");
+    const system = o.messages
+      .filter((m) => m.role === "system")
+      .map((m) => m.content)
+      .join("\n\n");
     const res = await client.messages.create({
       model,
       max_tokens: o.maxTokens ?? 800,
       system: [{ type: "text", text: system + (o.json ? "\n\nRespond with a single JSON object only." : ""), cache_control: { type: "ephemeral" } }],
-      messages: o.messages
-        .filter((m) => m.role !== "system")
-        .map((m) => ({ role: m.role as "user" | "assistant", content: m.content })),
+      messages: o.messages.filter((m) => m.role !== "system").map((m) => ({ role: m.role as "user" | "assistant", content: m.content })),
     });
     text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("");
     usage = {
@@ -115,8 +125,9 @@ export async function chat<T = unknown>(o: ChatOptions<T>): Promise<ChatResult<T
     const res = await client.chat.completions.create({
       model,
       messages: o.messages,
+      // Reasoning models ignore temperature; sending it is harmless for the others.
       temperature: Number(cfg.temperature),
-      max_tokens: o.maxTokens ?? 800,
+      max_tokens: outputBudget(model, o.maxTokens ?? 800),
       ...(o.json ? { response_format: { type: "json_object" as const } } : {}),
     });
     text = res.choices[0]?.message?.content ?? "";

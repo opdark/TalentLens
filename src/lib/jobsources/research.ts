@@ -14,7 +14,7 @@ const RULES = [
   "You research a company for TalentLens so a practice interview can feel like the company's real one.",
   "Use the website text first, then what you reliably know about this company. Tie it to the job described.",
   "Never invent names, numbers, awards, clients or quotes. If you don't recognise the company and the site gave nothing useful, set known to false and infer only cautiously from the job description.",
-  "Plain words. Lists hold short phrases.",
+  "Plain words. Lists hold short phrases. When something isn't known, use null or an empty list: never write 'not confirmed' or 'unknown'.",
   "focus: 3 to 6 areas this company's real interview for this role would probably probe (e.g. communication with clients, a stated value, a core technical skill, a case or role-play), each with a short why.",
   'Return JSON: {"industry","about" (2 sentences),"products":[..],"customers","values":[..],"culture":[..],"communication" (what communication they value, one sentence),"focus":[{"area","why"}],"known":true|false}',
 ].join("\n");

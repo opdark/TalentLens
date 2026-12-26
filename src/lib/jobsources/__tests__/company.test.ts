@@ -36,4 +36,8 @@ describe("normaliseResearch / companyBrief", () => {
   });
   it("flags unknown companies", () => expect(companyBrief(normaliseResearch({ known: false }, []))).toContain("Little is known"));
   it("survives garbage", () => expect(normaliseResearch(null, []).known).toBe(true));
+  it("drops filler for unknown fields", () => {
+    const r = normaliseResearch({ customers: "Not confirmed; probably businesses", values: ["Unknown", "Ownership"], communication: "None stated" }, []);
+    expect([r.customers, r.values, r.communication]).toEqual([null, ["Ownership"], null]);
+  });
 });

@@ -124,11 +124,13 @@ export type CompanyResearch = {
   sources: string[];
 };
 
+/** Filler a model writes instead of leaving a field empty. */
+const FILLER = /^(not (confirmed|known|stated|available|given)|unknown|none|n\/a|no (stated|known) )/i;
 const str = (v: unknown, max: number) => {
   const s = String(v ?? "")
     .replace(/\s+/g, " ")
     .trim();
-  return s ? s.slice(0, max) : null;
+  return s && !FILLER.test(s) ? s.slice(0, max) : null;
 };
 const strs = (v: unknown, n: number, max = 80) =>
   (Array.isArray(v) ? v : [])
