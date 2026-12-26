@@ -446,11 +446,13 @@
   flex: 1;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 3px;
-  height: 22px;
+  height: 14px;
 }
 .wave i {
   flex: 1;
+  max-width: 3px;
   height: 100%;
   border-radius: 2px;
   background: var(--line-strong);
@@ -459,14 +461,14 @@
 }
 /* Speaking: bars bounce at different speeds, like a live voice. */
 .you[data-on] .wave i {
-  background: color-mix(in srgb, var(--ok-ink) 60%, transparent);
+  background: color-mix(in srgb, var(--ok-ink) 35%, transparent);
   animation: micVoice 0.8s ease-in-out infinite alternate;
 }
 @keyframes micVoice {
-  0% { transform: scaleY(0.18); }
-  35% { transform: scaleY(0.9); }
-  60% { transform: scaleY(0.4); }
-  100% { transform: scaleY(1); }
+  0% { transform: scaleY(0.2); }
+  35% { transform: scaleY(0.75); }
+  60% { transform: scaleY(0.35); }
+  100% { transform: scaleY(0.9); }
 }
 .youState {
   min-width: 48px;
