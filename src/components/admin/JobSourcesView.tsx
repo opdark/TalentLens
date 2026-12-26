@@ -31,7 +31,7 @@ export function JobSourcesView({ rows, hours }: { rows: JobSourceRow[]; hours: n
     });
 
   return (
-    <section style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 24 }} aria-labelledby="job-sources">
+    <section className="ai-sources" style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 20 }} aria-labelledby="job-sources">
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <h2 id="job-sources" className="tl-h2" style={{ margin: 0, display: "flex", alignItems: "center", gap: 6 }}>
           Job sources

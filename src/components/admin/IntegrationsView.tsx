@@ -17,60 +17,114 @@ function StatusPill({ it }: { it: IntegrationView }) {
   return <Pill tone="warn">Needs key</Pill>;
 }
 
+function toneOf(it: IntegrationView) {
+  if (it.is_active && specFor(it.id, it.category).activatable) return "indigo";
+  if (it.status === "connected") return "ok";
+  if (it.status === "off") return "grey";
+  return "warn";
+}
+
+/** One short line under the name: status, and use when there is any. */
+function statusText(it: IntegrationView) {
+  const m = meta(it);
+  if (it.is_active && specFor(it.id, it.category).activatable) return it.status === "connected" ? `Active · ${m}` : "Active · test mode";
+  return m;
+}
+
 function meta(it: IntegrationView) {
   const spec = specFor(it.id, it.category);
   if (it.status === "off") return "Not in use";
-  if (it.status !== "connected") return spec.fields.some((f) => f.required && f.kind === "secret") ? "Add a key to use" : "Add details to use";
+  if (it.status !== "connected") return spec.fields.some((f) => f.required && f.kind === "secret") ? "Needs a key" : "Needs details";
   if (spec.activatable) return it.is_active ? (it.uses ? `${it.uses.toLocaleString("en-US")} uses this month` : "Takes new payments") : "Standby";
   const unit = it.category === "ai" ? "calls" : it.category === "email" ? "emails" : it.category === "automation" ? "runs" : "uses";
-  return it.uses ? `${it.uses.toLocaleString("en-US")} ${unit} this month` : "Connected, unused";
+  return it.uses ? `${it.uses.toLocaleString("en-US")} ${unit} this month` : "Connected";
 }
 
-const initialOf = (name: string) => (name.startsWith("Email") ? "@" : name[0]?.toUpperCase() ?? "?");
+/** Official marks in /public/integrations (Simple Icons, CC0, or the provider's own site icon). */
+const LOGO: Record<string, string> = {
+  anthropic: "svg",
+  deepseek: "svg",
+  moonshot: "svg",
+  openai: "svg",
+  n8n: "svg",
+  calcom: "svg",
+  google: "svg",
+  gemini: "svg",
+  stripe: "svg",
+  smallest: "svg",
+  twilio: "png",
+  flutterwave: "png",
+  hubtel: "png",
+  paystack: "png",
+};
+
+/** Wordmarks need more width to read at tile size. */
+const WIDE: Record<string, number> = { calcom: 28 };
+
+export function IntegrationLogo({ id, size = 20 }: { id: string; size?: number }) {
+  const ext = LOGO[id];
+  const w = WIDE[id] ?? size;
+  return (
+    <span className="ai-mark" aria-hidden="true">
+      {ext ? (
+        // eslint-disable-next-line @next/next/no-img-element -- tiny static marks; next/image adds nothing here
+        <img src={`/integrations/${id}.${ext}`} alt="" width={w} height={size} />
+      ) : (
+        <svg width={size - 2} height={size - 2} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="3" y="5" width="18" height="14" rx="2" />
+          <path d="m3 7 9 6 9-6" />
+        </svg>
+      )}
+    </span>
+  );
+}
 
 export function IntegrationsView({ items, appUrl, mocks = false }: { items: IntegrationView[]; appUrl: string; mocks?: boolean }) {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("all");
   const [openId, setOpenId] = useState<string | null>(null);
-  const tiles = useMemo(
-    () => items.filter((t) => (cat === "all" || t.category === cat) && (!q.trim() || t.name.toLowerCase().includes(q.trim().toLowerCase()))),
-    [items, q, cat],
-  );
+  const tiles = useMemo(() => items.filter((t) => (cat === "all" || t.category === cat) && (!q.trim() || t.name.toLowerCase().includes(q.trim().toLowerCase()))), [items, q, cat]);
   const activePay = items.find((i) => i.category === "payments" && i.is_active);
   const activeSms = items.find((i) => i.category === "sms" && i.is_active);
   const open = items.find((i) => i.id === openId) ?? null;
 
   return (
     <>
-      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+      <div className="ai-page-head" style={{ display: "flex", flexDirection: "column", gap: 2 }}>
         <h1 className="tl-h1">Integrations</h1>
         <span className="ad-sub">Clients never see these. Costs are included in their plan.</span>
       </div>
 
       <div className="ai-filter">
         <input type="search" aria-label="Search integrations" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} />
-        <Select label="Category" value={cat} onChange={setCat} options={[{ value: "all", label: "All categories" }, ...CATS.map((c) => ({ value: c, label: CATEGORY_LABEL[c] }))]} />
+        <Select
+          label="Category"
+          value={cat}
+          onChange={setCat}
+          options={[{ value: "all", label: "All categories" }, ...CATS.map((c) => ({ value: c, label: CATEGORY_LABEL[c] }))]}
+        />
       </div>
 
-      <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "var(--muted)", flexWrap: "wrap" }}>
-        Active payment provider <Pill tone="indigo">{activePay?.name ?? "None"}</Pill>
-        <span aria-hidden="true">·</span>
-        SMS <Pill tone="indigo">{activeSms?.name ?? "None"}</Pill>
-      </span>
+      <div className="ai-providers">
+        <span>
+          Payments <Pill tone="indigo">{activePay?.name ?? "None"}</Pill>
+        </span>
+        <span>
+          SMS <Pill tone="indigo">{activeSms?.name ?? "None"}</Pill>
+        </span>
+      </div>
 
       <div className="ai-grid">
         {tiles.map((t) => (
           <button key={t.id} type="button" className="tl-card ai-tile" aria-current={openId === t.id ? "true" : undefined} onClick={() => setOpenId(t.id)}>
-            <span className="ai-top">
-              <span className="ai-mark" aria-hidden="true">
-                {initialOf(t.name)}
-              </span>
-              <StatusPill it={t} />
-            </span>
+            <IntegrationLogo id={t.id} />
             <span className="ai-name" title={t.name}>
               {t.name}
             </span>
-            <span className="ai-meta">{meta(t)}</span>
+            <span className="ai-meta">
+              <span className="ai-dot" data-tone={toneOf(t)} aria-hidden="true" />
+              <span>{statusText(t)}</span>
+            </span>
           </button>
         ))}
       </div>
@@ -140,7 +194,7 @@ function IntegrationDrawer({ it, appUrl, mocks, activePayName, onClose }: { it: 
       return;
     start(async () => {
       const r = await makeActive(it.id);
-      toast(r.ok ? r.message ?? "Done" : r.error);
+      toast(r.ok ? (r.message ?? "Done") : r.error);
       if (r.ok) {
         router.refresh();
         onClose();
@@ -149,10 +203,18 @@ function IntegrationDrawer({ it, appUrl, mocks, activePayName, onClose }: { it: 
   };
 
   const disconnect = async () => {
-    if (!(await ask({ title: `Disconnect ${it.name}?`, body: it.category === "ai" ? "Agents using it stop working until a key is added again." : "Its keys are deleted. Features using it stop until you reconnect.", confirmLabel: "Disconnect", danger: true }))) return;
+    if (
+      !(await ask({
+        title: `Disconnect ${it.name}?`,
+        body: it.category === "ai" ? "Agents using it stop working until a key is added again." : "Its keys are deleted. Features using it stop until you reconnect.",
+        confirmLabel: "Disconnect",
+        danger: true,
+      }))
+    )
+      return;
     start(async () => {
       const r = await disconnectIntegration(it.id);
-      toast(r.ok ? r.message ?? "Done" : r.error);
+      toast(r.ok ? (r.message ?? "Done") : r.error);
       if (r.ok) {
         router.refresh();
         onClose();
@@ -183,7 +245,13 @@ function IntegrationDrawer({ it, appUrl, mocks, activePayName, onClose }: { it: 
       return (
         <Field key={f.key} label={m ? `New ${f.label.toLowerCase()}` : f.label} help={m ? "Replaces the old key on save" : f.help}>
           <span className="ad-inline">
-            <input type="password" autoComplete="off" placeholder={m ? "Paste new key" : f.required ? "Paste key" : "Optional"} value={secrets[f.key] ?? ""} onChange={(e) => setSecrets({ ...secrets, [f.key]: e.target.value })} />
+            <input
+              type="password"
+              autoComplete="off"
+              placeholder={m ? "Paste new key" : f.required ? "Paste key" : "Optional"}
+              value={secrets[f.key] ?? ""}
+              onChange={(e) => setSecrets({ ...secrets, [f.key]: e.target.value })}
+            />
             {m ? (
               <button
                 type="button"
@@ -209,7 +277,13 @@ function IntegrationDrawer({ it, appUrl, mocks, activePayName, onClose }: { it: 
             {(f.options ?? []).map((c) => {
               const on = (v as string[]).includes(c);
               return (
-                <button key={c} type="button" className="tl-chip" aria-pressed={on} onClick={() => setConfig({ ...config, [f.key]: on ? (v as string[]).filter((x) => x !== c) : [...(v as string[]), c] })}>
+                <button
+                  key={c}
+                  type="button"
+                  className="tl-chip"
+                  aria-pressed={on}
+                  onClick={() => setConfig({ ...config, [f.key]: on ? (v as string[]).filter((x) => x !== c) : [...(v as string[]), c] })}
+                >
                   {c}
                 </button>
               );
@@ -218,7 +292,7 @@ function IntegrationDrawer({ it, appUrl, mocks, activePayName, onClose }: { it: 
         </div>
       );
     if (f.kind === "select") {
-      const opts = f.key === "default_model" ? modelsFor(it.id, [v as string, ...Object.keys((it.config.prices as object) ?? {})]) : f.options ?? [];
+      const opts = f.key === "default_model" ? modelsFor(it.id, [v as string, ...Object.keys((it.config.prices as object) ?? {})]) : (f.options ?? []);
       return (
         <Field group key={f.key} label={f.label}>
           <Select
@@ -227,7 +301,10 @@ function IntegrationDrawer({ it, appUrl, mocks, activePayName, onClose }: { it: 
             value={v as string}
             onChange={(nv) => setConfig({ ...config, [f.key]: nv })}
             placeholder="Choose"
-            options={[...(f.key !== "mode" && !v ? [{ value: "", label: "Choose" }] : []), ...opts.map((o) => ({ value: o, label: f.key === "mode" ? o[0].toUpperCase() + o.slice(1) : o }))]}
+            options={[
+              ...(f.key !== "mode" && !v ? [{ value: "", label: "Choose" }] : []),
+              ...opts.map((o) => ({ value: o, label: f.key === "mode" ? o[0].toUpperCase() + o.slice(1) : o })),
+            ]}
           />
         </Field>
       );
@@ -235,12 +312,24 @@ function IntegrationDrawer({ it, appUrl, mocks, activePayName, onClose }: { it: 
     if (f.kind === "json")
       return (
         <Field key={f.key} label={f.label} help={f.help}>
-          <textarea rows={4} spellCheck={false} placeholder={f.placeholder} value={v as string} onChange={(e) => setConfig({ ...config, [f.key]: e.target.value })} style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 13 }} />
+          <textarea
+            rows={4}
+            spellCheck={false}
+            placeholder={f.placeholder}
+            value={v as string}
+            onChange={(e) => setConfig({ ...config, [f.key]: e.target.value })}
+            style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 13 }}
+          />
         </Field>
       );
     return (
       <Field key={f.key} label={f.required ? f.label : `${f.label} (optional)`} help={f.help}>
-        <input type={f.kind === "number" ? "number" : f.kind === "url" ? "url" : "text"} placeholder={f.placeholder} value={v as string} onChange={(e) => setConfig({ ...config, [f.key]: e.target.value })} />
+        <input
+          type={f.kind === "number" ? "number" : f.kind === "url" ? "url" : "text"}
+          placeholder={f.placeholder}
+          value={v as string}
+          onChange={(e) => setConfig({ ...config, [f.key]: e.target.value })}
+        />
       </Field>
     );
   };
@@ -256,6 +345,7 @@ function IntegrationDrawer({ it, appUrl, mocks, activePayName, onClose }: { it: 
         title={it.name}
         subtitle={
           <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            <IntegrationLogo id={it.id} size={16} />
             <StatusPill it={it} />
             {CATEGORY_LABEL[it.category] ?? it.category}
           </span>
