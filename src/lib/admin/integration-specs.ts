@@ -64,7 +64,14 @@ export function specFor(id: string, category: string): IntegrationSpec {
               { key: "public_key", label: "Public key", kind: "text", required: true },
               { key: "secret_key", label: "Secret key", kind: "secret", required: true },
               ...(id === "stripe" || id === "flutterwave"
-                ? [{ key: id === "flutterwave" ? "webhook_hash" : "webhook_secret", label: id === "flutterwave" ? "Webhook secret hash" : "Webhook signing secret", kind: "secret", required: true } as FieldSpec]
+                ? [
+                    {
+                      key: id === "flutterwave" ? "webhook_hash" : "webhook_secret",
+                      label: id === "flutterwave" ? "Webhook secret hash" : "Webhook signing secret",
+                      kind: "secret",
+                      required: true,
+                    } as FieldSpec,
+                  ]
                 : []),
             ];
       return { fields: [...base, mode, currencies], readonly: webhook(id), budget: false, activatable: true };
@@ -86,6 +93,17 @@ export function specFor(id: string, category: string): IntegrationSpec {
         activatable: true,
       };
     case "voice":
+      if (id === "gemini_live")
+        return {
+          fields: [
+            { key: "api_key", label: "API key", kind: "secret", required: true, help: "A Google AI Studio key" },
+            { key: "voice_name", label: "Voice", kind: "text", placeholder: "Zephyr" },
+            { key: "language_code", label: "Accent", kind: "text", placeholder: "en-GB" },
+            { key: "model", label: "Model", kind: "text", placeholder: "gemini-3.8-live" },
+          ],
+          budget: true,
+          activatable: false,
+        };
       return {
         fields: [
           { key: "api_key", label: "API key", kind: "secret", required: true },

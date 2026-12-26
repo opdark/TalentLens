@@ -1,7 +1,7 @@
 /** Speech and voice purposes, the services that can do each, and what they cost (pure; client-safe). */
 
 export type ServicePurpose = "job_voice_stt" | "interview_stt" | "interview_tts";
-export type ServiceId = "deepseek" | "browser" | "smallest";
+export type ServiceId = "deepseek" | "browser" | "smallest" | "gemini_live";
 
 export type ServiceOption = { id: ServiceId; name: string; cost: string; integration?: string };
 
@@ -42,8 +42,9 @@ export const SERVICE_PURPOSES: {
     options: [
       { id: "browser", name: "Browser", cost: "Free" },
       { id: "smallest", name: "Smallest.ai", cost: "Per character", integration: "smallest" },
+      { id: "gemini_live", name: "Gemini 3.8 Live", cost: "$0.018 / min", integration: "gemini_live" },
     ],
-    fallbacks: ["browser"],
+    fallbacks: ["smallest", "gemini_live", "browser"],
     defaultService: "browser",
     defaultFallback: null,
   },

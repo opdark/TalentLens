@@ -40,6 +40,7 @@ insert into integrations (id, category, name, status, is_active, config) values
   ('anthropic', 'ai', 'Anthropic', 'needs_key', false, '{"default_model":"claude-haiku-5-5"}'),
   ('moonshot', 'ai', 'Moonshot', 'needs_key', false, '{"base_url":"https://api.moonshot.ai/v1","default_model":"kimi-k2-turbo-preview"}'),
   ('smallest', 'voice', 'Smallest.ai', 'needs_key', false, '{"voice_id":"emily","model":"lightning-v2"}'),
+  ('gemini_live', 'voice', 'Gemini Live', 'needs_key', false, '{"model":"gemini-3.8-live","voice_name":"Zephyr","language_code":"en-GB","cost_per_min_usd":0.018}'),
   ('n8n', 'automation', 'n8n', 'needs_key', false, '{}'),
   ('calcom', 'calendar', 'Cal.com', 'needs_key', false, '{}'),
   ('google', 'storage', 'Google (Drive, Sheets, Calendar)', 'needs_key', false, '{}'),
@@ -49,7 +50,8 @@ insert into integrations (id, category, name, status, is_active, config) values
   ('flutterwave', 'payments', 'Flutterwave', 'needs_key', false, '{"mode":"test","currencies":["GHS","NGN","USD","KES"]}'),
   ('stripe', 'payments', 'Stripe', 'needs_key', false, '{"mode":"test","currencies":["USD","EUR","GBP"]}'),
   ('hubtel', 'payments', 'Hubtel', 'needs_key', false, '{"mode":"test","currencies":["GHS"]}'),
-  ('twilio', 'sms', 'Twilio SMS', 'needs_key', true, '{}');
+  ('twilio', 'sms', 'Twilio SMS', 'needs_key', true, '{}')
+on conflict (id) do nothing;
 
 insert into agent_configs (agent, model, practice_model, tone, temperature, rules) values
   ('analyst', 'deepseek-chat', null, 'neutral', 0.2,

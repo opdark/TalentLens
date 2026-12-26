@@ -168,7 +168,9 @@ export async function testIntegration(id: string): Promise<{ ok: boolean; messag
   const started = Date.now();
   const ms = () => `${Date.now() - started} ms`;
   const fromStatus = (res: Response, okMsg = "Connected") =>
-    res.ok ? { ok: true, message: `${okMsg} in ${ms()}` } : { ok: false, message: res.status === 401 || res.status === 403 ? "The key was rejected" : `Provider answered ${res.status}` };
+    res.ok
+      ? { ok: true, message: `${okMsg} in ${ms()}` }
+      : { ok: false, message: res.status === 401 || res.status === 403 ? "The key was rejected" : `Provider answered ${res.status}` };
 
   try {
     if (row.category === "ai") {
@@ -190,6 +192,7 @@ export async function testIntegration(id: string): Promise<{ ok: boolean; messag
           }),
         );
       case "gemini":
+      case "gemini_live":
         return fromStatus(await timed(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(secrets.api_key)}`));
       case "calcom":
         if (!secrets.api_key) return { ok: true, message: "No key needed for booking links" };

@@ -50,6 +50,7 @@ const LOGO: Record<string, string> = {
   calcom: "svg",
   google: "svg",
   gemini: "svg",
+  gemini_live: "svg",
   stripe: "svg",
   smallest: "svg",
   twilio: "png",
