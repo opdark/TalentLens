@@ -6,7 +6,7 @@ import { SettingsView, type SettingsTab } from "@/components/employer/SettingsVi
 
 export const metadata: Metadata = { title: "Settings" };
 
-const TABS: SettingsTab[] = ["company", "team", "interviews", "accounts", "billing"];
+const TABS: SettingsTab[] = ["company", "team", "interviews", "accounts", "apps", "billing"];
 
 function renewal(createdAt: string, trialEnds: string | null, slug: string): string {
   if (slug === "trial" && trialEnds) return trialEnds;

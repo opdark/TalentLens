@@ -12,6 +12,7 @@ import { PracticeTab } from "@/components/candidate/PracticeTab";
 import { CvsTab } from "@/components/candidate/CvsTab";
 import { PointsTab } from "@/components/candidate/PointsTab";
 import { ProfileTab } from "@/components/candidate/ProfileTab";
+import { ChatApps } from "@/components/dash/ChatApps";
 import s from "@/components/candidate/candidate.module.css";
 
 export const metadata = { title: "My account" };
@@ -41,6 +42,8 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
     body = <PracticeTab rows={await listPractice(profile.id)} />;
   } else if (tab === "cvs") {
     body = <CvsTab cvs={await listCvs(profile.id)} />;
+  } else if (tab === "apps") {
+    body = <ChatApps about="Ask Claude, ChatGPT or another chat app about your applications, practice interviews and feedback." />;
   } else if (tab === "profile") {
     body = (
       <ProfileTab

@@ -228,3 +228,8 @@ a:not([class]):hover{text-decoration-color:currentColor}
 .tl-tip:has(.tl-tip-btn:focus-visible) .tl-tip-body,.tl-tip[data-open] .tl-tip-body{opacity:1;visibility:visible;transform:none;transition-delay:0s}
 @media (hover:hover){.tl-tip-btn:hover{color:var(--accent-text);background:var(--accent-tint)}.tl-tip:hover .tl-tip-body{opacity:1;visibility:visible;transform:none;transition-delay:0s}}
 @media (prefers-reduced-motion:reduce){.tl-tip-body{transition:none}}
+.tl-chat-url{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px}
+.tl-chat-url .k{font-size:14px;font-weight:600;color:var(--ink)}
+.tl-chat-url code,.tl-chat-key code{flex:1 1 220px;min-width:0;overflow-wrap:anywhere;font-size:13px;color:var(--ink-2)}
+.tl-chat-key{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line-strong);border-radius:10px;padding:10px 12px;background:var(--surface-2,var(--surface))}
+.tl-chat-snippet{margin:0;padding:12px;border-radius:10px;background:var(--surface-2,var(--surface));border:1px solid var(--line);font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto}

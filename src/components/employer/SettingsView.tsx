@@ -1,4 +1,5 @@
 "use client";
+import { ChatApps } from "@/components/dash/ChatApps";
 import { useEffect, useMemo, useState } from "react";
 import { Combobox, DOMAINS, Field, InfoTip, Modal, Pager, Select, useConfirm, usePager } from "@/components/ui";
 import {
@@ -19,7 +20,7 @@ import type { PlanLimits, Usage } from "@/lib/employer/limits";
 import { CalendarIcon, FolderIcon } from "./icons";
 import { useAction } from "./useAction";
 
-export type SettingsTab = "company" | "team" | "interviews" | "accounts" | "billing";
+export type SettingsTab = "company" | "team" | "interviews" | "accounts" | "apps" | "billing";
 type Role = "owner" | "admin" | "recruiter" | "hiring_manager";
 type Props = {
   initialTab: SettingsTab;
@@ -43,6 +44,7 @@ const TABS: [SettingsTab, string][] = [
   ["team", "Team"],
   ["interviews", "Interviews"],
   ["accounts", "Connected accounts"],
+  ["apps", "Chat apps"],
   ["billing", "Billing"],
 ];
 const ROLE_LABEL: Record<Role, string> = { owner: "Owner", admin: "Admin", recruiter: "Recruiter", hiring_manager: "Hiring manager" };
@@ -77,6 +79,7 @@ export function SettingsView(p: Props) {
       {tab === "team" ? <TeamTab {...p} /> : null}
       {tab === "interviews" ? <InterviewsTab {...p} /> : null}
       {tab === "accounts" ? <AccountsTab {...p} /> : null}
+      {tab === "apps" ? <ChatApps about="Ask Claude, ChatGPT or another chat app about your jobs, candidates and interview reports." /> : null}
       {tab === "billing" ? <BillingTab {...p} /> : null}
     </div>
   );

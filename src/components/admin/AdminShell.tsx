@@ -14,6 +14,7 @@ const NAV = [
   { href: "/admin/pricing", label: "Pricing", icon: "pricing" },
   { href: "/admin/integrations", label: "Integrations", icon: "integrations" },
   { href: "/admin/agents", label: "AI agents", icon: "agents" },
+  { href: "/admin/apps", label: "Chat apps", icon: "apps" },
 ];
 
 function NavLinks({ path, onNavigate }: { path: string; onNavigate?: () => void }) {
