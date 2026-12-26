@@ -327,9 +327,6 @@
   .field {
     flex-basis: 100%;
   }
-  .search button {
-    flex: 1 1 100%;
-  }
   .main {
     padding: 16px 16px 48px;
     gap: 12px;

@@ -23,7 +23,7 @@ export function useParamNav() {
   return { params, go, pending };
 }
 
-/** Hero search: filters as you type (300 ms pause, URL replaced so Back skips the letters). The button applies at once and scrolls to the results. */
+/** Hero search: filters as you type (300 ms pause, URL replaced so Back skips the letters). Enter applies at once and scrolls to the results. */
 export function HeroSearch() {
   const router = useRouter();
   const path = usePathname();
@@ -65,7 +65,10 @@ export function HeroSearch() {
     <form
       className={s.search}
       role="search"
-      onSubmit={(e) => {
+      onSubmit={(e) => e.preventDefault()}
+      onKeyDown={(e) => {
+        // Two fields and no button: the browser won't submit on Enter, so handle it here.
+        if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
         e.preventDefault();
         if (timer.current) clearTimeout(timer.current);
         apply(q, loc);
@@ -112,9 +115,6 @@ export function HeroSearch() {
           }}
         />
       </label>
-      <button className="tl-btn tl-btn-primary tl-btn-lg" type="submit">
-        Search jobs
-      </button>
     </form>
   );
 }
