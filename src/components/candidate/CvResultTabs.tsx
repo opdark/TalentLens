@@ -30,13 +30,16 @@ export function CvResultTabs({ review }: { review: CvReview }) {
             <table className={`tl-table ${s.reqTable}`}>
               <thead>
                 <tr>
-                  <th scope="col" style={{ width: "30%" }}>
+                  <th scope="col" style={{ width: "28%" }}>
                     Requirement
                   </th>
-                  <th scope="col" style={{ width: "16%" }}>
+                  <th scope="col" className="tl-col-sm" style={{ width: "14%" }}>
+                    Priority
+                  </th>
+                  <th scope="col" style={{ width: "14%" }}>
                     Status
                   </th>
-                  <th scope="col" className={s.evCol} style={{ width: "54%" }}>
+                  <th scope="col" style={{ width: "44%" }}>
                     Evidence
                   </th>
                 </tr>
@@ -44,15 +47,14 @@ export function CvResultTabs({ review }: { review: CvReview }) {
               <tbody>
                 {pg.rows.map((r, i) => (
                   <tr key={i}>
-                    <td style={{ fontWeight: 600, color: "var(--ink)" }}>
-                      {r.name}
-                      {r.nice ? <span style={{ fontWeight: 400, color: "var(--muted)" }}> · nice to have</span> : null}
-                      <span className={s.evInline}>{r.evidence}</span>
+                    <td style={{ fontWeight: 600, color: "var(--ink)" }}>{r.name}</td>
+                    <td className="tl-col-sm" style={{ whiteSpace: "nowrap" }}>
+                      {r.nice ? "Nice to have" : "Must have"}
                     </td>
                     <td>
                       <span className={STATUS_PILL[r.status]}>{r.status}</span>
                     </td>
-                    <td className={s.evCol} style={{ lineHeight: 1.5 }}>{r.evidence}</td>
+                    <td style={{ lineHeight: 1.5 }}>{r.evidence}</td>
                   </tr>
                 ))}
               </tbody>

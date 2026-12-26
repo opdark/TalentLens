@@ -24,8 +24,9 @@ export function PracticeTab({ rows }: { rows: PracticeRow[] }) {
               <thead>
                 <tr>
                   <th>Role</th>
-                  <th>Date</th>
-                  <th>Status</th>
+                  <th className="tl-col-sm">Company</th>
+                  <th className="tl-col-md">Date</th>
+                  <th className="tl-col-sm">Status</th>
                   <th>Score</th>
                   <th>
                     <span className="tl-sr-only">Action</span>
@@ -35,12 +36,10 @@ export function PracticeTab({ rows }: { rows: PracticeRow[] }) {
               <tbody>
                 {pg.rows.map((p) => (
                   <tr key={p.id}>
-                    <td className={s.strong}>
-                      {p.role}
-                      {p.company ? <span style={{ fontWeight: 400, color: "var(--muted)" }}> · {p.company}</span> : null}
-                    </td>
-                    <td className={s.nowrap}>{shortDate(p.date)}</td>
-                    <td>{STATUS[p.status] ?? p.status}</td>
+                    <td className={s.strong}>{p.role}</td>
+                    <td className="tl-col-sm">{p.company || "—"}</td>
+                    <td className={`${s.nowrap} tl-col-md`}>{shortDate(p.date)}</td>
+                    <td className="tl-col-sm">{STATUS[p.status] ?? p.status}</td>
                     <td className={s.num} style={{ fontWeight: 700, color: "var(--ink)" }}>
                       {p.score ?? "–"}
                     </td>

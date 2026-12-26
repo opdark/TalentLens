@@ -292,11 +292,11 @@ export function Pager({ page, pages, size, total, setPage, setSize }: Omit<Retur
   const nums = Array.from({ length: pages }, (_, i) => i + 1).filter((n) => n === 1 || n === pages || Math.abs(n - page) <= 1);
   return (
     <div className="tl-pager">
-      <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, color: "var(--muted)" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--muted)" }}>
         <span className="tl-pager-label">Rows per page</span>
         <Select size="sm" label="Rows per page" value={String(size)} onChange={(v) => setSize(Number(v))} options={PAGE_SIZES.map((n) => ({ value: String(n), label: String(n) }))} />
       </div>
-      <span style={{ fontSize: 14, color: "var(--muted)" }}>
+      <span style={{ color: "var(--muted)" }}>
         {from}–{to} of {total}
       </span>
       <span style={{ flex: 1 }} />

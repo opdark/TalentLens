@@ -157,6 +157,10 @@
   .main {
     padding: 20px 16px 48px;
   }
+  /* A second row action that the row tap already covers. */
+  .hideSm {
+    display: none;
+  }
   .fields {
     grid-template-columns: 1fr;
   }

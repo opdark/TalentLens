@@ -40,39 +40,55 @@ export function CandidatesTable({ apps, jobs }: { apps: AppRow[]; jobs: { id: st
             <thead>
               <tr>
                 <th>Candidate</th>
-                <th>Job</th>
-                <th>Applied</th>
+                <th className="tl-col-md">Email</th>
+                <th className="tl-col-sm">Job</th>
+                <th className="tl-col-md">Applied</th>
                 <th>Fit score</th>
-                <th>Fit level</th>
+                <th className="tl-col-sm">Fit level</th>
                 <th>Status</th>
-                <th>Interview</th>
+                <th className="tl-col-sm">Interview</th>
               </tr>
             </thead>
             <tbody>
               {pg.rows.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="tl-empty">{apps.length ? "No candidates match." : "No applications yet."}</td>
+                  <td colSpan={8} className="tl-empty">
+                    {apps.length ? "No candidates match." : "No applications yet."}
+                  </td>
                 </tr>
               ) : (
                 pg.rows.map((a) => (
                   <tr key={a.id} onClick={() => setOpenId(a.id)} style={{ cursor: "pointer" }}>
                     <td>
-                      <button type="button" className="emp-link-btn" onClick={(e) => { e.stopPropagation(); setOpenId(a.id); }}>
+                      <button
+                        type="button"
+                        className="emp-link-btn"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setOpenId(a.id);
+                        }}
+                      >
                         {a.candidate.name}
                       </button>
-                      <div style={{ fontSize: 12, color: "var(--muted)" }}>{a.candidate.email}</div>
                     </td>
-                    <td>{a.job_title}</td>
-                    <td>{shortDate(a.applied_at)}</td>
+                    <td className="tl-col-md">{a.candidate.email}</td>
+                    <td className="tl-col-sm">{a.job_title}</td>
+                    <td className="tl-col-md">{shortDate(a.applied_at)}</td>
                     <td style={{ fontWeight: 700 }}>{a.fit_score ?? "—"}</td>
-                    <td><FitPill score={a.fit_score} band={a.fit_band} /></td>
+                    <td className="tl-col-sm">
+                      <FitPill score={a.fit_score} band={a.fit_band} />
+                    </td>
                     <td>{STATUS_LABEL[a.status]}</td>
-                    <td>
+                    <td className="tl-col-sm">
                       {a.report ? (
                         <Link href={`/employer/reports/${a.report.id}`} onClick={(e) => e.stopPropagation()} style={{ fontWeight: 600, color: "var(--accent-text)" }}>
                           {a.report.overall_score}
                         </Link>
-                      ) : a.session ? "Invited" : "—"}
+                      ) : a.session ? (
+                        "Invited"
+                      ) : (
+                        "—"
+                      )}
                     </td>
                   </tr>
                 ))

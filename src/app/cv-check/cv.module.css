@@ -94,22 +94,8 @@
 .reqTable {
   min-width: 520px;
 }
-.evInline {
-  display: none;
-}
 @media (max-width: 640px) {
   .reqTable {
     min-width: 0;
-  }
-  .evCol {
-    display: none;
-  }
-  .evInline {
-    display: block;
-    margin-top: 4px;
-    font-weight: 400;
-    font-size: 13px;
-    line-height: 1.45;
-    color: var(--muted);
   }
 }

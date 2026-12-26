@@ -75,12 +75,13 @@ export function UsageView({ data }: { data: UsageData }) {
             <thead>
               <tr>
                 <th>Client</th>
-                <th>Plan</th>
-                <th>Interviews</th>
-                <th>CV screens</th>
-                <th>Cost (USD)</th>
-                <th>Revenue</th>
-                <th>Margin</th>
+                <th className="tl-col-md">Industry</th>
+                <th className="tl-col-md">Plan</th>
+                <th className="tl-col-sm">Interviews</th>
+                <th className="tl-col-md">CV screens</th>
+                <th className="tl-col-md">Cost (USD)</th>
+                <th className="tl-col-md">Revenue</th>
+                <th className="tl-col-sm">Margin</th>
                 <th>Status</th>
                 <th>
                   <span className="tl-sr-only">Action</span>
@@ -92,27 +93,20 @@ export function UsageView({ data }: { data: UsageData }) {
                 const p = c.included ? Math.round((c.used / c.included) * 100) : 0;
                 return (
                   <tr key={c.id} className="ad-row-btn" aria-current={openId === c.id ? "true" : undefined} onClick={() => setOpenId(c.id)}>
-                    <td>
-                      <span className="ad-person">
-                        <span style={{ fontWeight: 600 }}>{c.name}</span>
-                        <span>{c.sector}</span>
-                      </span>
+                    <td style={{ fontWeight: 600, color: "var(--ink)" }}>{c.name}</td>
+                    <td className="tl-col-md">{c.sector}</td>
+                    <td className="tl-col-md">{c.plan}</td>
+                    <td
+                      className="ad-num tl-col-sm"
+                      title={c.included ? `${p}% of included` : undefined}
+                      style={{ color: p > 100 ? "var(--bad-ink)" : p >= 85 ? "var(--warn-ink)" : undefined, fontWeight: p >= 85 ? 600 : undefined }}
+                    >
+                      {c.used.toLocaleString("en-US")} / {c.included == null ? "∞" : c.included.toLocaleString("en-US")}
                     </td>
-                    <td>{c.plan}</td>
-                    <td>
-                      <span className="au-use">
-                        <span className="ad-num">
-                          {c.used.toLocaleString("en-US")} / {c.included == null ? "∞" : c.included.toLocaleString("en-US")}
-                        </span>
-                        <span className="ad-bar" role="img" aria-label={`${p}% of included`}>
-                          <span style={{ width: `${Math.min(100, p)}%`, background: p > 100 ? "var(--bad-ink)" : p >= 85 ? "var(--warn-ink)" : undefined }} />
-                        </span>
-                      </span>
-                    </td>
-                    <td className="ad-num">{c.cv.toLocaleString("en-US")}</td>
-                    <td className="ad-num">{usd(c.cost)}</td>
-                    <td className="ad-num">{usd(c.revenue)}</td>
-                    <td className="ad-num">{pct(c.margin)}</td>
+                    <td className="ad-num tl-col-md">{c.cv.toLocaleString("en-US")}</td>
+                    <td className="ad-num tl-col-md">{usd(c.cost)}</td>
+                    <td className="ad-num tl-col-md">{usd(c.revenue)}</td>
+                    <td className="ad-num tl-col-sm">{pct(c.margin)}</td>
                     <td>{HEALTH[c.health]}</td>
                     <td style={{ textAlign: "right" }}>
                       <button
@@ -171,20 +165,24 @@ export function UsageView({ data }: { data: UsageData }) {
           <div className="au-row au-cand au-row-h">
             <span>Top candidates</span>
             <span>Points used</span>
-            <span>Purchased</span>
-            <span>Sessions</span>
+            <span className="au-sm">Purchased</span>
+            <span className="au-sm">Sessions</span>
             <span>Cost</span>
           </div>
           {cp.top.map((u) => (
             <div key={u.id} className="au-row au-cand">
               <span className="au-mono">{u.id}</span>
               <span>{u.used.toLocaleString("en-US")}</span>
-              <span>{u.paid.toLocaleString("en-US")}</span>
-              <span>{u.sessions}</span>
+              <span className="au-sm">{u.paid.toLocaleString("en-US")}</span>
+              <span className="au-sm">{u.sessions}</span>
               <span>{usd(u.cost)}</span>
             </div>
           ))}
-          {cp.top.length === 0 ? <p className="tl-muted" style={{ margin: 0, padding: "12px 0", fontSize: 14 }}>No free practice in this period.</p> : null}
+          {cp.top.length === 0 ? (
+            <p className="tl-muted" style={{ margin: 0, padding: "12px 0", fontSize: 14 }}>
+              No free practice in this period.
+            </p>
+          ) : null}
         </div>
       </section>
 
@@ -206,7 +204,7 @@ function ClientDrawer({ c, onClose }: { c: ClientRow; onClose: () => void }) {
   const save = () =>
     start(async () => {
       const r = await setCostAlert({ orgId: c.id, value: alert.trim() === "" ? null : Number(alert) });
-      toast(r.ok ? r.message ?? "Saved" : r.error);
+      toast(r.ok ? (r.message ?? "Saved") : r.error);
       if (r.ok) router.refresh();
     });
 
@@ -231,7 +229,11 @@ function ClientDrawer({ c, onClose }: { c: ClientRow; onClose: () => void }) {
             {usd(c.cost)}
           </span>
         </div>
-        {c.svc.length === 0 ? <span className="tl-muted" style={{ fontSize: 14 }}>No usage in this period.</span> : null}
+        {c.svc.length === 0 ? (
+          <span className="tl-muted" style={{ fontSize: 14 }}>
+            No usage in this period.
+          </span>
+        ) : null}
         {c.svc.map((s) => (
           <div key={s.label} className="au-svc">
             <span>{s.label}</span>
@@ -274,7 +276,11 @@ function ClientDrawer({ c, onClose }: { c: ClientRow; onClose: () => void }) {
             <span>{usd(j.cost)}</span>
           </div>
         ))}
-        {c.jobs.length === 0 ? <p className="tl-muted" style={{ margin: 0, padding: "8px 0", fontSize: 14 }}>No interviews in this period.</p> : null}
+        {c.jobs.length === 0 ? (
+          <p className="tl-muted" style={{ margin: 0, padding: "8px 0", fontSize: 14 }}>
+            No interviews in this period.
+          </p>
+        ) : null}
       </section>
       <div className="au-alert">
         <Field label="Monthly cost alert at (USD)">
@@ -298,10 +304,17 @@ function CapModal({ cap, onClose }: { cap: number; onClose: () => void }) {
   const save = async () => {
     const n = Number(v);
     if (v.trim() === "" || !Number.isFinite(n) || n < 0) return setErr("Enter 0 or more.");
-    if (!(await ask({ title: `Set the daily cap to ${usd(n)}?`, body: n === 0 ? "AI calls are no longer stopped by a daily limit." : "AI calls stop for everyone once today's spend reaches it.", confirmLabel: "Set cap" }))) return;
+    if (
+      !(await ask({
+        title: `Set the daily cap to ${usd(n)}?`,
+        body: n === 0 ? "AI calls are no longer stopped by a daily limit." : "AI calls stop for everyone once today's spend reaches it.",
+        confirmLabel: "Set cap",
+      }))
+    )
+      return;
     start(async () => {
       const r = await setDailyCap(n);
-      toast(r.ok ? r.message ?? "Saved" : r.error);
+      toast(r.ok ? (r.message ?? "Saved") : r.error);
       if (r.ok) {
         onClose();
         router.refresh();

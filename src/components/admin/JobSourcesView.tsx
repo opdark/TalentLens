@@ -49,9 +49,9 @@ export function JobSourcesView({ rows, hours }: { rows: JobSourceRow[]; hours: n
           <thead>
             <tr>
               <th>Source</th>
-              <th>Jobs</th>
+              <th className="tl-col-sm">Jobs</th>
               <th>Last refresh</th>
-              <th>Min. interval</th>
+              <th className="tl-col-md">Min. interval</th>
               <th style={{ width: 72 }}>On</th>
             </tr>
           </thead>
@@ -63,7 +63,7 @@ export function JobSourcesView({ rows, hours }: { rows: JobSourceRow[]; hours: n
                     {r.name}
                   </a>
                 </td>
-                <td className="ad-num">{r.live.toLocaleString("en-US")}</td>
+                <td className="ad-num tl-col-sm">{r.live.toLocaleString("en-US")}</td>
                 <td>
                   {r.error ? (
                     <span className="tl-pill tl-pill-warn" title={r.error}>
@@ -73,7 +73,9 @@ export function JobSourcesView({ rows, hours }: { rows: JobSourceRow[]; hours: n
                     <span style={{ color: "var(--muted)" }}>{r.lastOk ? fmtDate(r.lastOk, true) : "Never"}</span>
                   )}
                 </td>
-                <td style={{ color: "var(--muted)" }}>{r.minHours} h</td>
+                <td className="tl-col-md" style={{ color: "var(--muted)" }}>
+                  {r.minHours} h
+                </td>
                 <td>
                   <input
                     type="checkbox"

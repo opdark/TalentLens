@@ -10,7 +10,17 @@ import s from "./candidate.module.css";
 export const CV_ACCEPT = ".pdf,.docx,.md,.txt";
 
 export const FileIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true" style={{ color: "var(--muted)", flex: "none" }}>
+  <svg
+    width="20"
+    height="20"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    style={{ color: "var(--muted)", flex: "none" }}
+  >
     <path d="M14 3H6v18h12V7z" />
     <path d="M14 3v4h4" />
   </svg>
@@ -32,7 +42,7 @@ export function CvsTab({ cvs }: { cvs: CvRow[] }) {
               <thead>
                 <tr>
                   <th>Name</th>
-                  <th>Uploaded</th>
+                  <th className="tl-col-sm">Uploaded</th>
                   <th>
                     <span className="tl-sr-only">Actions</span>
                   </th>
@@ -48,7 +58,7 @@ export function CvsTab({ cvs }: { cvs: CvRow[] }) {
                         {c.is_default ? <span className="tl-pill tl-pill-indigo">Default</span> : null}
                       </span>
                     </td>
-                    <td className={s.nowrap}>{shortDate(c.created_at)}</td>
+                    <td className={`${s.nowrap} tl-col-sm`}>{shortDate(c.created_at)}</td>
                     <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
                       <span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>
                         <a href={`/cv-check?cv=${c.id}`} className="tl-btn tl-btn-ghost tl-btn-sm">
@@ -73,13 +83,26 @@ export function CvsTab({ cvs }: { cvs: CvRow[] }) {
                           aria-label={`Delete ${c.file_name}`}
                           style={{ width: 36, height: 36 }}
                           onClick={async () => {
-                            if (!(await ask({ title: `Delete ${c.file_name}?`, body: "It is removed from your account, with its CV checks.", confirmLabel: "Delete", danger: true }))) return;
+                            if (
+                              !(await ask({ title: `Delete ${c.file_name}?`, body: "It is removed from your account, with its CV checks.", confirmLabel: "Delete", danger: true }))
+                            )
+                              return;
                             const r = await deleteCvAction(c.id);
                             toast(r.ok ? "CV deleted" : r.error);
                             router.refresh();
                           }}
                         >
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
                             <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
                           </svg>
                         </button>

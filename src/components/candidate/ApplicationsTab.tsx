@@ -6,15 +6,19 @@ import { appStatus, asBand, BAND_PILL, dateTime, shortDate } from "@/lib/candida
 import type { AppRow } from "@/lib/candidate/account";
 import s from "./candidate.module.css";
 
+function FitBand({ score, band }: { score: number; band: string | null }) {
+  const b = asBand(band, score);
+  return <span className={BAND_PILL[b]}>{b} fit</span>;
+}
+
 function Fit({ score, band }: { score: number | null; band: string | null }) {
   if (score == null) return <span className="tl-muted">Checking</span>;
-  const b = asBand(band, score);
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
       <strong className={s.num} style={{ color: "var(--ink)" }}>
         {score}
       </strong>
-      <span className={BAND_PILL[b]}>{b} fit</span>
+      <FitBand score={score} band={band} />
     </span>
   );
 }
@@ -41,9 +45,10 @@ export function ApplicationsTab({ apps }: { apps: AppRow[] }) {
           <thead>
             <tr>
               <th>Job</th>
-              <th>Company</th>
-              <th>Applied</th>
-              <th>Fit</th>
+              <th className="tl-col-sm">Company</th>
+              <th className="tl-col-md">Applied</th>
+              <th className="tl-col-sm">Fit score</th>
+              <th className="tl-col-md">Fit level</th>
               <th>Status</th>
               <th>
                 <span className="tl-sr-only">Action</span>
@@ -56,11 +61,16 @@ export function ApplicationsTab({ apps }: { apps: AppRow[] }) {
               return (
                 <tr key={a.id} className={s.row} onClick={() => setOpen(a)}>
                   <td className={s.strong}>{a.job}</td>
-                  <td>{a.company}</td>
-                  <td className={s.nowrap}>{shortDate(a.applied)}</td>
-                  <td>
-                    <Fit score={a.score} band={a.band} />
+                  <td className="tl-col-sm">{a.company}</td>
+                  <td className={`${s.nowrap} tl-col-md`}>{shortDate(a.applied)}</td>
+                  <td className={`${s.num} tl-col-sm`} style={{ fontWeight: 700, color: "var(--ink)" }}>
+                    {a.score ?? (
+                      <span className="tl-muted" style={{ fontWeight: 400 }}>
+                        Checking
+                      </span>
+                    )}
                   </td>
+                  <td className="tl-col-md">{a.score == null ? "—" : <FitBand score={a.score} band={a.band} />}</td>
                   <td>
                     <span className={cls}>{a.booking?.status === "booked" ? "Interview booked" : label}</span>
                   </td>
@@ -75,7 +85,12 @@ export function ApplicationsTab({ apps }: { apps: AppRow[] }) {
                           Book interview
                         </Link>
                       ) : null}
-                      <button type="button" className="tl-btn tl-btn-secondary tl-btn-sm" onClick={() => setOpen(a)} aria-label={`View ${a.job} application`}>
+                      <button
+                        type="button"
+                        className={`tl-btn tl-btn-secondary tl-btn-sm${a.liveId || a.canBook ? ` ${s.hideSm}` : ""}`}
+                        onClick={() => setOpen(a)}
+                        aria-label={`View ${a.job} application`}
+                      >
                         View
                       </button>
                     </span>

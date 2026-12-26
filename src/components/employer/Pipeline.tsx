@@ -64,11 +64,11 @@ export function Pipeline({ apps, threshold, jobOpen }: { apps: AppRow[]; thresho
             <thead>
               <tr>
                 <th>Candidate</th>
-                <th>Applied</th>
+                <th className="tl-col-md">Applied</th>
                 <th>Fit score</th>
-                <th>Fit level</th>
+                <th className="tl-col-sm">Fit level</th>
                 <th>Status</th>
-                <th>Interview</th>
+                <th className="tl-col-sm">Interview</th>
               </tr>
             </thead>
             <tbody>
@@ -82,15 +82,26 @@ export function Pipeline({ apps, threshold, jobOpen }: { apps: AppRow[]; thresho
                 pg.rows.map((a) => (
                   <tr key={a.id} onClick={() => setOpenId(a.id)} className={a.id === openId ? "emp-row-on" : undefined} style={{ cursor: "pointer" }}>
                     <td>
-                      <button type="button" className="emp-link-btn" onClick={(e) => { e.stopPropagation(); setOpenId(a.id); }}>
+                      <button
+                        type="button"
+                        className="emp-link-btn"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setOpenId(a.id);
+                        }}
+                      >
                         {a.candidate.name}
                       </button>
                     </td>
-                    <td>{shortDate(a.applied_at)}</td>
+                    <td className="tl-col-md">{shortDate(a.applied_at)}</td>
                     <td style={{ fontWeight: 700 }}>{a.fit_score ?? "—"}</td>
-                    <td><FitPill score={a.fit_score} band={a.fit_band} /></td>
+                    <td className="tl-col-sm">
+                      <FitPill score={a.fit_score} band={a.fit_band} />
+                    </td>
                     <td>{STATUS_LABEL[a.status]}</td>
-                    <td>{interviewCell(a)}</td>
+                    <td className="tl-col-sm" style={{ whiteSpace: "nowrap" }}>
+                      {interviewCell(a)}
+                    </td>
                   </tr>
                 ))
               )}
@@ -228,7 +239,11 @@ export function CandidateDrawer({ app, onClose }: { app: AppRow; onClose: () => 
                 <span className="tl-pill tl-pill-low">Missing</span>
               </div>
             ))}
-            {!app.screening.matched?.length && !app.screening.gaps?.length ? <p className="tl-muted" style={{ margin: 0, fontSize: 14 }}>Not screened yet.</p> : null}
+            {!app.screening.matched?.length && !app.screening.gaps?.length ? (
+              <p className="tl-muted" style={{ margin: 0, fontSize: 14 }}>
+                Not screened yet.
+              </p>
+            ) : null}
           </div>
         ) : null}
         {tab === "Interview" ? (
@@ -251,8 +266,14 @@ export function CandidateDrawer({ app, onClose }: { app: AppRow; onClose: () => 
           <ol className="emp-timeline">
             {activity.map((e, i) => (
               <li key={i}>
-                <span className="dot"><i /><u /></span>
-                <span className="txt"><b>{e.what}</b><span>{e.when}</span></span>
+                <span className="dot">
+                  <i />
+                  <u />
+                </span>
+                <span className="txt">
+                  <b>{e.what}</b>
+                  <span>{e.when}</span>
+                </span>
               </li>
             ))}
           </ol>

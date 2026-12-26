@@ -65,9 +65,10 @@ export function ApprovalsView({ orgs, leads, plans, initialTab }: { orgs: OrgRow
               <thead>
                 <tr>
                   <th>Company</th>
-                  <th>Applicant</th>
-                  <th>Website</th>
-                  <th>Submitted</th>
+                  <th className="tl-col-sm">Applicant</th>
+                  <th className="tl-col-md">Email</th>
+                  <th className="tl-col-md">Website</th>
+                  <th className="tl-col-md">Submitted</th>
                   <th>Checks</th>
                   <th>
                     <span className="tl-sr-only">Action</span>
@@ -83,18 +84,16 @@ export function ApprovalsView({ orgs, leads, plans, initialTab }: { orgs: OrgRow
                         {o.name}
                       </span>
                     </td>
-                    <td>
+                    <td className="tl-col-sm">
                       {o.owner ? (
-                        <span className="ad-person">
-                          <span>{o.owner.name}</span>
-                          <span>{o.owner.email}</span>
-                        </span>
+                        <span style={{ color: "var(--ink)", fontWeight: 500 }}>{o.owner.name}</span>
                       ) : (
                         <span className="tl-muted">{o.source === "demo" ? "Invite sent" : "—"}</span>
                       )}
                     </td>
-                    <td>{o.website ?? "—"}</td>
-                    <td className="ad-num">{fmtDate(o.created_at)}</td>
+                    <td className="tl-col-md">{o.owner?.email ?? "—"}</td>
+                    <td className="tl-col-md">{o.website ?? "—"}</td>
+                    <td className="ad-num tl-col-md">{fmtDate(o.created_at)}</td>
                     <td>
                       <Pill tone={o.passed === 3 ? "ok" : "warn"}>{o.passed}/3</Pill>
                     </td>
@@ -126,9 +125,11 @@ export function ApprovalsView({ orgs, leads, plans, initialTab }: { orgs: OrgRow
               <thead>
                 <tr>
                   <th>Lead</th>
-                  <th>Company</th>
-                  <th>Team size</th>
-                  <th>Demo slot</th>
+                  <th className="tl-col-md">Email</th>
+                  <th className="tl-col-sm">Company</th>
+                  <th className="tl-col-md">Job title</th>
+                  <th className="tl-col-md">Team size</th>
+                  <th className="tl-col-sm">Demo slot</th>
                   <th>Status</th>
                   <th>
                     <span className="tl-sr-only">Action</span>
@@ -159,26 +160,18 @@ function LeadRowView({ lead: l, onCreate, onDone, toast }: { lead: LeadRow; onCr
   const change = (status: "new" | "booked" | "done" | "lost") =>
     start(async () => {
       const r = await setLeadStatus({ leadId: l.id, status });
-      toast(r.ok ? r.message ?? "Updated" : r.error);
+      toast(r.ok ? (r.message ?? "Updated") : r.error);
       if (r.ok) onDone();
     });
   const converted = l.status === "converted";
   return (
     <tr>
-      <td>
-        <span className="ad-person">
-          <span style={{ fontWeight: 600 }}>{l.name}</span>
-          <span>{l.email}</span>
-        </span>
-      </td>
-      <td>
-        <span className="ad-person">
-          <span>{l.company}</span>
-          <span>{l.job_title ?? ""}</span>
-        </span>
-      </td>
-      <td>{l.company_size ?? "—"}</td>
-      <td className="ad-num">{fmtDate(l.preferred_at, true)}</td>
+      <td style={{ fontWeight: 600, color: "var(--ink)" }}>{l.name}</td>
+      <td className="tl-col-md">{l.email}</td>
+      <td className="tl-col-sm">{l.company}</td>
+      <td className="tl-col-md">{l.job_title ?? "—"}</td>
+      <td className="tl-col-md">{l.company_size ?? "—"}</td>
+      <td className="ad-num tl-col-sm">{fmtDate(l.preferred_at, true)}</td>
       <td>
         {converted ? (
           <Pill tone={tone}>{label}</Pill>
@@ -204,7 +197,12 @@ function LeadRowView({ lead: l, onCreate, onDone, toast }: { lead: LeadRow; onCr
             Mark demo done
           </button>
         ) : (
-          <button type="button" className={l.status === "done" ? "tl-btn tl-btn-primary tl-btn-sm" : "tl-btn tl-btn-secondary tl-btn-sm"} disabled={converted || l.status === "lost"} onClick={onCreate}>
+          <button
+            type="button"
+            className={l.status === "done" ? "tl-btn tl-btn-primary tl-btn-sm" : "tl-btn tl-btn-secondary tl-btn-sm"}
+            disabled={converted || l.status === "lost"}
+            onClick={onCreate}
+          >
             Create workspace
           </button>
         )}
@@ -237,7 +235,7 @@ function ReviewDrawer({ org, onClose }: { org: OrgRow; onClose: () => void }) {
   }, [org.id]);
 
   const finish = (r: { ok: true; message?: string } | { ok: false; error: string }) => {
-    toast(r.ok ? r.message ?? "Done" : r.error);
+    toast(r.ok ? (r.message ?? "Done") : r.error);
     if (r.ok) {
       setModal(null);
       onClose();
@@ -254,7 +252,7 @@ function ReviewDrawer({ org, onClose }: { org: OrgRow; onClose: () => void }) {
     if (note === org.note) return;
     start(async () => {
       const r = await saveOrgNote(org.id, note);
-      toast(r.ok ? r.message ?? "Saved" : r.error);
+      toast(r.ok ? (r.message ?? "Saved") : r.error);
     });
   };
 
@@ -304,7 +302,9 @@ function ReviewDrawer({ org, onClose }: { org: OrgRow; onClose: () => void }) {
           {org.checks.map((c) => (
             <CheckRow key={c.key} ok={c.ok} label={c.label} note={c.ok ? undefined : c.note} />
           ))}
-          {site ? <CheckRow ok={site.ok} label="Website reachable" note={site.ok ? undefined : site.note} /> : (
+          {site ? (
+            <CheckRow ok={site.ok} label="Website reachable" note={site.ok ? undefined : site.note} />
+          ) : (
             <div className="ad-chk">
               <Spinner />
               <span className="tl-muted">Checking website…</span>
@@ -348,7 +348,13 @@ function ReviewDrawer({ org, onClose }: { org: OrgRow; onClose: () => void }) {
         }
       >
         <Field label="Message" error={infoErr || undefined}>
-          <textarea rows={4} value={infoMsg} aria-invalid={!!infoErr} onChange={(e) => (setInfoMsg(e.target.value), setInfoErr(""))} placeholder="For example: please share your company registration certificate." />
+          <textarea
+            rows={4}
+            value={infoMsg}
+            aria-invalid={!!infoErr}
+            onChange={(e) => (setInfoMsg(e.target.value), setInfoErr(""))}
+            placeholder="For example: please share your company registration certificate."
+          />
         </Field>
       </Modal>
 
@@ -375,7 +381,15 @@ function ReviewDrawer({ org, onClose }: { org: OrgRow; onClose: () => void }) {
       >
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <Field group label="Reason">
-            <Select label="Reason" fullWidth value={reason} required onChange={setReason} placeholder="Choose a reason" options={[{ value: "", label: "Choose a reason" }, ...REJECT_REASONS.map((r) => ({ value: r, label: r }))]} />
+            <Select
+              label="Reason"
+              fullWidth
+              value={reason}
+              required
+              onChange={setReason}
+              placeholder="Choose a reason"
+              options={[{ value: "", label: "Choose a reason" }, ...REJECT_REASONS.map((r) => ({ value: r, label: r }))]}
+            />
           </Field>
           <Field label="Note" help="Sent to the applicant">
             <textarea rows={3} value={rejNote} onChange={(e) => setRejNote(e.target.value)} />

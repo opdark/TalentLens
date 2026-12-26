@@ -80,21 +80,23 @@ export function PointsTab({ v }: { v: PointsView }) {
               <table className="tl-table" style={{ minWidth: 520 }}>
                 <thead>
                   <tr>
-                    <th>Date</th>
+                    <th className="tl-col-md">Date</th>
                     <th>Item</th>
                     <th style={{ textAlign: "right" }}>Points</th>
-                    <th style={{ textAlign: "right" }}>Amount</th>
+                    <th className="tl-col-sm" style={{ textAlign: "right" }}>
+                      Amount
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {pg.rows.map((h) => (
                     <tr key={h.id}>
-                      <td className={s.nowrap}>{shortDate(h.date)}</td>
+                      <td className={`${s.nowrap} tl-col-md`}>{shortDate(h.date)}</td>
                       <td className={s.strong}>{h.item}</td>
                       <td className={`${s.num} ${s.nowrap}`} style={{ textAlign: "right", fontWeight: 600, color: "var(--ink)" }}>
                         {h.points > 0 ? `+${fmtInt(h.points)}` : h.points < 0 ? `−${fmtInt(-h.points)}` : "0"}
                       </td>
-                      <td className={`${s.num} ${s.nowrap}`} style={{ textAlign: "right" }}>
+                      <td className={`${s.num} ${s.nowrap} tl-col-sm`} style={{ textAlign: "right" }}>
                         {h.amount}
                       </td>
                     </tr>

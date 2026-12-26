@@ -68,7 +68,11 @@ export function SettingsView(p: Props) {
           </button>
         ))}
       </div>
-      {!p.canManage && tab !== "billing" ? <p className="tl-help" style={{ margin: 0 }}>Only workspace owners and admins can change these settings.</p> : null}
+      {!p.canManage && tab !== "billing" ? (
+        <p className="tl-help" style={{ margin: 0 }}>
+          Only workspace owners and admins can change these settings.
+        </p>
+      ) : null}
       {tab === "company" ? <CompanyTab {...p} /> : null}
       {tab === "team" ? <TeamTab {...p} /> : null}
       {tab === "interviews" ? <InterviewsTab {...p} /> : null}
@@ -100,7 +104,14 @@ function CompanyTab({ company, canManage, approved }: Props) {
         <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
           <div className="tl-label" style={{ flex: "1 1 200px" }}>
             <span>Industry</span>
-            <Combobox label="Industry" fullWidth placeholder="Search industries" options={DOMAINS.map((d) => ({ value: d, label: d }))} value={[c.industry]} onChange={(v) => canManage && v[0] && set("industry", v[0])} />
+            <Combobox
+              label="Industry"
+              fullWidth
+              placeholder="Search industries"
+              options={DOMAINS.map((d) => ({ value: d, label: d }))}
+              value={[c.industry]}
+              onChange={(v) => canManage && v[0] && set("industry", v[0])}
+            />
           </div>
           <div className="tl-label" style={{ flex: "1 1 200px" }}>
             Company size
@@ -200,7 +211,15 @@ function DeleteCandidate({ onClose }: { onClose: () => void }) {
               disabled={!picked}
               onClick={async () => {
                 if (!picked) return;
-                if (!(await ask({ title: `Delete all data for ${picked.name}?`, body: "Their applications, interviews and reports for your company are deleted. This can't be undone.", confirmLabel: "Delete", danger: true }))) return;
+                if (
+                  !(await ask({
+                    title: `Delete all data for ${picked.name}?`,
+                    body: "Their applications, interviews and reports for your company are deleted. This can't be undone.",
+                    confirmLabel: "Delete",
+                    danger: true,
+                  }))
+                )
+                  return;
                 const r = await act.run(() => deleteCandidateData(picked.id), { success: `${picked.name}'s data deleted` });
                 if (r.ok) onClose();
               }}
@@ -239,12 +258,17 @@ function TeamTab({ members, invites, canManage, me }: Props) {
   const act = useAction();
   const ask = useConfirm();
   const [inviteOpen, setInviteOpen] = useState(false);
-  const rows = useMemo(() => [...members.map((m) => ({ ...m, pending: false })), ...invites.map((i) => ({ id: i.id, role: i.role, name: i.email, email: "Invite sent", pending: true }))], [members, invites]);
+  const rows = useMemo(
+    () => [...members.map((m) => ({ ...m, pending: false })), ...invites.map((i) => ({ id: i.id, role: i.role, name: i.email, email: "Invite sent", pending: true }))],
+    [members, invites],
+  );
   const pg = usePager(rows);
   return (
     <section role="tabpanel" aria-label="Team" className="tl-card" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-        <h2 className="tl-h2" style={{ flex: 1 }}>Team</h2>
+        <h2 className="tl-h2" style={{ flex: 1 }}>
+          Team
+        </h2>
         <button type="button" className="tl-btn tl-btn-primary" disabled={!canManage} onClick={() => setInviteOpen(true)}>
           Invite teammate
         </button>
@@ -255,6 +279,9 @@ function TeamTab({ members, invites, canManage, me }: Props) {
             <thead>
               <tr>
                 <th scope="col">Member</th>
+                <th scope="col" className="tl-col-md">
+                  Email
+                </th>
                 <th scope="col">Role</th>
                 <th scope="col" style={{ textAlign: "right" }}>
                   <span className="tl-sr-only">Actions</span>
@@ -264,13 +291,16 @@ function TeamTab({ members, invites, canManage, me }: Props) {
             <tbody>
               {pg.rows.map((m) => (
                 <tr key={m.id}>
-                  <td>
-                    <div style={{ fontWeight: 600, color: "var(--ink)" }}>
-                      {m.name}
-                      {m.id === me ? <span className="tl-muted" style={{ fontWeight: 400 }}> (you)</span> : null}
-                    </div>
-                    <div style={{ fontSize: 12, color: "var(--muted)" }}>{m.email}</div>
+                  <td style={{ fontWeight: 600, color: "var(--ink)" }}>
+                    {m.name}
+                    {m.id === me ? (
+                      <span className="tl-muted" style={{ fontWeight: 400 }}>
+                        {" "}
+                        (you)
+                      </span>
+                    ) : null}
                   </td>
+                  <td className="tl-col-md">{m.email}</td>
                   <td>
                     {m.pending ? (
                       <span className="tl-pill tl-pill-warn">Invited · {ROLE_LABEL[m.role]}</span>
@@ -283,7 +313,8 @@ function TeamTab({ members, invites, canManage, me }: Props) {
                         value={m.role}
                         onChange={async (nv) => {
                           const v = nv as "admin" | "recruiter" | "hiring_manager";
-                          if (await ask({ title: `Make ${m.name} ${ROLE_LABEL[v]}?`, body: "Their access changes right away.", confirmLabel: "Change role" })) await act.run(() => setMemberRole(m.id, v));
+                          if (await ask({ title: `Make ${m.name} ${ROLE_LABEL[v]}?`, body: "Their access changes right away.", confirmLabel: "Change role" }))
+                            await act.run(() => setMemberRole(m.id, v));
                         }}
                         options={[
                           { value: "admin", label: "Admin" },
@@ -301,8 +332,10 @@ function TeamTab({ members, invites, canManage, me }: Props) {
                         aria-label={`Remove ${m.name}`}
                         onClick={async () => {
                           if (m.pending) {
-                            if (await ask({ title: `Cancel the invite for ${m.name}?`, body: "The invite link stops working.", confirmLabel: "Cancel invite", danger: true })) await act.run(() => cancelInvite(m.id));
-                          } else if (await ask({ title: `Remove ${m.name}?`, body: "They lose access to this workspace.", confirmLabel: "Remove", danger: true })) await act.run(() => removeMember(m.id));
+                            if (await ask({ title: `Cancel the invite for ${m.name}?`, body: "The invite link stops working.", confirmLabel: "Cancel invite", danger: true }))
+                              await act.run(() => cancelInvite(m.id));
+                          } else if (await ask({ title: `Remove ${m.name}?`, body: "They lose access to this workspace.", confirmLabel: "Remove", danger: true }))
+                            await act.run(() => removeMember(m.id));
                         }}
                       >
                         {m.pending ? "Cancel" : "Remove"}
@@ -401,9 +434,39 @@ function InterviewsTab({ defaults, canManage }: Props) {
   return (
     <section role="tabpanel" aria-label="Interviews" className="tl-card" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       <span className="tl-help">Defaults for new jobs. Each job can change them.</span>
-      <Seg label="Assistant tone" disabled={!canManage} options={[["friendly", "Friendly"], ["neutral", "Neutral"], ["formal", "Formal"]]} value={d.tone} onChange={(v) => setD({ ...d, tone: v })} />
-      <Seg label="Turn length" disabled={!canManage} options={[["short", "Short"], ["standard", "Standard"]]} value={d.turn_length} onChange={(v) => setD({ ...d, turn_length: v })} />
-      <Seg label="Default difficulty" disabled={!canManage} options={[["foundation", "Foundation"], ["intermediate", "Intermediate"], ["advanced", "Advanced"], ["expert", "Expert"]]} value={d.level} onChange={(v) => setD({ ...d, level: v })} />
+      <Seg
+        label="Assistant tone"
+        disabled={!canManage}
+        options={[
+          ["friendly", "Friendly"],
+          ["neutral", "Neutral"],
+          ["formal", "Formal"],
+        ]}
+        value={d.tone}
+        onChange={(v) => setD({ ...d, tone: v })}
+      />
+      <Seg
+        label="Turn length"
+        disabled={!canManage}
+        options={[
+          ["short", "Short"],
+          ["standard", "Standard"],
+        ]}
+        value={d.turn_length}
+        onChange={(v) => setD({ ...d, turn_length: v })}
+      />
+      <Seg
+        label="Default difficulty"
+        disabled={!canManage}
+        options={[
+          ["foundation", "Foundation"],
+          ["intermediate", "Intermediate"],
+          ["advanced", "Advanced"],
+          ["expert", "Expert"],
+        ]}
+        value={d.level}
+        onChange={(v) => setD({ ...d, level: v })}
+      />
       <label style={{ display: "flex", alignItems: "center", gap: 12, borderTop: "1px solid var(--line)", paddingTop: 16, cursor: "pointer" }}>
         <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
           <span style={{ fontSize: 14, fontWeight: 500, color: "var(--ink)" }}>Practice round</span>
@@ -433,7 +496,9 @@ function AccountsTab({ calendar, google, canManage }: Props) {
       <div className="tl-card" style={{ display: "flex", flexDirection: "column", paddingTop: 4, paddingBottom: 4 }}>
         <div className="emp-conn" style={{ flexDirection: "column", alignItems: "stretch", gap: 0, padding: 0 }}>
           <div className="emp-conn">
-            <span className="emp-conn-ico" aria-hidden="true"><CalendarIcon /></span>
+            <span className="emp-conn-ico" aria-hidden="true">
+              <CalendarIcon />
+            </span>
             <span className="emp-conn-t">
               <b>Calendar for interviews</b>
               {calLine ? <span>{calLine}</span> : <span style={{ color: "var(--muted)" }}>Not connected</span>}
@@ -449,7 +514,14 @@ function AccountsTab({ calendar, google, canManage }: Props) {
                   className="tl-btn tl-btn-danger-outline tl-btn-sm"
                   disabled={!canManage}
                   onClick={async () => {
-                    if (await ask({ title: `Disconnect ${PROVIDER[calendar.provider] ?? "calendar"}?`, body: "Candidates can't book interviews until you connect a calendar.", confirmLabel: "Disconnect", danger: true })) {
+                    if (
+                      await ask({
+                        title: `Disconnect ${PROVIDER[calendar.provider] ?? "calendar"}?`,
+                        body: "Candidates can't book interviews until you connect a calendar.",
+                        confirmLabel: "Disconnect",
+                        danger: true,
+                      })
+                    ) {
                       const r = await act.run(() => disconnectAccount("calendar"));
                       if (r.ok) setChoosing(true);
                     }
@@ -486,7 +558,9 @@ function AccountsTab({ calendar, google, canManage }: Props) {
           ) : null}
         </div>
         <div className="emp-conn" style={{ alignItems: "flex-start" }}>
-          <span className="emp-conn-ico" aria-hidden="true"><FolderIcon /></span>
+          <span className="emp-conn-ico" aria-hidden="true">
+            <FolderIcon />
+          </span>
           <span className="emp-conn-t">
             <b>Google account for CVs and sheets</b>
             {google ? <span>{google.email ?? "Connected"}</span> : <span style={{ color: "var(--muted)" }}>Not connected · CVs save to Drive and applicants to a Sheet</span>}
@@ -499,7 +573,8 @@ function AccountsTab({ calendar, google, canManage }: Props) {
                 className="tl-btn tl-btn-danger-outline tl-btn-sm"
                 disabled={!canManage}
                 onClick={async () => {
-                  if (await ask({ title: "Disconnect Google?", body: "New CVs stop saving to Drive and the Sheet stops updating.", confirmLabel: "Disconnect", danger: true })) await act.run(() => disconnectAccount("google"));
+                  if (await ask({ title: "Disconnect Google?", body: "New CVs stop saving to Drive and the Sheet stops updating.", confirmLabel: "Disconnect", danger: true }))
+                    await act.run(() => disconnectAccount("google"));
                 }}
               >
                 Disconnect
@@ -605,12 +680,16 @@ function BillingTab({ plan, usage, plans }: Props) {
                   <th scope="col">Date</th>
                   <th scope="col">Amount</th>
                   <th scope="col">Status</th>
-                  <th scope="col"><span className="tl-sr-only">Download</span></th>
+                  <th scope="col">
+                    <span className="tl-sr-only">Download</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td colSpan={4} className="tl-empty">No invoices yet</td>
+                  <td colSpan={4} className="tl-empty">
+                    No invoices yet
+                  </td>
                 </tr>
               </tbody>
             </table>
@@ -620,7 +699,9 @@ function BillingTab({ plan, usage, plans }: Props) {
       </section>
 
       <Modal open={changeOpen} onClose={() => setChangeOpen(false)} title="Change plan" large>
-        <p className="tl-help" style={{ margin: 0 }}>Tell us which plan you want and we switch it for you. No card needed yet.</p>
+        <p className="tl-help" style={{ margin: 0 }}>
+          Tell us which plan you want and we switch it for you. No card needed yet.
+        </p>
         <div style={{ display: "flex", flexDirection: "column" }}>
           {plans.map((pl) => (
             <div key={pl.id} className="emp-plan">
@@ -628,13 +709,17 @@ function BillingTab({ plan, usage, plans }: Props) {
                 <span style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                   <b style={{ fontSize: 15 }}>{pl.name}</b>
                   {pl.slug === plan.slug ? <span className="tl-pill tl-pill-indigo">Current</span> : pl.popular ? <span className="tl-pill tl-pill-ok">Popular</span> : null}
-                  <span style={{ fontSize: 14, color: "var(--ink-2)" }}>{pl.price == null ? "Custom price" : pl.price === 0 ? "Free" : `$${(pl.price / 100).toLocaleString("en-US")} / month`}</span>
+                  <span style={{ fontSize: 14, color: "var(--ink-2)" }}>
+                    {pl.price == null ? "Custom price" : pl.price === 0 ? "Free" : `$${(pl.price / 100).toLocaleString("en-US")} / month`}
+                  </span>
                 </span>
                 <span style={{ fontSize: 13, color: "var(--muted)" }}>{pl.features.slice(0, 4).join(" · ")}</span>
               </span>
               {pl.slug !== plan.slug && pl.slug !== "trial" ? (
                 pl.price == null ? (
-                  <a href="/demo" className="tl-btn tl-btn-secondary tl-btn-sm">Book a demo</a>
+                  <a href="/demo" className="tl-btn tl-btn-secondary tl-btn-sm">
+                    Book a demo
+                  </a>
                 ) : (
                   <a href={`mailto:sales@talentlens.app?subject=${encodeURIComponent(`Switch to ${pl.name}`)}`} className="tl-btn tl-btn-secondary tl-btn-sm">
                     Request

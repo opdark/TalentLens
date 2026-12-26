@@ -31,6 +31,9 @@
 .tl-table td{padding:12px 14px;border-bottom:1px solid var(--line);color:var(--ink-2);vertical-align:middle}
 .tl-table tbody tr:last-child td{border-bottom:0}
 .tl-table tbody tr:hover td{background:var(--hover)}
+/* Secondary columns: put the class on the th and on every matching td. -md hides at tablet width, -sm at phone width. */
+@media (max-width:1024px){th.tl-col-md,td.tl-col-md{display:none}.tl-table{min-width:0 !important}}
+@media (max-width:640px){th.tl-col-sm,td.tl-col-sm{display:none}}
 .tl-pager{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px;border-top:1px solid var(--line);font-size:14px;color:var(--ink-2)}
 .tl-pager select{min-height:34px;padding-top:4px;padding-bottom:4px}
 .tl-pager .tl-page{min-width:34px;height:34px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink-2);border-radius:8px;font:inherit;font-weight:600;cursor:pointer}

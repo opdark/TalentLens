@@ -96,12 +96,12 @@ export function PricingView({
               <thead>
                 <tr>
                   <th>Plan</th>
-                  <th>Monthly</th>
-                  <th>Annual / mo</th>
-                  <th>Active jobs</th>
-                  <th>AI interviews / mo</th>
-                  <th>CV screens / mo</th>
-                  <th>Seats</th>
+                  <th className="tl-col-sm">Monthly</th>
+                  <th className="tl-col-md">Annual / mo</th>
+                  <th className="tl-col-md">Active jobs</th>
+                  <th className="tl-col-md">AI interviews / mo</th>
+                  <th className="tl-col-md">CV screens / mo</th>
+                  <th className="tl-col-md">Seats</th>
                   <th>Status</th>
                   <th>
                     <span className="tl-sr-only">Action</span>
@@ -112,17 +112,17 @@ export function PricingView({
                 {pg.rows.map((p) => (
                   <tr key={p.id} className="ad-row-btn" onClick={() => setPlan(p)}>
                     <td>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 8, whiteSpace: "nowrap" }}>
                         <span className="ad-name">{p.name}</span>
                         {p.is_popular ? <Pill tone="indigo">Most popular</Pill> : null}
                       </span>
                     </td>
-                    <td className="ad-num">{price(p.price_monthly_cents, p.currency)}</td>
-                    <td className="ad-num">{price(p.price_annual_cents, p.currency)}</td>
-                    <td className="ad-num">{lim(p.limits.jobs)}</td>
-                    <td className="ad-num">{lim(p.limits.interviews)}</td>
-                    <td className="ad-num">{lim(p.limits.cv_screens)}</td>
-                    <td className="ad-num">{lim(p.limits.seats)}</td>
+                    <td className="ad-num tl-col-sm">{price(p.price_monthly_cents, p.currency)}</td>
+                    <td className="ad-num tl-col-md">{price(p.price_annual_cents, p.currency)}</td>
+                    <td className="ad-num tl-col-md">{lim(p.limits.jobs)}</td>
+                    <td className="ad-num tl-col-md">{lim(p.limits.interviews)}</td>
+                    <td className="ad-num tl-col-md">{lim(p.limits.cv_screens)}</td>
+                    <td className="ad-num tl-col-md">{lim(p.limits.seats)}</td>
                     <td>{p.status === "live" ? <Pill tone="ok">{p.is_public ? "Live" : "Live, hidden"}</Pill> : <Pill tone="grey">Draft</Pill>}</td>
                     <td style={{ textAlign: "right" }}>
                       <button
@@ -245,8 +245,8 @@ export function PricingView({
                   <thead>
                     <tr>
                       <th>Pack</th>
-                      <th>Points</th>
-                      <th>Price</th>
+                      <th className="tl-col-sm">Points</th>
+                      <th className="tl-col-sm">Price</th>
                       <th>Status</th>
                       <th>
                         <span className="tl-sr-only">Action</span>
@@ -257,13 +257,13 @@ export function PricingView({
                     {pk.rows.map((k) => (
                       <tr key={k.id} className="ad-row-btn" onClick={() => setPack(k)}>
                         <td>
-                          <span style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 8, whiteSpace: "nowrap" }}>
                             <span className="ad-name">{k.name}</span>
                             {k.best_value ? <Pill tone="indigo">Best value</Pill> : null}
                           </span>
                         </td>
-                        <td className="ad-num">{pts(k.points)}</td>
-                        <td className="ad-num">{price(k.price_cents, k.currency)}</td>
+                        <td className="ad-num tl-col-sm">{pts(k.points)}</td>
+                        <td className="ad-num tl-col-sm">{price(k.price_cents, k.currency)}</td>
                         <td>{k.live ? <Pill tone="ok">Live</Pill> : <Pill tone="grey">Draft</Pill>}</td>
                         <td style={{ textAlign: "right" }}>
                           <button
