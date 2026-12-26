@@ -7,7 +7,7 @@ import { env } from "@/lib/env";
 import { assertUnderDailyCap, recordUsage, type UsageCtx } from "@/lib/usage";
 import { tokenCost, type Price } from "@/lib/ai/pricing";
 
-export type AgentName = "analyst" | "interviewer" | "evaluator" | "reporter" | "scenario_writer";
+export type AgentName = "analyst" | "interviewer" | "evaluator" | "reporter" | "scenario_writer" | "jd_writer";
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
 export type ChatOptions<T> = {

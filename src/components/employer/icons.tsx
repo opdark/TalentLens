@@ -20,3 +20,6 @@ export const LockIcon = ({ size = 16 }: P) => (<svg {...base(size)}><rect x="5" 
 export const SearchIcon = ({ size = 16 }: P) => (<svg {...base(size)}><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>);
 export const InfoIcon = ({ size = 18 }: P) => (<svg {...base(size)}><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>);
 export const DriveIcon = ({ size = 16 }: P) => (<svg {...base(size)}><path d="M8 3h8l6 10-4 7H6l-4-7z" /><path d="M8 3l6 10H2M16 3l-6 10 4 7" /></svg>);
+export const MicIcon = ({ size = 16 }: P) => (<svg {...base(size)}><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>);
+export const PlayIcon = ({ size = 14 }: P) => (<svg {...base(size)}><path d="M7 4l13 8-13 8z" /></svg>);
+export const PauseIcon = ({ size = 14 }: P) => (<svg {...base(size)}><path d="M8 5v14M16 5v14" /></svg>);

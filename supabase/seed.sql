@@ -52,13 +52,16 @@ insert into integrations (id, category, name, status, is_active, config) values
   ('twilio', 'sms', 'Twilio SMS', 'needs_key', true, '{}');
 
 insert into agent_configs (agent, model, practice_model, tone, temperature, rules) values
-  ('analyst', 'deepseek-reasoner', null, 'neutral', 0.2,
+  ('analyst', 'deepseek-chat', null, 'neutral', 0.2,
     array['Read the job description and company profile','Detect the domain and the expert persona','List competencies, key terms and must-verify items']),
   ('interviewer', 'deepseek-chat', 'deepseek-chat', 'neutral', 0.5,
     array['Plain words, simple grammar','2–3 sentences per turn, max','One question at a time','Never interrupts: waits until the candidate finishes','Stops talking when the candidate starts','Respectful and calm','Asks new questions for each candidate, same competency']),
   ('evaluator', 'deepseek-chat', null, 'neutral', 0.1,
     array['Score only against the rubric','Quote evidence from the answers','No guessing beyond what was said']),
-  ('reporter', 'deepseek-reasoner', null, 'neutral', 0.3,
+  ('reporter', 'deepseek-chat', null, 'neutral', 0.3,
     array['Short, plain feedback','Explain every score','People make the decision']),
-  ('scenario_writer', 'deepseek-reasoner', null, 'neutral', 0.6,
-    array['One realistic scenario per role','Under 60 seconds of video','No real people or brands']);
+  ('scenario_writer', 'deepseek-chat', null, 'neutral', 0.6,
+    array['One realistic scenario per role','Under 60 seconds of video','No real people or brands']),
+  ('jd_writer', 'deepseek-chat', null, 'neutral', 0.3,
+    array['Use only what the employer said and the company profile','Never invent salary, location or benefits','List what is missing instead of guessing'])
+on conflict (agent) do update set model = excluded.model;

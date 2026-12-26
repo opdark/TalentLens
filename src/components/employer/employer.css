@@ -126,3 +126,19 @@
 .emp-page .tl-label .tl-combo-btn,.emp-public-main .tl-label .tl-combo-btn,.tl-modal .tl-label .tl-combo-btn{min-height:40px;font-size:15px;font-weight:400}
 .emp-page .tl-label .tl-combo,.emp-public-main .tl-label .tl-combo,.tl-modal .tl-label .tl-combo{display:flex}
 .emp-stages li{border-bottom:1px solid var(--line);margin-bottom:-1px}
+/* Post a job by voice */
+.emp-voice{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:28px 20px}
+.emp-voice b{font-size:15px;font-weight:600}
+.emp-voice .tl-muted{font-size:13px;max-width:420px}
+.emp-voice-rec{width:56px;height:56px;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .15s var(--ease),box-shadow .2s}
+.emp-voice-rec:hover{transform:scale(1.04)}
+.emp-voice-rec[data-on="true"]{background:#dc2626;box-shadow:0 0 0 0 rgba(220,38,38,.45);animation:emp-voice-pulse 1.6s ease-out infinite}
+.emp-voice-play{background:var(--accent-tint);color:var(--accent-ink)}
+.emp-voice-stop{width:16px;height:16px;border-radius:3px;background:#fff}
+.emp-voice-time{font-variant-numeric:tabular-nums}
+.emp-voice-live{margin:0;max-width:520px;font-size:13px;line-height:1.5;color:var(--ink-2)}
+.emp-voice-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%}
+.emp-voice-review{display:flex;flex-direction:column;gap:12px;width:100%;text-align:left}
+.emp-voice-missing{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}
+@keyframes emp-voice-pulse{0%{box-shadow:0 0 0 0 rgba(220,38,38,.45)}100%{box-shadow:0 0 0 14px rgba(220,38,38,0)}}
+@media (prefers-reduced-motion:reduce){.emp-voice-rec[data-on="true"]{animation:none}}

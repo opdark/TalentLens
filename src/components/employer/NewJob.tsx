@@ -5,7 +5,8 @@ import { useRef, useState } from "react";
 import { Combobox, DOMAINS, InfoTip, Select, useToast } from "@/components/ui";
 import { analyseJd, saveJobDraft, type AnalyseResult } from "@/lib/employer/actions/jobs";
 import { dateInput } from "@/lib/employer/format";
-import { DriveIcon, FileIcon, UploadIcon } from "./icons";
+import { DriveIcon, FileIcon, MicIcon, UploadIcon } from "./icons";
+import { VoiceJob } from "./VoiceJob";
 import { TagList } from "./TagList";
 
 const SENIORITY = ["Graduate", "Mid-level", "Senior", "Lead"] as const;
@@ -17,6 +18,7 @@ export function NewJob({ driveConnected }: { driveConnected: boolean }) {
   const [step, setStep] = useState<1 | 2>(1);
   const [busy, setBusy] = useState<null | "read" | "save" | "design">(null);
   const [pasting, setPasting] = useState(false);
+  const [voice, setVoice] = useState(false);
   const [pasted, setPasted] = useState("");
   const [over, setOver] = useState(false);
   const [source, setSource] = useState<{ text: string; fileName: string | null; filePath: string | null } | null>(null);
@@ -34,7 +36,12 @@ export function NewJob({ driveConnected }: { driveConnected: boolean }) {
     const r = res.data!;
     const today = new Date();
     setSource((prev) => (keepFile && prev ? { ...prev, text: r.text } : { text: r.text, fileName: r.fileName, filePath: r.filePath }));
-    setD({ ...r.pack, opens_at: dateInput(today.toISOString()), closes_at: dateInput(new Date(today.getTime() + 21 * 86400000).toISOString()), practice_enabled: r.practiceDefault });
+    setD({
+      ...r.pack,
+      opens_at: dateInput(today.toISOString()),
+      closes_at: dateInput(new Date(today.getTime() + 21 * 86400000).toISOString()),
+      practice_enabled: r.practiceDefault,
+    });
     setStep(2);
   };
   const onFile = (f: File | undefined | null) => {
@@ -54,10 +61,10 @@ export function NewJob({ driveConnected }: { driveConnected: boolean }) {
   const save = async (design: boolean) => {
     if (!d || !source) return;
     setBusy(design ? "design" : "save");
-    const res = await saveJobDraft(
-      { ...d, description_md: source.text, jd_file_path: source.filePath, location: d.location || null },
-      { design },
-    ).catch(() => ({ ok: false as const, error: "Something went wrong. Please try again." }));
+    const res = await saveJobDraft({ ...d, description_md: source.text, jd_file_path: source.filePath, location: d.location || null }, { design }).catch(() => ({
+      ok: false as const,
+      error: "Something went wrong. Please try again.",
+    }));
     if (!res.ok) {
       setBusy(null);
       toast(res.error);
@@ -75,14 +82,23 @@ export function NewJob({ driveConnected }: { driveConnected: boolean }) {
   return (
     <div className="emp-page emp-narrow">
       <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-        <Link href="/employer" className="emp-back">Back to jobs</Link>
+        <Link href="/employer" className="emp-back">
+          Back to jobs
+        </Link>
         <h1 className="tl-h1">Post a job</h1>
       </div>
 
       <ol aria-label="Steps" className="emp-steps">
         {steps.map((s) => (
           <li key={s.n}>
-            <button type="button" className="emp-step" data-on={s.n <= step} aria-current={s.n === step ? "step" : undefined} disabled={s.n === 2 && !d} onClick={() => (s.n === 1 || d) && setStep(s.n as 1 | 2)}>
+            <button
+              type="button"
+              className="emp-step"
+              data-on={s.n <= step}
+              aria-current={s.n === step ? "step" : undefined}
+              disabled={s.n === 2 && !d}
+              onClick={() => (s.n === 1 || d) && setStep(s.n as 1 | 2)}
+            >
               <i>{s.n < step ? "✓" : s.n}</i>
               <span className="lbl">{s.label}</span>
             </button>
@@ -92,11 +108,21 @@ export function NewJob({ driveConnected }: { driveConnected: boolean }) {
       </ol>
 
       {busy === "read" ? (
-        <section className="tl-card" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14, padding: "48px 24px", textAlign: "center" }} aria-live="polite">
-          <span className="tl-loader"><span className="tl-loader-mark" /></span>
+        <section
+          className="tl-card"
+          style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14, padding: "48px 24px", textAlign: "center" }}
+          aria-live="polite"
+        >
+          <span className="tl-loader">
+            <span className="tl-loader-mark" />
+          </span>
           <span style={{ fontSize: 16, fontWeight: 600 }}>Reading the job description</span>
-          <span className="tl-muted" style={{ fontSize: 13 }}>The Assistant is finding the domain, key terms and what to check.</span>
-          <div className="tl-progress tl-progress-indeterminate" style={{ width: 220 }}><span /></div>
+          <span className="tl-muted" style={{ fontSize: 13 }}>
+            The Assistant is finding the domain, key terms and what to check.
+          </span>
+          <div className="tl-progress tl-progress-indeterminate" style={{ width: 220 }}>
+            <span />
+          </div>
         </section>
       ) : step === 1 ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -114,7 +140,9 @@ export function NewJob({ driveConnected }: { driveConnected: boolean }) {
               onFile(e.dataTransfer.files?.[0]);
             }}
           >
-            <span style={{ color: "var(--accent-text)" }}><UploadIcon /></span>
+            <span style={{ color: "var(--accent-text)" }}>
+              <UploadIcon />
+            </span>
             <span style={{ fontSize: 16, fontWeight: 600 }}>
               Drop the job description, or <span style={{ color: "var(--accent-text)" }}>browse</span>
             </span>
@@ -131,8 +159,28 @@ export function NewJob({ driveConnected }: { driveConnected: boolean }) {
             >
               <DriveIcon /> Google Drive
             </button>
-            <button type="button" className="tl-btn tl-btn-secondary" aria-expanded={pasting} onClick={() => setPasting((p) => !p)}>
+            <button
+              type="button"
+              className="tl-btn tl-btn-secondary"
+              aria-expanded={pasting}
+              onClick={() => {
+                setPasting((p) => !p);
+                setVoice(false);
+              }}
+            >
               Paste text
+            </button>
+            <button
+              type="button"
+              className="tl-btn tl-btn-secondary"
+              aria-expanded={voice}
+              data-testid="voice-job"
+              onClick={() => {
+                setVoice((v) => !v);
+                setPasting(false);
+              }}
+            >
+              <MicIcon /> Record
             </button>
           </div>
           {pasting ? (
@@ -157,7 +205,20 @@ export function NewJob({ driveConnected }: { driveConnected: boolean }) {
               </div>
             </section>
           ) : null}
-          {!driveConnected ? <p className="tl-help" style={{ margin: 0, textAlign: "center" }}>Connect your Google account in Settings to pick files from Drive.</p> : null}
+          {voice ? (
+            <VoiceJob
+              onUse={(text) => {
+                const fd = new FormData();
+                fd.set("text", text);
+                void analyse(fd);
+              }}
+            />
+          ) : null}
+          {!driveConnected ? (
+            <p className="tl-help" style={{ margin: 0, textAlign: "center" }}>
+              Connect your Google account in Settings to pick files from Drive.
+            </p>
+          ) : null}
         </div>
       ) : d ? (
         <section className="tl-card" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
@@ -174,9 +235,18 @@ export function NewJob({ driveConnected }: { driveConnected: boolean }) {
               <div className="tl-label">
                 <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
                   Domain
-                  <InfoTip label="About these details">Domain, persona, key terms and must verify are detected from the job description and your company profile. You can change them.</InfoTip>
+                  <InfoTip label="About these details">
+                    Domain, persona, key terms and must verify are detected from the job description and your company profile. You can change them.
+                  </InfoTip>
                 </span>
-                <Combobox label="Domain" fullWidth placeholder="Search domains" options={DOMAINS.map((x) => ({ value: x, label: x }))} value={[d.domain]} onChange={(v) => v[0] && set("domain", v[0])} />
+                <Combobox
+                  label="Domain"
+                  fullWidth
+                  placeholder="Search domains"
+                  options={DOMAINS.map((x) => ({ value: x, label: x }))}
+                  value={[d.domain]}
+                  onChange={(v) => v[0] && set("domain", v[0])}
+                />
               </div>
               <label className="tl-label">
                 Assistant persona
@@ -194,7 +264,13 @@ export function NewJob({ driveConnected }: { driveConnected: boolean }) {
             </label>
             <div className="tl-label">
               Seniority
-              <Select label="Seniority" fullWidth value={d.seniority} onChange={(v) => set("seniority", v as Draft["seniority"])} options={SENIORITY.map((s) => ({ value: s, label: s }))} />
+              <Select
+                label="Seniority"
+                fullWidth
+                value={d.seniority}
+                onChange={(v) => set("seniority", v as Draft["seniority"])}
+                options={SENIORITY.map((s) => ({ value: s, label: s }))}
+              />
             </div>
           </div>
           <div className="emp-grid">

@@ -6,9 +6,10 @@ import { Drawer, Field, Select, useConfirm, useToast } from "@/components/ui";
 import { saveAgent } from "@/app/admin/agents/actions";
 import { CONTEXT_LAYERS } from "@/lib/admin/constants";
 import { Icon, Pill } from "./bits";
+import { ServicesView, type ServicesState } from "./ServicesView";
 
 export type AgentRow = {
-  agent: "analyst" | "interviewer" | "evaluator" | "reporter" | "scenario_writer";
+  agent: "analyst" | "interviewer" | "evaluator" | "reporter" | "scenario_writer" | "jd_writer";
   provider: string;
   model: string;
   practice_model: string | null;
@@ -25,17 +26,20 @@ const INFO: Record<AgentRow["agent"], { name: string; initial: string; job: stri
   evaluator: { name: "Evaluator", initial: "Ev", job: "Scores each answer silently and picks the next move." },
   reporter: { name: "Reporter", initial: "Re", job: "Writes reports for employers and feedback for candidates." },
   scenario_writer: { name: "Scenario Writer", initial: "Sw", job: "Writes the video scenario and its questions." },
+  jd_writer: { name: "Job Writer", initial: "Jw", job: "Writes a job description from an employer's voice note." },
 };
 const FLOW: { label: string; arrow: string; main: boolean }[] = [
   { label: "Analyst", arrow: "→", main: true },
   { label: "Interviewer", arrow: "⇄", main: true },
   { label: "Evaluator", arrow: "→", main: true },
   { label: "Reporter", arrow: "·", main: true },
-  { label: "Scenario Writer → video", arrow: "", main: false },
+  { label: "Scenario Writer → video", arrow: "·", main: false },
+  { label: "Job Writer", arrow: "", main: false },
 ];
 
-export function AgentsView({ agents, providers }: { agents: AgentRow[]; providers: Provider[] }) {
+export function AgentsView({ agents, providers, services, connected }: { agents: AgentRow[]; providers: Provider[]; services: ServicesState; connected: Record<string, boolean> }) {
   const [openKey, setOpenKey] = useState<string | null>(null);
+  const [tab, setTab] = useState<"agents" | "services">("agents");
   const open = agents.find((a) => a.agent === openKey) ?? null;
   return (
     <>
@@ -44,42 +48,57 @@ export function AgentsView({ agents, providers }: { agents: AgentRow[]; provider
         <span className="ad-sub">Apply to every client. New sessions only.</span>
       </div>
 
-      <div aria-label="How the agents work together" style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 13 }}>
-        {FLOW.map((f) => (
-          <span key={f.label} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <Pill tone={f.main ? "indigo" : "grey"}>{f.label}</Pill>
-            {f.arrow ? (
-              <span aria-hidden="true" style={{ color: "var(--muted)" }}>
-                {f.arrow}
-              </span>
-            ) : null}
-          </span>
-        ))}
+      <div role="tablist" aria-label="AI settings" className="tl-tabs">
+        <button type="button" role="tab" className="tl-tab" aria-selected={tab === "agents"} onClick={() => setTab("agents")}>
+          Agents
+        </button>
+        <button type="button" role="tab" className="tl-tab" aria-selected={tab === "services"} onClick={() => setTab("services")}>
+          Speech and voice
+        </button>
       </div>
 
-      <div className="tl-card ag-list">
-        {agents.map((a) => {
-          const info = INFO[a.agent];
-          return (
-            <button key={a.agent} type="button" className="ag-row" aria-current={openKey === a.agent ? "true" : undefined} onClick={() => setOpenKey(a.agent)}>
-              <span className="ag-mark" aria-hidden="true">
-                {info?.initial ?? a.agent.slice(0, 2)}
+      {tab === "services" ? (
+        <ServicesView services={services} connected={connected} />
+      ) : (
+        <>
+          <div aria-label="How the agents work together" style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 13 }}>
+            {FLOW.map((f) => (
+              <span key={f.label} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <Pill tone={f.main ? "indigo" : "grey"}>{f.label}</Pill>
+                {f.arrow ? (
+                  <span aria-hidden="true" style={{ color: "var(--muted)" }}>
+                    {f.arrow}
+                  </span>
+                ) : null}
               </span>
-              <span className="ag-main">
-                <span className="ag-name">{info?.name ?? a.agent}</span>
-                <span className="ag-job">{info?.job}</span>
-              </span>
-              <span className="ag-meta">{a.rules.length} rules</span>
-              <Pill tone="indigo">{a.model}</Pill>
-              <span style={{ color: "var(--muted)", display: "inline-flex" }}>
-                <Icon.chevron />
-              </span>
-            </button>
-          );
-        })}
-      </div>
+            ))}
+          </div>
 
-      {open ? <AgentDrawer key={open.agent} a={open} providers={providers} onClose={() => setOpenKey(null)} /> : null}
+          <div className="tl-card ag-list">
+            {agents.map((a) => {
+              const info = INFO[a.agent];
+              return (
+                <button key={a.agent} type="button" className="ag-row" aria-current={openKey === a.agent ? "true" : undefined} onClick={() => setOpenKey(a.agent)}>
+                  <span className="ag-mark" aria-hidden="true">
+                    {info?.initial ?? a.agent.slice(0, 2)}
+                  </span>
+                  <span className="ag-main">
+                    <span className="ag-name">{info?.name ?? a.agent}</span>
+                    <span className="ag-job">{info?.job}</span>
+                  </span>
+                  <span className="ag-meta">{a.rules.length} rules</span>
+                  <Pill tone="indigo">{a.model}</Pill>
+                  <span style={{ color: "var(--muted)", display: "inline-flex" }}>
+                    <Icon.chevron />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {open ? <AgentDrawer key={open.agent} a={open} providers={providers} onClose={() => setOpenKey(null)} /> : null}
+        </>
+      )}
     </>
   );
 }
@@ -109,7 +128,9 @@ function AgentDrawer({ a, providers, onClose }: { a: AgentRow; providers: Provid
   const [provider, setProvider] = useState(a.provider);
   const [model, setModel] = useState(a.model);
   const [practiceModel, setPracticeModel] = useState(a.practice_model ?? "");
-  const [tone, setTone] = useState<"friendly" | "neutral" | "formal">((["friendly", "neutral", "formal"].includes(a.tone) ? a.tone : "neutral") as "friendly" | "neutral" | "formal");
+  const [tone, setTone] = useState<"friendly" | "neutral" | "formal">(
+    (["friendly", "neutral", "formal"].includes(a.tone) ? a.tone : "neutral") as "friendly" | "neutral" | "formal",
+  );
   const [turn, setTurn] = useState<"short" | "standard">(a.turn_length === "standard" ? "standard" : "short");
   const [temp, setTemp] = useState(Number(a.temperature));
   const [rules, setRules] = useState<string[]>(a.rules);
@@ -222,11 +243,34 @@ function AgentDrawer({ a, providers, onClose }: { a: AgentRow; providers: Provid
             ) : null}
             {a.agent === "interviewer" ? (
               <Field group label="Practice model" help="Used for candidate practice to keep its cost down">
-                <Select label="Practice model" fullWidth value={practiceModel} onChange={setPracticeModel} options={[{ value: "", label: "Same as live" }, ...models.map((m) => ({ value: m, label: m }))]} />
+                <Select
+                  label="Practice model"
+                  fullWidth
+                  value={practiceModel}
+                  onChange={setPracticeModel}
+                  options={[{ value: "", label: "Same as live" }, ...models.map((m) => ({ value: m, label: m }))]}
+                />
               </Field>
             ) : null}
-            <Seg label="Tone" value={tone} onChange={setTone} options={[["friendly", "Friendly"], ["neutral", "Neutral"], ["formal", "Formal"]]} />
-            <Seg label="Turn length" value={turn} onChange={setTurn} options={[["short", "Short (≤ 20 s)"], ["standard", "Standard (≤ 40 s)"]]} />
+            <Seg
+              label="Tone"
+              value={tone}
+              onChange={setTone}
+              options={[
+                ["friendly", "Friendly"],
+                ["neutral", "Neutral"],
+                ["formal", "Formal"],
+              ]}
+            />
+            <Seg
+              label="Turn length"
+              value={turn}
+              onChange={setTurn}
+              options={[
+                ["short", "Short (≤ 20 s)"],
+                ["standard", "Standard (≤ 40 s)"],
+              ]}
+            />
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <label htmlFor="ag-temp" style={{ fontSize: 13, color: "var(--ink-2)", fontWeight: 500 }}>
                 Temperature
@@ -256,7 +300,11 @@ function AgentDrawer({ a, providers, onClose }: { a: AgentRow; providers: Provid
                 </button>
               </div>
             ))}
-            {rules.length === 0 ? <span className="tl-muted" style={{ fontSize: 14 }}>No rules yet.</span> : null}
+            {rules.length === 0 ? (
+              <span className="tl-muted" style={{ fontSize: 14 }}>
+                No rules yet.
+              </span>
+            ) : null}
             <div className="ag-rule" style={{ borderTop: "1px solid var(--line)", paddingTop: 12, marginTop: 4 }}>
               <input
                 type="text"

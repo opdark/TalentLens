@@ -57,6 +57,28 @@ export type Database = {
         };
         Relationships: [];
       };
+      ai_services: {
+        Row: {
+          fallback: string | null;
+          purpose: string;
+          service: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          fallback?: string | null;
+          purpose: string;
+          service: string;
+          updated_at?: string;
+        };
+        Update: {
+          fallback?: string | null;
+          purpose?: string;
+          service?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       applications: {
         Row: {
           candidate_id: string;

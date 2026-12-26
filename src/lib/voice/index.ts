@@ -1,4 +1,5 @@
 import "server-only";
+import { getService } from "@/lib/ai/services";
 // CONTRACT (owned by the services workstream). Text-to-speech via Smallest.ai.
 // Returns null when no key is configured; the client then falls back to the browser's speechSynthesis.
 // Implementations must cache by (voice, text) to save credits and record usage (service 'voice').
@@ -21,6 +22,8 @@ const DEFAULT_VOICE = "emily";
 export async function synthesize(o: { text: string; orgId?: string | null; userId?: string | null; sessionId?: string | null }): Promise<{ audio: ArrayBuffer; contentType: string } | null> {
   const text = o.text.trim().slice(0, 8000);
   if (!text) return null;
+  // The admin picks the interviewer's voice; the browser's own voice (free) is the default.
+  if ((await getService("interview_tts")).service !== "smallest") return null;
   const it = await getIntegration("smallest").catch(() => null);
   const key = field(it, "api_key", "secret_key", "key");
   if (!it || !key) return null;
