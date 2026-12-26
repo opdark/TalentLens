@@ -20,21 +20,54 @@
     },
     {
       "parameters": {
-        "jsCode": "// Verifies the TalentLens signature, then signs the next call back to the platform.\n// Needs: NODE_FUNCTION_ALLOW_BUILTIN=crypto and the env vars TALENTLENS_URL, TALENTLENS_SHARED_SECRET.\nconst crypto = require('crypto');\nconst secret = $env.TALENTLENS_SHARED_SECRET;\nconst hmac = (s) => crypto.createHmac('sha256', secret).update(s).digest('hex');\nconst out = [];\nfor (const item of $input.all()) {\n  const body = item.json.body || {};\n  const got = String((item.json.headers || {})['x-talentlens-signature'] || '').replace(/^sha256=/, '');\n  const want = hmac(JSON.stringify(body)); // the platform sends compact JSON, so this re-serialises byte-for-byte\n  if (got.length !== want.length || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want))) continue; // drop unsigned calls\n  if (Math.abs(Date.now() - Date.parse(body.ts)) > 5 * 60 * 1000) continue; // drop replays\n  const data = body.data || {};\n  if (data.kind !== 'live' || !data.application_id) continue; // practice runs stay private\n  const payload = JSON.stringify({ application_id: data.application_id, interview_score: data.overall_score });\n  const timestamp = String(Math.floor(Date.now() / 1000));\n  out.push({ json: { data, payload, timestamp, signature: 'sha256=' + hmac(timestamp + '.' + payload) } });\n}\nreturn out;"
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "10fe6d97-e3b3-41bc-b981-8c3ec34b0eb4",
+              "name": "talentlens_url",
+              "value": "https://talentlens-beta-dusky.vercel.app",
+              "type": "string"
+            },
+            {
+              "id": "4b3038d4-6dfa-4390-b407-4768d30960ca",
+              "name": "shared_secret",
+              "value": "PASTE_THE_SAME_SECRET_AS_IN_TALENTLENS",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "id": "2f10d0ad-4ce0-47f9-ad75-f22de3da2ac6",
+      "notes": "Set your TalentLens address and the shared secret from Admin → Integrations → n8n.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Verifies the TalentLens signature, then signs the next call back to the platform.\n// The address and secret come from the Settings node.\nconst crypto = require('crypto');\nconst secret = $('Settings').first().json.shared_secret;\nconst hmac = (s) => crypto.createHmac('sha256', secret).update(s).digest('hex');\nconst out = [];\nfor (const item of $input.all()) {\n  const body = item.json.body || {};\n  const got = String((item.json.headers || {})['x-talentlens-signature'] || '').replace(/^sha256=/, '');\n  const want = hmac(JSON.stringify(body)); // the platform sends compact JSON, so this re-serialises byte-for-byte\n  if (got.length !== want.length || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want))) continue; // drop unsigned calls\n  if (Math.abs(Date.now() - Date.parse(body.ts)) > 5 * 60 * 1000) continue; // drop replays\n  const data = body.data || {};\n  if (data.kind !== 'live' || !data.application_id) continue; // practice runs stay private\n  const payload = JSON.stringify({ application_id: data.application_id, interview_score: data.overall_score });\n  const timestamp = String(Math.floor(Date.now() / 1000));\n  out.push({ json: { data, payload, timestamp, signature: 'sha256=' + hmac(timestamp + '.' + payload) } });\n}\nreturn out;"
       },
       "id": "ec4e2731-d594-5ca3-be21-ef6289c903ac",
       "name": "Verify signature",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        220,
+        440,
         0
       ]
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ $env.TALENTLENS_URL }}/api/google/sheet-row",
+        "url": "={{ $('Settings').first().json.talentlens_url }}/api/google/sheet-row",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -61,7 +94,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        440,
+        660,
         0
       ],
       "onError": "continueRegularOutput"
@@ -72,7 +105,7 @@
       "main": [
         [
           {
-            "node": "Verify signature",
+            "node": "Settings",
             "type": "main",
             "index": 0
           }
@@ -84,6 +117,17 @@
         [
           {
             "node": "Update interview score in Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Verify signature",
             "type": "main",
             "index": 0
           }

@@ -9,18 +9,19 @@ TalentLens sends platform events to n8n. n8n then calls TalentLens back to write
 
 ## Setup
 
-1. **n8n environment** (self-hosted; on n8n Cloud, use Variables instead):
-   ```
-   TALENTLENS_URL=https://your-talentlens-domain      # no trailing slash
-   TALENTLENS_SHARED_SECRET=<long random string>
-   NODE_FUNCTION_ALLOW_BUILTIN=crypto                 # Code nodes use HMAC
-   N8N_BLOCK_ENV_ACCESS_IN_NODE=false                 # Code nodes read $env
-   ```
-2. **Import** both files: Workflows → Import from file. Activate them.
-3. **TalentLens → Admin → Integrations → n8n**:
-   - `webhook_base_url`: the production webhook base URL, e.g. `https://n8n.example.com/webhook`. The platform posts to `<base>/<event>`, for example `…/webhook/application.created`.
-   - `shared_secret`: the same value as `TALENTLENS_SHARED_SECRET`.
-4. **Google**: the platform needs the Google OAuth client set up (Admin → Integrations → Google). Each employer connects their own account in Settings → Connected.
+Works on n8n Cloud and self-hosted n8n. No environment variables are needed.
+
+1. **Import** both files: Workflows → Import from file (or paste the JSON onto the canvas).
+2. In each workflow, open the **Settings** node (second node) and set:
+   - `talentlens_url`: your TalentLens address, no trailing slash, e.g. `https://talentlens-beta-dusky.vercel.app`.
+   - `shared_secret`: a long random string (`openssl rand -hex 32`). Use the same value in both workflows.
+3. **Publish/activate** both workflows. Open the webhook node, switch to **Production URL**, and copy the part before `/application.created`, e.g. `https://you.app.n8n.cloud/webhook`.
+4. **TalentLens → Admin → Integrations → n8n**:
+   - `webhook_base_url`: the address from step 3. The platform posts to `<base>/<event>`, for example `…/webhook/application.created`.
+   - `shared_secret`: the same value as in the Settings nodes.
+5. **Google**: the platform needs the Google OAuth client (Admin → Integrations → Google). Each employer connects their own account in Settings → Connected.
+
+The Code nodes use Node's `crypto` module, which n8n Cloud allows. Self-hosted n8n needs `NODE_FUNCTION_ALLOW_BUILTIN=crypto`.
 
 ## Signing
 
