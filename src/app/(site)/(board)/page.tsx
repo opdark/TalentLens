@@ -165,7 +165,9 @@ export default async function JobBoard({ searchParams }: { searchParams: Promise
             </article>
           );
         })}
-        {jobs.length === 0 ? <div className={s.empty}>No roles match these filters</div> : null}
+        {jobs.length === 0 ? (
+          <div className={s.empty}>No jobs on TalentLens match these filters{showWeb && web.total > 0 ? ". See matching jobs from the web below." : "."}</div>
+        ) : null}
         {total > 0 ? (
           <Suspense>
             <UrlPager page={page} size={size} total={total} />
