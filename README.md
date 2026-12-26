@@ -2,6 +2,8 @@
 
 **AI that helps candidates prepare and helps employers hire fairly. People make the decisions.**
 
+**Live:** https://talentlens-beta-dusky.vercel.app · **Repo:** https://github.com/opdark/TalentLens
+
 Hiring in any sector (healthcare, sales, farming, logistics, tech and more) still starts with a pile of CVs and a first round that is slow, inconsistent and easy to game. Candidates rarely get to practise, or hear back why they didn't move on.
 
 TalentLens gives:
@@ -12,15 +14,15 @@ TalentLens gives:
 
 | For | Features |
 |---|---|
-| Candidates | Job board with sector search · CV check (fit score, gaps, suggested edits) · Practice interviews (voice, always-on mic, no interruptions) · Points with a free monthly allowance and top-ups · Shared interview report |
-| Employers | Upload a JD (PDF, Word, Markdown) → AI detects the domain, expert persona, key terms and licences to verify · Interview designer (conversation, spoken multiple-choice, video scenario; live vs practice difficulty) · AI CV screening and pipeline · Shortlist → booking link + live interview invite · Reports with evidence, PDF/TXT downloads, and share links for candidates |
-| Interviews | Questions generated per candidate for the same competency · Experts per domain · 2–3 sentences per turn, plain words · 15 s locked transitions between phases · Connection-strength tracking with pause and reconnect · Live proctoring: one face in focus, external monitor blocked; no video leaves the device |
+| Candidates | Job board with sector search · CV check (fit score, gaps, suggested edits) · Practice interviews (voice, always-on mic, no interruptions, 16 languages with Gemini Live) · 100 free welcome points, then top-ups · Shared interview report |
+| Employers | Upload a JD (PDF, Word, Markdown), paste it, or describe the job by voice → AI detects the domain, expert persona, key terms and licences to verify · Interview designer (conversation, spoken multiple-choice, video scenario; live vs practice difficulty) · AI CV screening and pipeline · Shortlist → booking link + live interview invite · Reports with evidence, PDF/TXT downloads, and share links for candidates |
+| Interviews | A warm welcome, then questions prepared per candidate for the same competency, adapted to each answer · Experts per domain · 2–3 sentences per turn, plain words · 15 s locked transitions between phases · Connection-strength tracking with pause and reconnect · Live proctoring: one face in focus, external monitor blocked; no video leaves the device |
 | Platform admins | Employer approvals and demo leads → pre-approved workspaces · Clients and usage (cost, revenue, margin per client, daily spend cap) · Editable plans, point rates and packs · Integrations (encrypted keys, one active payment provider) · AI agent configuration |
-| Everyone | Dark mode · Installable app (PWA) with an offline page · Mobile-first layouts |
+| Everyone | Connect Claude, ChatGPT or Cursor to your account (MCP) · Dark mode · Installable app (PWA) with an offline page · Mobile-first layouts |
 
 ## AI orchestration
 
-Five agents run behind one gateway (`src/lib/ai/gateway.ts`). It records the cost of every call per client, enforces a platform-wide daily budget, and is provider-agnostic (DeepSeek by default; OpenAI, Anthropic and Moonshot supported).
+Six agents run behind one gateway (`src/lib/ai/gateway.ts`). It records the cost of every call per client, enforces a platform-wide daily budget, and is provider-agnostic (DeepSeek by default; OpenAI, Anthropic and Moonshot supported).
 
 | Agent | Job |
 |---|---|
@@ -29,6 +31,7 @@ Five agents run behind one gateway (`src/lib/ai/gateway.ts`). It records the cos
 | Evaluator | Scores each phase against its rubric, with quoted evidence |
 | Reporter | Writes the employer report and the candidate-safe summary |
 | Scenario writer | Writes one realistic video scenario per role |
+| Job writer | Turns an employer's spoken job notes into a job description |
 
 The interviewer's context is layered:
 1. platform rules
@@ -40,7 +43,7 @@ The interviewer's context is layered:
 
 Layers 1–3 form a stable prefix that providers cache, which keeps long interviews accurate and cheap.
 
-**Voice:** speech-to-text runs in the browser (free and always on); text-to-speech uses Smallest.ai, cached per sentence, with the browser voice as a fallback.
+**Voice:** the admin picks a service per purpose (Admin → AI agents → Speech and voice), cheapest by default. Interview speech-to-text runs in the browser (free, always on). The interviewer's voice is the browser voice by default, with Smallest.ai or Gemini 3.8 Live as options, cached per sentence and each other's fallback. With Gemini Live, candidates can pick and switch between 16 interview languages. Spoken job notes are transcribed by DeepSeek, with the browser as fallback.
 
 **Automation:** n8n workflows (`n8n/`) save each CV to the employer's Google Drive and log applicants in Google Sheets, tagged by fit level. Cal.com handles interview booking.
 
@@ -57,26 +60,83 @@ npm run dev             # http://localhost:3000
 
 Locally, AI, voice, SMS and payments run as realistic mocks until you add keys in **Admin → Integrations**, so every flow works offline.
 
-Demo accounts (password `TalentLens!2026`):
+Sign in with any demo account below.
+
+**Tests:** `npm test`. Covers the points ledger (including concurrency), payment crediting, webhook signatures, OAuth (Google state and the MCP authorization server), the MCP protocol and multilingual translation.
+
+## Default configuration
+
+These come from `supabase/seed.sql` (platform settings) and `scripts/seed-demo.ts` (demo data), locally and in production.
+
+**Demo accounts.** The password for all of them is `TalentLens!2026`. Change it on any public deployment: Supabase → Authentication → Users.
 
 | Account | Role |
 |---|---|
-| ama@candidate.example | Candidate |
-| hiring@northwind.example | Employer (tech) |
-| hr@korlehealth.example | Employer (healthcare) |
-| jobs@harbourline.example | Employer (logistics and agriculture) |
-| owner@kora.example | Employer awaiting approval |
 | admin@talentlens.example | Platform admin |
+| hiring@northwind.example | Employer, Northwind Payments (tech) |
+| hr@korlehealth.example | Employer, Korle Health (healthcare) |
+| jobs@harbourline.example | Employer, Harbourline (logistics and agriculture) |
+| owner@kora.example | Employer awaiting approval |
+| ama@candidate.example | Candidate with CV and practice history |
+| kwame@candidate.example | Candidate |
+| new@candidate.example | New candidate |
 
-**Tests:** `npm test`. Covers the points ledger (including concurrency), payment crediting, webhook signatures and OAuth state.
+**Platform defaults** (all editable by the admin):
+
+| Setting | Default |
+|---|---|
+| AI provider | DeepSeek (`deepseek-chat`) for all six agents |
+| Interview voice | Browser voice. Smallest.ai and Gemini 3.8 Live are optional |
+| Interview speech-to-text | Browser |
+| Job-by-voice transcription | DeepSeek, with the browser as fallback |
+| Candidate points | 100 free welcome points (once). Practice costs 50 (TalentLens job) or 70 (job from the web). CV check costs 10 |
+| Point packs | Starter 100 pts / $3 · Plus 300 / $8 · Pro 1,000 / $24 |
+| Employer plans | Free trial · Starter $49/mo · Growth $199/mo · Enterprise (custom) |
+| Practice limits | 2 attempts per job, 24 h cooldown |
+| Pause between phases | 15 s |
+| AI daily spend cap | $15 across the platform |
+| Mocks | On locally. In production only if `TL_ALLOW_MOCKS=true` |
+
+**Environment variables** (`.env.example`):
+
+| Name | What |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon key (legacy API keys tab) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service_role key. Server only |
+| `APP_ENCRYPTION_KEY` | 32 random bytes, base64. Encrypts integration keys. Keep it stable: changing it makes saved keys unreadable |
+| `NEXT_PUBLIC_APP_URL` | The public URL, without a trailing slash. Also the OAuth issuer for chat apps |
+| `TL_ALLOW_MOCKS` | `true` makes services without a key use stand-ins instead of failing |
+
+Provider keys (DeepSeek, Smallest.ai, Gemini, payments, SMTP, Google, Cal.com, n8n) aren't environment variables. They're entered in **Admin → Integrations** and stored encrypted.
 
 ## Connect a chat app (MCP)
 
-Every account can connect Claude, ChatGPT, Cursor or any MCP client to TalentLens at `https://<your-domain>/api/mcp`.
+Every account can connect Claude, ChatGPT, Cursor or any MCP client to TalentLens. The server address is:
 
-- **Claude.ai and ChatGPT:** add a custom connector with that address. The app signs in through TalentLens (OAuth 2.1 with PKCE, dynamic client registration or client metadata documents), and the user chooses **Read** or **Read and change** on the consent screen.
-- **Claude Code, Cursor and other tools:** create an access key under **Chat apps** (employer Settings, candidate My account, or admin sidebar), optionally allowing changes, then:
-  `claude mcp add --transport http talentlens https://<your-domain>/api/mcp --header "Authorization: Bearer tl_…"`
+```
+https://talentlens-beta-dusky.vercel.app/api/mcp
+```
+
+It's also shown with a Copy button under **Chat apps**: employer Settings → Chat apps, candidate My account → Chat apps, or Chat apps in the admin sidebar.
+
+**Claude.ai (custom connector)**
+1. In Claude, open **Settings → Connectors → Add custom connector**.
+2. Name it `TalentLens` and paste the server address. Leave the advanced OAuth fields empty: Claude registers itself.
+3. Click **Connect**. TalentLens opens. Sign in, choose **Read**, or also tick **Make changes** (employers and admins), then **Allow**.
+4. Back in Claude, enable the connector in a chat and ask, for example, "Who are my top candidates for the Data Analyst role?"
+
+**ChatGPT:** Settings → Connectors (developer mode) → Create, then paste the same address with authentication set to OAuth. The sign-in and consent steps are the same.
+
+**Claude Code, Cursor and other tools that use a key**
+1. Under **Chat apps**, click **Create key**, name it, and optionally tick **Allow changes**.
+2. Copy the key. It's shown once. Then:
+   ```bash
+   claude mcp add --transport http talentlens https://talentlens-beta-dusky.vercel.app/api/mcp --header "Authorization: Bearer tl_…"
+   ```
+   Or paste the "Config file" snippet into the tool's MCP settings.
+
+**What each role can do**
 
 | Role | Read | Change (only if allowed) |
 | --- | --- | --- |
@@ -84,7 +144,9 @@ Every account can connect Claude, ChatGPT, Cursor or any MCP client to TalentLen
 | Candidate | `my_applications`, `my_practice_interviews`, `get_practice_feedback`, `my_points` | none |
 | Platform admin | `platform_overview`, `list_companies`, `ai_usage` | `approve_company`, `reject_company`, `request_company_info` |
 
-Change tools run the same server actions as the app's buttons, as that user, so every rule, limit, email and audit entry applies. Connections and keys are listed under Chat apps and can be removed at any time. `NEXT_PUBLIC_APP_URL` must be the public URL: it's the OAuth issuer.
+Change tools run the same server actions as the app's buttons, as that user, so every rule, limit, email and audit entry applies. The chat app asks before each change. Connected apps and keys are listed under Chat apps and can be disconnected at any time.
+
+**Under the hood:** stateless Streamable HTTP at `/api/mcp`, plus an OAuth 2.1 authorization server built into the app: discovery at `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server`, dynamic client registration, client ID metadata documents, PKCE (S256), and rotating refresh tokens. `NEXT_PUBLIC_APP_URL` must match the public URL, because it's the OAuth issuer.
 
 ## Tech
 
@@ -96,4 +158,4 @@ Change tools run the same server actions as the app's buttons, as that user, so 
 - MediaPipe face detection
 - Vercel hosting
 
-Architecture rules, the route map and the build log are in `BUILD_PLAN.md`; decisions are in `DECISIONS.md`; deployment is in `DEPLOY.md`.
+Architecture rules, the route map and the build log are in `BUILD_PLAN.md`; decisions are in `DECISIONS.md`; deployment and redeployment are in `DEPLOY.md`.
