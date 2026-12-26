@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Combobox, InfoTip } from "@/components/ui";
 import { shortDate } from "@/lib/candidate/format";
 import { cvCheckAction } from "@/app/cv-check/actions";
@@ -88,6 +89,18 @@ export function CvCheckForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const short = balance < cost;
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  // Keep ?job= in step with the picker so the breadcrumb (rendered on the server) follows the chosen job.
+  function pickJob(id: string) {
+    setJobId(id);
+    const q = new URLSearchParams(params.toString());
+    if (id) q.set("job", id);
+    else q.delete("job");
+    const qs = q.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }
   const job = jobs.find((j) => j.id === jobId);
 
   if (busy) return <AiAtWork title={job ? `Checking your fit for ${job.title}` : "Checking your CV"} />;
@@ -107,7 +120,7 @@ export function CvCheckForm({
                 placeholder="Search open jobs"
                 options={[{ value: "", label: "General check" }, ...jobs.map((j) => ({ value: j.id, label: `${j.title} · ${j.org}` }))]}
                 value={[jobId]}
-                onChange={(v) => setJobId(v[0] ?? "")}
+                onChange={(v) => pickJob(v[0] ?? "")}
                 fullWidth
               />
             </div>
