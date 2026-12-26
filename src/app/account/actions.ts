@@ -7,6 +7,7 @@ import { db, supabaseAuth } from "@/lib/supabase/server";
 import { deleteCv, saveCv, setDefaultCv, UserError } from "@/lib/candidate/cvs";
 import { sendPhoneCode, verifyPhoneCode } from "@/lib/candidate/phone";
 import { createCheckout, verifyAndCredit } from "@/lib/payments";
+import { parseCheckout } from "@/lib/payments/credit";
 
 export type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 
@@ -91,12 +92,17 @@ export async function deleteCvAction(cvId: string): Promise<Result> {
   }
 }
 
-/** Creates a checkout with the active payment provider and sends the candidate there. */
-export async function checkoutAction(packId: string): Promise<Result> {
+/**
+ * Creates a checkout with the active payment provider and sends the candidate there.
+ * Takes a pack ({ packId }) or a custom amount ({ amount } in USD); the server works out the points.
+ */
+export async function checkoutAction(input: unknown): Promise<Result> {
   let url: string;
   try {
     const p = await me();
-    const r = await createCheckout({ userId: p.id, email: p.email, packId: String(packId) });
+    const parsed = parseCheckout(input);
+    if (!parsed.ok) return { ok: false, error: parsed.error };
+    const r = await createCheckout({ userId: p.id, email: p.email, ...parsed.data });
     url = r.url;
   } catch (e) {
     return fail(e);

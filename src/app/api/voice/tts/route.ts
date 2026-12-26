@@ -8,7 +8,8 @@ import { getTurns } from "@/lib/interview/engine";
 export const dynamic = "force-dynamic";
 
 const MAX_CHARS = 600;
-const MAX_CALLS_PER_SESSION = 120;
+// Each MCQ uses 1 + one per option, so allow plenty; cost is still metered per character and capped daily.
+const MAX_CALLS_PER_SESSION = 400;
 const LETTERS = "ABCDEFGH";
 
 const norm = (s: string) => s.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();

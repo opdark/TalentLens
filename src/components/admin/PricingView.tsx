@@ -2,7 +2,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Drawer, Field, Modal, Pager, Select, useConfirm, usePager, useToast } from "@/components/ui";
-import { deletePack, savePack, savePlan, savePracticeSettings, setPointRate } from "@/app/admin/pricing/actions";
+import { deletePack, savePack, savePlan, savePracticeSettings, setPointRate, setPointsPerUsd } from "@/app/admin/pricing/actions";
 import { Icon, Pill } from "./bits";
 
 type Limits = { jobs?: number | null; interviews?: number | null; cv_screens?: number | null; seats?: number | null };
@@ -38,11 +38,26 @@ const pts = (n: number) => `${n.toLocaleString("en-US")} pts`;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const numOrNull = (s: string) => (s.trim() === "" ? null : Number(s));
 
-export function PricingView({ plans, packs, rates, practice, initialTab }: { plans: PlanRow[]; packs: PackRow[]; rates: Rates; practice: Practice; initialTab: "plans" | "candidates" }) {
+export function PricingView({
+  plans,
+  packs,
+  rates,
+  pointsPerUsd,
+  practice,
+  initialTab,
+}: {
+  plans: PlanRow[];
+  packs: PackRow[];
+  rates: Rates;
+  pointsPerUsd: number;
+  practice: Practice;
+  initialTab: "plans" | "candidates";
+}) {
   const [tab, setTab] = useState(initialTab);
   const [plan, setPlan] = useState<PlanRow | "new" | null>(null);
   const [pack, setPack] = useState<PackRow | "new" | null>(null);
   const [rate, setRate] = useState<keyof Rates | null>(null);
+  const [perUsd, setPerUsd] = useState(false);
   const pg = usePager(plans);
   const pk = usePager(packs);
 
@@ -176,6 +191,47 @@ export function PricingView({ plans, packs, rates, practice, initialTab }: { pla
               </table>
             </div>
           </section>
+          <section className="ap-sec" style={{ maxWidth: 720 }} aria-labelledby="cu-title">
+            <h2 id="cu-title" className="tl-h2">
+              Custom amounts
+            </h2>
+            <div className="tl-table-wrap">
+              <table className="tl-table">
+                <thead>
+                  <tr>
+                    <th>Rate</th>
+                    <th>Points</th>
+                    <th>
+                      <span className="tl-sr-only">Action</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="ad-row-btn" onClick={() => setPerUsd(true)}>
+                    <td>
+                      <span className="ad-name">Per $1</span>
+                    </td>
+                    <td className="ad-num" data-testid="points-per-usd">
+                      {pts(pointsPerUsd)}
+                    </td>
+                    <td style={{ textAlign: "right" }}>
+                      <button
+                        type="button"
+                        className="tl-btn tl-btn-secondary tl-btn-sm"
+                        aria-label="Edit points per $1"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPerUsd(true);
+                        }}
+                      >
+                        Edit
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
           <section className="ap-sec" aria-labelledby="pk-title">
             <h2 id="pk-title" className="tl-h2">
               Top-up packs
@@ -234,6 +290,7 @@ export function PricingView({ plans, packs, rates, practice, initialTab }: { pla
       {plan ? <PlanDrawer key={plan === "new" ? "new" : plan.id} plan={plan === "new" ? null : plan} onClose={() => setPlan(null)} /> : null}
       {pack ? <PackDrawer key={pack === "new" ? "new" : pack.id} pack={pack === "new" ? null : pack} onClose={() => setPack(null)} /> : null}
       {rate ? <RateModal action={rate} points={rates[rate]} onClose={() => setRate(null)} /> : null}
+      {perUsd ? <PerUsdModal points={pointsPerUsd} onClose={() => setPerUsd(false)} /> : null}
     </>
   );
 }
@@ -346,6 +403,41 @@ function RateModal({ action, points, onClose }: { action: keyof Rates; points: n
       >
         <Field label="Points" error={err || undefined}>
           <input type="number" min={0} value={v} onChange={(e) => (setV(e.target.value), setErr(""))} />
+        </Field>
+      </Modal>
+      {ask.element}
+    </>
+  );
+}
+
+function PerUsdModal({ points, onClose }: { points: number; onClose: () => void }) {
+  const { ask, busy, err, setErr, run } = useSaver();
+  const [v, setV] = useState(String(points));
+  const n = Number(v);
+  const save = async () => {
+    if (v.trim() === "" || !Number.isInteger(n) || n < 1) return setErr("Enter a whole number of 1 or more.");
+    if (!(await ask({ title: "Change custom amount rate?", body: "Applies to new purchases only. Packs keep their points.", confirmLabel: "Change" }))) return;
+    run(() => setPointsPerUsd(n), onClose);
+  };
+  return (
+    <>
+      <Modal
+        open
+        onClose={onClose}
+        title="Points per $1"
+        footer={
+          <>
+            <button type="button" className="tl-btn tl-btn-secondary" onClick={onClose}>
+              Cancel
+            </button>
+            <button type="button" className="tl-btn tl-btn-primary" disabled={busy} aria-busy={busy} onClick={save}>
+              Save
+            </button>
+          </>
+        }
+      >
+        <Field label="Points" help={Number.isFinite(n) && n > 0 ? `$10 buys ${pts(Math.floor(n * 10))}` : undefined} error={err || undefined}>
+          <input type="number" min={1} step={1} value={v} onChange={(e) => (setV(e.target.value), setErr(""))} data-testid="points-per-usd-input" />
         </Field>
       </Modal>
       {ask.element}

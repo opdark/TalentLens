@@ -452,7 +452,7 @@ export async function resume(l: Loaded, offlineMs: number) {
   await commit(l, st);
 }
 
-const PROCTOR_KINDS = new Set(["no_face", "multiple_faces", "out_of_focus", "tab_hidden", "external_monitor", "fullscreen_exit", "paste"]);
+const PROCTOR_KINDS = new Set(["no_face", "multiple_faces", "out_of_focus", "tab_hidden", "external_monitor", "fullscreen_exit", "window_blur", "looking_away", "paste"]);
 
 export async function recordProctor(l: Loaded, kind: string, detail: Record<string, unknown>) {
   if (l.session.kind !== "live") return;

@@ -301,6 +301,29 @@ export function ReconnectOverlay() {
   );
 }
 
+/** Blocks the interview while the candidate is out of full screen, on another tab or in another app. */
+export function AwayOverlay({ reason, live, canFullscreen, onReturn }: { reason: "fullscreen_exit" | "tab_hidden" | "window_blur"; live: boolean; canFullscreen: boolean; onReturn: () => void }) {
+  const title = reason === "fullscreen_exit" ? "You left full screen" : reason === "tab_hidden" ? "You left the interview" : "You switched to another app";
+  return (
+    <div className="tl-reconnect" role="alertdialog" aria-modal="true" aria-labelledby="away-title" aria-describedby="away-text" style={{ position: "fixed", zIndex: 90 }}>
+      <div className="tl-modal" style={{ alignItems: "center", textAlign: "center", gap: 12 }}>
+        <span style={{ width: 48, height: 48, borderRadius: 14, display: "grid", placeItems: "center", background: "var(--warn-tint)", color: "var(--warn-ink)" }} aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3" />
+          </svg>
+        </span>
+        <h2 id="away-title" style={{ margin: 0 }}>{title}</h2>
+        <p id="away-text" className="tl-muted" style={{ margin: 0, fontSize: 14, maxWidth: 340, lineHeight: 1.5 }}>
+          {live ? "Stay in full screen until the interview ends. The clock keeps running, and the employer will see that you left." : "Stay in full screen until the practice ends. The clock keeps running."}
+        </p>
+        <button type="button" className="tl-btn tl-btn-primary" onClick={onReturn} autoFocus style={{ marginTop: 4 }}>
+          {canFullscreen ? "Return to full screen" : "Continue"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function Notice({ tone, title, children, action }: { tone: "bad" | "warn" | "info"; title: string; children?: ReactNode; action?: ReactNode }) {
   const fg = tone === "bad" ? "var(--bad-ink)" : tone === "warn" ? "var(--warn-ink)" : "var(--info-ink)";
   const bg = tone === "bad" ? "var(--bad-tint)" : tone === "warn" ? "var(--warn-tint)" : "var(--info-tint)";

@@ -12,6 +12,8 @@ import { flutterwave } from "./providers/flutterwave";
 import { stripe } from "./providers/stripe";
 import { hubtel } from "./providers/hubtel";
 import { mock } from "./providers/mock";
+import { getSettings } from "@/lib/settings";
+import { CUSTOM_CURRENCY, parseCheckout, pointsForCents, type CheckoutInput } from "./credit";
 
 export type { PaymentProvider } from "./types";
 export { PaymentConfigError } from "./types";
@@ -46,24 +48,42 @@ async function activeProvider(): Promise<PaymentProvider> {
 /** Paystack allows only letters, digits, "-", "." and "="; this fits every provider. */
 export const newReference = () => `tl-${Date.now().toString(36)}-${randomBytes(6).toString("hex")}`;
 
+/** What is being bought, worked out on the server: a pack's fixed points, or floor(amount × points_per_usd). */
+export type Purchase = { packId: string | null; label: string; points: number; amountCents: number; currency: string };
+
+export async function resolvePurchase(input: CheckoutInput): Promise<Purchase> {
+  if ("packId" in input) {
+    const { data: pack } = await db().from("point_packs").select("*").eq("id", input.packId).eq("live", true).maybeSingle();
+    if (!pack) throw new PaymentConfigError("This pack is not available");
+    return { packId: pack.id, label: pack.name, points: pack.points, amountCents: pack.price_cents, currency: pack.currency.toUpperCase() };
+  }
+  const amountCents = Math.round(input.amount * 100);
+  const { points_per_usd } = await getSettings();
+  const points = pointsForCents(amountCents, Number(points_per_usd));
+  if (points < 1) throw new PaymentConfigError("This amount is too small to buy points");
+  return { packId: null, label: points.toLocaleString("en-US"), points, amountCents, currency: CUSTOM_CURRENCY };
+}
+
 /**
- * Creates a pending payment for a points pack and returns the hosted checkout URL.
+ * Creates a pending payment for a points pack or a custom amount and returns the hosted checkout URL.
+ * The points are fixed on the payment row here; credit_payment credits exactly that number.
  * In local dev with no provider key, returns a mock checkout URL (/api/payments/mock?reference=...).
  */
-export async function createCheckout(o: { userId: string; email: string; packId: string }): Promise<CheckoutResult> {
-  const { data: pack } = await db().from("point_packs").select("*").eq("id", o.packId).eq("live", true).maybeSingle();
-  if (!pack) throw new PaymentConfigError("This pack is not available");
+export async function createCheckout(o: { userId: string; email: string } & CheckoutInput): Promise<CheckoutResult> {
+  const parsed = parseCheckout("packId" in o ? { packId: o.packId } : { amount: o.amount });
+  if (!parsed.ok) throw new PaymentConfigError(parsed.error);
+  const buy = await resolvePurchase(parsed.data);
   const provider = await activeProvider();
   const reference = newReference();
-  const currency = pack.currency.toUpperCase();
+  const currency = buy.currency;
 
   const { error } = await db().from("payments").insert({
     user_id: o.userId,
     provider: provider.id,
     reference,
-    pack_id: pack.id,
-    points: pack.points,
-    amount_cents: pack.price_cents,
+    pack_id: buy.packId,
+    points: buy.points,
+    amount_cents: buy.amountCents,
     currency,
     status: "pending",
   });
@@ -74,10 +94,10 @@ export async function createCheckout(o: { userId: string; email: string; packId:
     const { url, providerRef } = await provider.initialize({
       reference,
       email: o.email,
-      amountCents: pack.price_cents,
+      amountCents: buy.amountCents,
       currency,
       callbackUrl,
-      metadata: { reference, user_id: o.userId, pack_id: pack.id, pack_name: pack.name, points: String(pack.points) },
+      metadata: { reference, user_id: o.userId, ...(buy.packId ? { pack_id: buy.packId } : {}), pack_name: buy.label, points: String(buy.points) },
     });
     await db()
       .from("payments")

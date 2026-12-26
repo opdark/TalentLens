@@ -49,10 +49,10 @@ export async function GET(req: NextRequest) {
   const css = await styles();
   if ("error" in r) return new NextResponse(page(`<h1>Test payment</h1><p>${esc(r.error ?? "")}</p>`, css), { status: r.status, headers: { "content-type": "text/html; charset=utf-8" } });
   const { pay } = r;
-  const pack = (pay.point_packs as { name: string } | null)?.name ?? "Points";
+  const packName = (pay.point_packs as { name: string } | null)?.name;
   const amount = `${pay.currency} ${(pay.amount_cents / 100).toFixed(2)}`;
   const done = pay.status !== "pending";
-  const body = `<span class="badge">Test payment</span><h1>${esc(pack)} pack</h1>
+  const body = `<span class="badge">Test payment</span><h1>${esc(packName ? `${packName} pack` : "Custom amount")}</h1>
 <p>No money moves. This page stands in for the payment provider while testing.</p>
 <div class="row"><span>Points</span><b>${pay.points}</b></div><div class="row"><span>Amount</span><b>${esc(amount)}</b></div>
 ${done ? `<p>This payment is already ${esc(pay.status === "success" ? "paid" : pay.status)}.</p><a class="tl-btn tl-btn-primary" href="${esc(`${env.appUrl}/account?tab=points&paid=${encodeURIComponent(pay.reference)}`)}">Back to points</a>` : `<form method="post" class="acts">

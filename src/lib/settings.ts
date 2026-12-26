@@ -9,6 +9,8 @@ export type PlatformSettings = {
   sponsored_practice_uses_employer_plan: boolean;
   daily_spend_cap_usd: number;
   phase_pause_seconds: number;
+  /** Points a custom top-up buys per US dollar (packs keep their own fixed points). */
+  points_per_usd: number;
 };
 
 const DEFAULTS: PlatformSettings = {
@@ -19,6 +21,7 @@ const DEFAULTS: PlatformSettings = {
   sponsored_practice_uses_employer_plan: true,
   daily_spend_cap_usd: 15,
   phase_pause_seconds: 15,
+  points_per_usd: 33,
 };
 
 export async function getSettings(): Promise<PlatformSettings> {

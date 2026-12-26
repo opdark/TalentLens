@@ -4,11 +4,12 @@ import { useState } from "react";
 import { useConfirm, useToast } from "@/components/ui";
 import { deleteAccountAction, saveProfileAction } from "@/app/account/actions";
 import { PhoneVerify } from "./PhoneVerify";
+import { PointsBalance, type CreditView } from "./BuyCredit";
 import s from "./candidate.module.css";
 
 export type ProfileView = { full_name: string; email: string; headline: string; location: string; phone: string; phoneVerified: boolean };
 
-export function ProfileTab({ p, freePoints }: { p: ProfileView; freePoints: number }) {
+export function ProfileTab({ p, freePoints, credit }: { p: ProfileView; freePoints: number; credit: CreditView }) {
   const toast = useToast();
   const ask = useConfirm();
   const router = useRouter();
@@ -16,6 +17,9 @@ export function ProfileTab({ p, freePoints }: { p: ProfileView; freePoints: numb
   const [verify, setVerify] = useState(false);
   return (
     <section aria-label="Profile" className={`${s.section} ${s.narrow}`}>
+      <div className="tl-card" aria-label="Points">
+        <PointsBalance v={credit} />
+      </div>
       <form
         className="tl-card"
         style={{ display: "flex", flexDirection: "column", gap: 20 }}

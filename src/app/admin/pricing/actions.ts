@@ -100,6 +100,20 @@ export async function setPointRate(input: z.input<typeof rateSchema>): Promise<A
   return { ok: true, message: `${p.data.action === "cv_review" ? "CV review" : "Practice interview"} now ${p.data.points} pts` };
 }
 
+const perUsdSchema = z.number().int("Use whole points.").min(1, "Use at least 1 point.").max(10_000);
+
+/** Points a custom top-up buys per US dollar. Packs keep their own fixed points. */
+export async function setPointsPerUsd(input: number): Promise<ActionResult> {
+  const admin = await requireAdmin();
+  const p = perUsdSchema.safeParse(input);
+  if (!p.success) return { ok: false, error: firstError(p.error) };
+  await setSetting("points_per_usd", p.data);
+  await audit(admin.id, "settings.points_per_usd", null, { points_per_usd: p.data });
+  revalidatePath("/admin/pricing");
+  revalidatePath("/account");
+  return { ok: true, message: `Custom amounts now ${p.data} pts per $1` };
+}
+
 const packSchema = z.object({
   id: z.string().uuid().nullable(),
   name: z.string().trim().min(2, "Enter a pack name.").max(40),

@@ -50,11 +50,22 @@ export function clock(at: string, start: string | null): string {
 export const EVENT_LABEL: Record<string, string> = {
   no_face: "No face in view",
   multiple_faces: "More than one face",
-  out_of_focus: "Left the interview window",
+  out_of_focus: "Face not clear",
   external_monitor: "Second screen detected",
   tab_hidden: "Switched tab",
+  fullscreen_exit: "Left full screen",
+  window_blur: "Switched to another app",
+  looking_away: "Looked away from the screen",
   connection_drop: "Connection dropped",
 };
+
+/** Event label with how long the candidate was away, when known (e.g. "Left full screen · 12 s"). */
+export function eventLabel(kind: string, detail: unknown): string {
+  const base = EVENT_LABEL[kind] ?? kind;
+  const sec = detail && typeof detail === "object" ? Number((detail as { seconds?: unknown }).seconds) : NaN;
+  if (!Number.isFinite(sec) || sec <= 0) return base;
+  return `${base} · ${sec >= 60 ? `${Math.floor(sec / 60)} min ${sec % 60} s` : `${sec} s`}`;
+}
 
 export type PhaseLine = { position: number; name: string; level: string; score: number | null; feedback: string | null; evidence: Evidence[] };
 
@@ -166,7 +177,7 @@ export async function buildReportPdf(b: ReportBundle, o: { sections: ReportSecti
     const flags = b.events.filter((e) => e.kind !== "connection_drop");
     const drops = b.events.filter((e) => e.kind === "connection_drop");
     w.text(flags.length ? `${flags.length} ${flags.length === 1 ? "flag" : "flags"} to review.` : "No flags. One screen, one face, in focus throughout.", { bold: true, color: flags.length ? C.warn : C.ok });
-    for (const e of b.events) w.text(`${clock(e.at, b.session.started_at)}  ${EVENT_LABEL[e.kind] ?? e.kind}${e.kind === "connection_drop" ? " (not counted against the candidate)" : ""}`, { size: 10, indent: 12 });
+    for (const e of b.events) w.text(`${clock(e.at, b.session.started_at)}  ${eventLabel(e.kind, e.detail)}${e.kind === "connection_drop" ? " (not counted against the candidate)" : ""}`, { size: 10, indent: 12 });
     if (drops.length && !flags.length) w.gap(2);
     w.gap(4);
     w.text("Flags are signals, not proof.", { size: 9, color: C.muted });

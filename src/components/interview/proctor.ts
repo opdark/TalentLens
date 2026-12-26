@@ -59,7 +59,27 @@ export function sharpness(video: HTMLVideoElement, canvas: HTMLCanvasElement, bo
 /** Below this the picture counts as out of focus. */
 export const SHARP_MIN = 40;
 
-export type FrameCheck = { faces: number; sharp: boolean; sharpness: number; box: { x: number; y: number; w: number; h: number } | null };
+export type FrameCheck = { faces: number; sharp: boolean; sharpness: number; box: { x: number; y: number; w: number; h: number } | null; lookingAway: boolean };
+
+type Pt = { x: number; y: number };
+/**
+ * Head pose from the detector's keypoints (eyes, nose, mouth; normalised 0–1). A head turned to the
+ * side moves the nose off the line between the eyes; a head tilted down or up moves it towards the
+ * mouth or the eyes. It's a proxy for gaze (eyes alone can't be tracked by this model), tuned loose
+ * so normal small movements don't count.
+ */
+export function headTurned(kp: Pt[] | undefined): boolean {
+  if (!kp || kp.length < 4) return false;
+  const [re, le, nose, mouth] = kp;
+  const eyeDist = Math.hypot(le.x - re.x, le.y - re.y);
+  if (eyeDist < 0.01) return false;
+  const midX = (re.x + le.x) / 2;
+  const midY = (re.y + le.y) / 2;
+  const yaw = (nose.x - midX) / eyeDist; // ~0 facing the camera, ±0.5+ turned well aside
+  const span = mouth.y - midY;
+  const pitch = span > 0.005 ? (nose.y - midY) / span : 0.5; // ~0.5 level; →1 looking down, →0 looking up
+  return Math.abs(yaw) > 0.38 || pitch > 0.85 || pitch < 0.18;
+}
 
 export async function checkFrame(video: HTMLVideoElement, canvas: HTMLCanvasElement): Promise<FrameCheck> {
   const fd = await loadFaceDetector();
@@ -68,7 +88,8 @@ export async function checkFrame(video: HTMLVideoElement, canvas: HTMLCanvasElem
   const b = dets[0]?.boundingBox;
   const box = b ? { x: b.originX, y: b.originY, w: b.width, h: b.height } : null;
   const s = sharpness(video, canvas, box ?? undefined);
-  return { faces: dets.length, sharp: s >= SHARP_MIN, sharpness: Math.round(s), box };
+  const lookingAway = dets.length === 1 && headTurned(dets[0].keypoints as Pt[] | undefined);
+  return { faces: dets.length, sharp: s >= SHARP_MIN, sharpness: Math.round(s), box, lookingAway };
 }
 
 /** True when the device has more than one screen attached. */

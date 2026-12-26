@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { Combobox } from "@/components/ui";
 import { shortDate } from "@/lib/candidate/format";
 import { cvCheckAction } from "@/app/cv-check/actions";
-import { FileIcon, UploadCvButton } from "./CvsTab";
+import { FileIcon } from "./CvsTab";
+import { CvDrop } from "./CvDrop";
 import s from "./candidate.module.css";
 
 type Cv = { id: string; file_name: string; is_default: boolean; created_at: string };
@@ -83,10 +84,7 @@ export function CvCheckForm({
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
       <section className="tl-card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-        <div className={s.head}>
-          <h2 className="tl-h2">Your CV</h2>
-          <UploadCvButton label={cvs.length ? "Upload new" : "Upload your CV"} className={cvs.length ? "tl-btn tl-btn-secondary tl-btn-sm" : "tl-btn tl-btn-primary"} onDone={(c) => setCvId(c.id)} />
-        </div>
+        <h2 className="tl-h2">Your CV</h2>
         {cvs.length ? (
           <div role="radiogroup" aria-label="Your CVs" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             {cvs.map((c) => (
@@ -101,11 +99,8 @@ export function CvCheckForm({
               </label>
             ))}
           </div>
-        ) : (
-          <p className="tl-muted" style={{ margin: 0, fontSize: 14 }}>
-            PDF, Word, Markdown or text, up to 8 MB.
-          </p>
-        )}
+        ) : null}
+        <CvDrop onDone={(c) => setCvId(c.id)} />
       </section>
 
       <section className="tl-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>

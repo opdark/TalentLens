@@ -161,3 +161,91 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* CV drop zone (CvDrop) */
+.drop {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dropZone,
+.dropRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+  transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease), box-shadow var(--t-med) var(--ease);
+}
+.dropZone {
+  border: 1.5px dashed var(--line-strong);
+  background: var(--soft);
+  cursor: pointer;
+}
+.dropZone:hover {
+  border-color: var(--accent-line);
+  background: var(--hover);
+}
+.dropZone:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-tint);
+}
+.dropRow {
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+}
+.dropOver,
+.dropOver:hover {
+  border-color: var(--accent);
+  border-style: solid;
+  background: var(--accent-tint);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.dropBad {
+  border-color: var(--bad-line);
+}
+.dropIcon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-tint);
+  color: var(--accent-text);
+}
+.dropOver .dropIcon {
+  background: var(--surface);
+}
+.dropMeta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.dropName {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dropLink {
+  color: var(--accent-text);
+}
+.dropSub {
+  font-size: 12px;
+  color: var(--muted);
+}
+.dropZone .dropName {
+  white-space: normal;
+}

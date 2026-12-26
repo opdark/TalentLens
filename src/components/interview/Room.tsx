@@ -6,7 +6,8 @@ import { LogoMark, Signal, ThemeToggle, useConfirm } from "@/components/ui";
 import type { SessionView } from "@/lib/interview/types";
 import { ClockIcon, ListIcon, PlayIcon, ReplayIcon, TickIcon } from "./icons";
 import { measureRtt, signalLevel } from "./media";
-import { Bubble, CompactStepper, fmt, LOOK, MicPill, Notice, Orb, ReconnectOverlay, StateLabel, Stepper, TimerRing, TranscriptDrawer, TransitionStage, type OrbMode } from "./parts";
+import { Bubble, CompactStepper, fmt, LOOK, MicPill, Notice, Orb, AwayOverlay, ReconnectOverlay, StateLabel, Stepper, TimerRing, TranscriptDrawer, TransitionStage, type OrbMode } from "./parts";
+import { useFocusLock } from "./useFocusLock";
 import { useLiveProctor } from "./useLiveProctor";
 import { isConfirmWord, parseChoice, speechSupported, useListener, useSpeaker } from "./voice";
 import "./interview.css";
@@ -44,7 +45,7 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
   const timeoutAsked = useRef<string | null>(null);
   const nextAsked = useRef<number | null>(null);
   const live = view.kind === "live";
-  const { videoRef: selfRef, face: proctorFace, notice: proctorNotice, dismiss: dismissNotice } = useLiveProctor(view.id, live && view.status === "in_progress");
+  const { videoRef: selfRef, face: proctorFace, notice: proctorNotice, dismiss: dismissNotice } = useLiveProctor(view.id, view.status === "in_progress", live);
 
   const apply = useCallback((v: SessionView) => {
     setView(v);
@@ -154,6 +155,16 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
   /* ---------- prompts ---------- */
   const prompt = view.prompt;
   const inProgress = view.status === "in_progress";
+  // Full screen for the whole session; leaving it (or the tab/app) blocks the room until the candidate returns.
+  const lock = useFocusLock({ sessionId: view.id, active: started && inProgress, live });
+  const away = lock.away;
+  useEffect(() => {
+    if (!away) return;
+    // Stop talking while they're away; repeat the current line when they come back.
+    readToken.current++;
+    cancelSpeech();
+    spokenKey.current = null;
+  }, [away, cancelSpeech]);
   const tr = view.transition;
   const promptKey = !inProgress ? `s:${view.status}` : tr ? `t:${tr.from}` : prompt.type === "question" ? `q:${view.current}:${prompt.text}` : prompt.type === "mcq" ? `m:${view.current}:${prompt.index}` : prompt.type === "video" ? `v:${view.current}` : "none";
 
@@ -176,7 +187,7 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
   );
 
   useEffect(() => {
-    if (!started || net.offline || spokenKey.current === promptKey) return;
+    if (!started || net.offline || away || spokenKey.current === promptKey) return;
     spokenKey.current = promptKey;
     readToken.current++;
     const run = async () => {
@@ -185,6 +196,7 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
       setVoiceNote(null);
       if (view.status === "completed") {
         if (view.closing) await speak(view.closing);
+        void lock.exit();
         router.replace(`/interview/${view.id}/feedback`);
         return;
       }
@@ -194,7 +206,7 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
       if (prompt.type === "video") setVideoState({ playing: false, plays: 0, caption: -1 });
     };
     void run();
-  }, [promptKey, started, net.offline, prompt, tr, view.status, view.closing, view.id, speak, readMcq, router]);
+  }, [promptKey, started, net.offline, away, prompt, tr, view.status, view.closing, view.id, speak, readMcq, router, lock]);
 
   /* ---------- actions ---------- */
   const submitAnswer = useCallback(
@@ -245,17 +257,16 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
   const canSpeakAnswer = started && inProgress && !tr && !net.offline && (prompt.type === "question" || prompt.type === "mcq");
   const listener = useListener({
     enabled: canSpeakAnswer && !muted && !typing && speechSupported(),
-    agentSpeaking: speaking,
-    agentText: spokenText,
+    agentSpeaking: speaking || reading >= 0,
+    // While options are read, echo can lag behind the current line: compare with the whole question.
+    agentText: prompt.type === "mcq" && reading >= 0 ? [prompt.question, ...prompt.options].join(" ") : spokenText,
     onStart: () => {
       // Barge-in: the candidate started talking, so the interviewer stops at once.
-      if (speaking) {
+      // Not while options are being read: noise or echo must not cut the list short. A spoken
+      // choice stops the reading in onTurn instead.
+      if (speaking && prompt.type !== "mcq") {
         readToken.current++;
         cancelSpeech();
-        if (prompt.type === "mcq") {
-          setReading(-1);
-          setRingStart((s) => s ?? Date.now());
-        }
       }
     },
     onTurn: (text) => {
@@ -263,11 +274,19 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
       if (prompt.type === "question") void submitAnswer(text);
       else if (prompt.type === "mcq") {
         const c = parseChoice(text, prompt.options);
+        const stopReading = () => {
+          if (reading < 0) return;
+          readToken.current++;
+          cancelSpeech();
+          setReading(-1);
+          setRingStart((s) => s ?? Date.now());
+        };
         if (pick != null && c == null && isConfirmWord(text)) void submitMcq(pick);
         else if (c != null) {
+          stopReading();
           setPick(c);
           setVoiceNote(null);
-        } else setVoiceNote(`Say ${prompt.options.map((_, i) => LETTERS[i]).join(", ").replace(/, ([^,]*)$/, " or $1")}.`);
+        } else if (reading < 0) setVoiceNote(`Say ${prompt.options.map((_, i) => LETTERS[i]).join(", ").replace(/, ([^,]*)$/, " or $1")}.`);
       }
     },
   });
@@ -278,18 +297,14 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
     }
   }, [listener.status]);
 
-  const mode: OrbMode = net.offline ? "paused" : busy && !speaking ? "thinking" : speaking ? "speaking" : muted && !typing ? "paused" : listener.hearing ? "answering" : "listening";
+  const mode: OrbMode = net.offline || away ? "paused" : busy && !speaking ? "thinking" : speaking ? "speaking" : muted && !typing ? "paused" : listener.hearing ? "answering" : "listening";
 
   const begin = async () => {
     // A click unlocks audio playback in the browser.
     try {
       window.speechSynthesis?.resume();
     } catch {}
-    if (live) {
-      try {
-        await document.documentElement.requestFullscreen?.();
-      } catch {}
-    }
+    await lock.enter();
     if (view.status === "ready") {
       const r = await call("start", {});
       if (!r) return;
@@ -314,6 +329,7 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
     readToken.current++;
     cancelSpeech();
     await call("end", {});
+    void lock.exit();
     router.replace(`/interview/${view.id}/feedback`);
   };
 
@@ -341,8 +357,8 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
   const turnsHere = view.turns;
   const lastTwo = turnsHere.slice(-2);
   const proctorOk = proctorFace === "ok" || proctorFace === "loading";
-  const boxColor = proctorFace === "ok" ? "var(--ok-ink)" : proctorFace === "two" ? "var(--bad-ink)" : proctorFace === "loading" ? "var(--muted)" : "var(--warn-ink)";
-  const boxLabel = { ok: "In focus", two: "Two faces", blur: "Blurred", none: "No face", loading: "Starting camera", off: "Camera off" }[proctorFace];
+  const boxColor = proctorFace === "ok" ? "var(--ok-ink)" : proctorFace === "two" ? "var(--bad-ink)" : proctorFace === "loading" || proctorFace === "off" ? "var(--muted)" : "var(--warn-ink)";
+  const boxLabel = { ok: "In focus", two: "Two faces", blur: "Blurred", none: "No face", away: "Look at the screen", loading: "Starting camera", off: "Camera off" }[proctorFace];
 
   const header = (
     <header className="tl-iv-head">
@@ -391,7 +407,7 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
     </header>
   );
 
-  const selfView = live && inProgress ? (
+  const selfView = inProgress ? (
     <div className="tl-iv-self" style={{ zIndex: 2 }}>
       <div className="tl-iv-self-frame">
         <video ref={selfRef} muted playsInline aria-label="Your camera" />
@@ -431,6 +447,7 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
             <h1 className="tl-h1">{view.status === "ready" ? "Ready when you are" : "Welcome back"}</h1>
             <p style={{ margin: 0, fontSize: 15, color: "var(--muted)", maxWidth: 460 }}>
               {view.status === "ready" ? `${view.phases.length} sections. Answer out loud or type. The Assistant waits until you finish.` : "Your answers are saved. Pick up where you left off."}
+              {lock.supported ? " It opens in full screen. Stay there until the end." : ""}
             </p>
             <button type="button" className="tl-btn tl-btn-primary tl-btn-lg" onClick={begin} aria-busy={busy} disabled={busy} data-testid="begin">
               {view.status === "ready" ? (live ? "Begin live interview" : "Begin interview") : "Continue"}
@@ -643,7 +660,7 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
         {notices}
         <section className="tl-card tl-iv-stage">
           {selfView}
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }} className={live ? "tl-iv-live-pad" : undefined}>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }} className="tl-iv-live-pad">
             <span className="tl-pill tl-pill-indigo">{cur?.name}</span>
             {sub ? <span style={{ fontSize: 13, color: "var(--muted)" }}>{sub}</span> : null}
             <span style={{ flex: 1 }} />
@@ -730,6 +747,7 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
       </div>
       <TranscriptDrawer open={showTranscript} onClose={() => setShowTranscript(false)} turns={turnsHere} name={view.candidateName} />
       {net.offline && inProgress ? <ReconnectOverlay /> : null}
+      {away && !net.offline && inProgress ? <AwayOverlay reason={away} live={live} canFullscreen={lock.supported} onReturn={() => void lock.enter()} /> : null}
       {ask.element}
     </div>
   );

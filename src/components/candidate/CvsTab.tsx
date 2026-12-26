@@ -1,10 +1,10 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { Pager, usePager, useConfirm, useToast } from "@/components/ui";
 import { shortDate } from "@/lib/candidate/format";
 import type { CvRow } from "@/lib/candidate/cvs";
-import { deleteCvAction, setDefaultCvAction, uploadCvAction } from "@/app/account/actions";
+import { deleteCvAction, setDefaultCvAction } from "@/app/account/actions";
+import { CvDrop } from "./CvDrop";
 import s from "./candidate.module.css";
 
 export const CV_ACCEPT = ".pdf,.docx,.md,.txt";
@@ -16,37 +16,6 @@ export const FileIcon = () => (
   </svg>
 );
 
-export function UploadCvButton({ label = "Upload new", onDone, className = "tl-btn tl-btn-primary" }: { label?: string; onDone?: (cv: { id: string; file_name: string }) => void; className?: string }) {
-  const toast = useToast();
-  const router = useRouter();
-  const [busy, setBusy] = useState(false);
-  return (
-    <label className={`${className} ${s.up}`} aria-busy={busy}>
-      {busy ? "Reading your CV…" : label}
-      <input
-        type="file"
-        accept={CV_ACCEPT}
-        aria-label="Upload a CV (PDF, Word, Markdown or text)"
-        disabled={busy}
-        onChange={async (e) => {
-          const f = e.target.files?.[0];
-          e.target.value = "";
-          if (!f) return;
-          setBusy(true);
-          const fd = new FormData();
-          fd.set("file", f);
-          const r = await uploadCvAction(fd);
-          setBusy(false);
-          if (!r.ok) return toast(r.error);
-          toast("CV uploaded");
-          onDone?.({ id: r.id, file_name: r.file_name });
-          router.refresh();
-        }}
-      />
-    </label>
-  );
-}
-
 export function CvsTab({ cvs }: { cvs: CvRow[] }) {
   const pg = usePager(cvs);
   const ask = useConfirm();
@@ -54,10 +23,8 @@ export function CvsTab({ cvs }: { cvs: CvRow[] }) {
   const router = useRouter();
   return (
     <section aria-label="CVs" className={s.section}>
-      <div className={s.head}>
-        <h2 className="tl-h2">CVs</h2>
-        <UploadCvButton />
-      </div>
+      <h2 className="tl-h2">CVs</h2>
+      <CvDrop />
       {cvs.length ? (
         <div className="tl-table-wrap">
           <div className="tl-table-scroll">
@@ -126,9 +93,9 @@ export function CvsTab({ cvs }: { cvs: CvRow[] }) {
           <Pager {...pg} />
         </div>
       ) : (
-        <div className="tl-card">
-          <div className={s.empty}>Upload your CV to check your fit and apply. PDF, Word, Markdown or text, up to 8 MB.</div>
-        </div>
+        <p className="tl-muted" style={{ margin: 0, fontSize: 14 }}>
+          Upload your CV to check your fit and apply.
+        </p>
       )}
       {ask.element}
     </section>

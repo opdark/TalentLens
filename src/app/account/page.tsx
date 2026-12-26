@@ -1,7 +1,8 @@
 import { requireRole } from "@/lib/auth";
 import { db } from "@/lib/supabase/server";
 import { ensureMonthlyFree, getBalance } from "@/lib/points";
-import { getSettings } from "@/lib/settings";
+import { getPointRate, getSettings } from "@/lib/settings";
+import type { CreditView } from "@/components/candidate/BuyCredit";
 import { listCvs } from "@/lib/candidate/cvs";
 import { listApplications, listLedger, listPractice, nextReset } from "@/lib/candidate/account";
 import { shortDate } from "@/lib/candidate/format";
@@ -23,6 +24,17 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const tab: AccountTab = (ACCOUNT_TABS.map((t) => t[0]) as string[]).includes(sp.tab ?? "") ? (sp.tab as AccountTab) : "applications";
   const settings = await getSettings();
 
+  /** Balance, packs and the custom-amount rate for the Buy credit modal (Profile and Points tabs). */
+  const credit = async (): Promise<CreditView> => {
+    const [bal, packs, practice, cv] = await Promise.all([
+      getBalance(profile.id),
+      db().from("point_packs").select("id, name, points, price_cents, currency, best_value").eq("live", true).order("sort"),
+      getPointRate("practice_interview"),
+      getPointRate("cv_review"),
+    ]);
+    return { ...bal, packs: packs.data ?? [], pointsPerUsd: Number(settings.points_per_usd), cost: { practice, cv } };
+  };
+
   let body: React.ReactNode = null;
   if (tab === "applications") {
     body = <ApplicationsTab apps={await listApplications(profile.id)} />;
@@ -33,6 +45,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   } else if (tab === "profile") {
     body = (
       <ProfileTab
+        credit={await credit()}
         freePoints={settings.candidate_free_points}
         p={{
           full_name: profile.full_name ?? "",
@@ -45,23 +58,17 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       />
     );
   } else {
-    const [bal, rates, packs, ledger] = await Promise.all([
-      getBalance(profile.id),
-      db().from("point_rates").select("action, points").order("points"),
-      db().from("point_packs").select("id, name, points, price_cents, currency, best_value").eq("live", true).order("sort"),
-      listLedger(profile.id),
-    ]);
+    const [cr, rates, ledger] = await Promise.all([credit(), db().from("point_rates").select("action, points").order("points"), listLedger(profile.id)]);
     body = (
       <PointsTab
         v={{
-          ...bal,
+          credit: cr,
           resetsOn: shortDate(nextReset()),
           emailVerified: !!profile.email_verified_at,
           phoneVerified: !!profile.phone_verified_at,
           phone: profile.phone ?? "",
           freePoints: settings.candidate_free_points,
           rates: rates.data ?? [],
-          packs: packs.data ?? [],
           ledger,
           paid: sp.paid ?? null,
         }}

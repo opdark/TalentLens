@@ -22,6 +22,7 @@ export default async function AdminPricingPage({ searchParams }: { searchParams:
       plans={(plans ?? []).map((p) => ({ ...p, limits: (p.limits ?? {}) as PlanRow["limits"] }))}
       packs={(packs ?? []) as PackRow[]}
       rates={{ cv_review: rate("cv_review", 10), practice_interview: rate("practice_interview", 50) }}
+      pointsPerUsd={Number(settings.points_per_usd)}
       practice={{
         candidate_free_points: settings.candidate_free_points,
         attempts_per_job: settings.attempts_per_job,

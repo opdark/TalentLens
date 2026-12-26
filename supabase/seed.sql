@@ -26,7 +26,8 @@ insert into platform_settings (key, value) values
   ('require_verification', 'true'),
   ('sponsored_practice_uses_employer_plan', 'true'),
   ('daily_spend_cap_usd', '15'),
-  ('phase_pause_seconds', '15');
+  ('phase_pause_seconds', '15'),
+  ('points_per_usd', '33');
 
 insert into integrations (id, category, name, status, is_active, config) values
   ('deepseek', 'ai', 'DeepSeek', 'needs_key', true, '{"base_url":"https://api.deepseek.com","default_model":"deepseek-chat"}'),
