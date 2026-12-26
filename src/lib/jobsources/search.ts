@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "@/lib/supabase/server";
 import { getSettings } from "@/lib/settings";
 import { SOURCES, sourceById } from "./index";
+import { locationOr, parseLocations } from "@/lib/location";
 import { ensureFresh, oldestPosted } from "./sync";
 
 export type WebJob = {
@@ -29,10 +30,10 @@ const clean = (s: string) =>
  * Cached web listings matching the board's role/location search, newest first, one per title+company.
  * Refreshes stale sources in the background; never throws (the board must keep working).
  */
-export async function searchWebJobs(f: { q?: string; loc?: string; remote?: boolean; page?: number; size?: number }): Promise<{ jobs: WebJob[]; total: number }> {
+export async function searchWebJobs(f: { q?: string; loc?: string; page?: number; size?: number }): Promise<{ jobs: WebJob[]; total: number }> {
   const q = clean(f.q ?? "");
-  const loc = clean(f.loc ?? "");
-  if (!q && !loc) return { jobs: [], total: 0 };
+  const locOr = locationOr(parseLocations(f.loc), { location: "location", remote: "remote.is.true" });
+  if (!q && !locOr) return { jobs: [], total: 0 };
   const size = Math.min(25, Math.max(1, f.size ?? 10));
   const page = Math.max(1, f.page ?? 1);
   try {
@@ -58,10 +59,8 @@ export async function searchWebJobs(f: { q?: string; loc?: string; remote?: bool
         query = query.or(`title.ilike.%${w}%,company.ilike.%${w}%,tags.cs.{"${w}"},tags.cs.{"${tag}"}`);
       }
     }
-    if (loc || f.remote) {
-      if (f.remote || /^remote$/i.test(loc)) query = query.eq("remote", true);
-      if (loc && !/^remote$/i.test(loc)) query = query.ilike("location", `%${loc}%`);
-    }
+    // One place or several ("Accra, Lagos, remote"): a listing matches any of them.
+    if (locOr) query = query.or(locOr);
     // Over-fetch a little so duplicates across feeds can be dropped without short pages.
     const { data, error } = await query.order("posted_at", { ascending: false, nullsFirst: false }).limit(300);
     if (error) throw error;

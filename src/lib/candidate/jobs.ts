@@ -1,4 +1,5 @@
 import "server-only";
+import { locationOr, parseLocations } from "@/lib/location";
 import { db } from "@/lib/supabase/server";
 import { DOMAINS } from "@/lib/candidate/domains";
 import { canUseJob, companyName } from "@/lib/jobsources/access";
@@ -23,7 +24,6 @@ export type BoardFilters = {
   q?: string;
   loc?: string;
   sectors?: string[];
-  remote?: boolean;
   practice?: boolean;
   level?: string;
   page?: number;
@@ -63,14 +63,11 @@ export async function listBoardJobs(f: BoardFilters): Promise<{ jobs: BoardJob[]
     ors.push(`key_terms.cs.{"${term}"}`);
     query = query.or(ors.join(","));
   }
-  const loc = clean(f.loc ?? "");
-  if (loc) {
-    if (/^remote$/i.test(loc)) query = query.eq("work_mode", "remote");
-    else query = query.ilike("location", `%${loc}%`);
-  }
+  // One place or several ("Accra, Lagos, remote"): a job matches any of them.
+  const locOr = locationOr(parseLocations(f.loc), { location: "location", remote: "work_mode.eq.remote" });
+  if (locOr) query = query.or(locOr);
   const sectors = (f.sectors ?? []).filter((s) => DOMAINS.includes(s));
   if (sectors.length) query = query.in("domain", sectors);
-  if (f.remote) query = query.eq("work_mode", "remote");
   if (f.practice) query = query.eq("practice_enabled", true).eq("status", "open").or(`closes_at.is.null,closes_at.gt.${nowIso}`);
   if (f.level && LEVELS.includes(f.level)) query = query.eq("seniority", f.level);
 
