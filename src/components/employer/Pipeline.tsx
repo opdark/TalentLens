@@ -138,7 +138,7 @@ export function CandidateDrawer({ app, onClose }: { app: AppRow; onClose: () => 
   };
 
   const activity: { what: string; when: string }[] = [{ what: "Applied", when: dateTime(app.applied_at) }];
-  if (app.fit_score != null) activity.push({ what: `Screened by AI: ${app.fit_score} · ${bandOf(app.fit_score, app.fit_band)} fit`, when: dateTime(app.applied_at) });
+  if (app.fit_score != null) activity.push({ what: `Screened by the Assistant: ${app.fit_score} · ${bandOf(app.fit_score, app.fit_band)} fit`, when: dateTime(app.applied_at) });
   if (app.session) activity.push({ what: "Shortlisted, interview link sent", when: dateTime(app.session.created_at) });
   if (app.booking?.status === "booked") activity.push({ what: "Interview booked", when: app.booking.starts_at ? dateTime(app.booking.starts_at) : "—" });
   if (app.report) activity.push({ what: `Interview completed · score ${app.report.overall_score}`, when: dateTime(app.report.created_at) });
@@ -184,7 +184,7 @@ export function CandidateDrawer({ app, onClose }: { app: AppRow; onClose: () => 
               </div>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>AI summary</h3>
+              <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>Assistant summary</h3>
               <p style={{ margin: 0, fontSize: 14, color: "var(--ink-2)", lineHeight: 1.55 }}>{app.screening.summary || "The summary appears after the CV is screened."}</p>
             </div>
             {app.status !== "rejected" && app.status !== "hired" ? (
@@ -209,7 +209,7 @@ export function CandidateDrawer({ app, onClose }: { app: AppRow; onClose: () => 
                     Reject
                   </button>
                 </div>
-                <span style={{ fontSize: 12, color: "var(--muted)" }}>AI recommends; you decide.</span>
+                <span style={{ fontSize: 12, color: "var(--muted)" }}>The Assistant recommends; you decide.</span>
               </div>
             ) : null}
           </div>

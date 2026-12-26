@@ -95,7 +95,7 @@ export function NewJob({ driveConnected }: { driveConnected: boolean }) {
         <section className="tl-card" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14, padding: "48px 24px", textAlign: "center" }} aria-live="polite">
           <span className="tl-loader"><span className="tl-loader-mark" /></span>
           <span style={{ fontSize: 16, fontWeight: 600 }}>Reading the job description</span>
-          <span className="tl-muted" style={{ fontSize: 13 }}>The AI is finding the domain, key terms and what to check.</span>
+          <span className="tl-muted" style={{ fontSize: 13 }}>The Assistant is finding the domain, key terms and what to check.</span>
           <div className="tl-progress tl-progress-indeterminate" style={{ width: 220 }}><span /></div>
         </section>
       ) : step === 1 ? (

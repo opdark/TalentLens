@@ -33,7 +33,7 @@ function bullets(p: PlanView): string[] {
     ? []
     : [
         [l.seats != null ? `${n(l.seats)} ${l.seats === 1 ? "seat" : "seats"}` : null, l.jobs != null ? `${n(l.jobs)} active jobs` : null].filter(Boolean).join(" · "),
-        [l.cv_screens != null ? `${n(l.cv_screens)} CV screenings` : null, l.interviews != null ? `${n(l.interviews)} AI interviews/mo` : null].filter(Boolean).join(" · "),
+        [l.cv_screens != null ? `${n(l.cv_screens)} CV screenings` : null, l.interviews != null ? `${n(l.interviews)} Assistant interviews/mo` : null].filter(Boolean).join(" · "),
       ];
   return [...lines.filter(Boolean), ...p.features];
 }
@@ -98,7 +98,7 @@ export function PricingPlans({ plans, save }: { plans: PlanView[]; save: number 
         })}
       </div>
       <p style={{ margin: 0, textAlign: "center", fontSize: 14, color: "var(--muted)" }}>
-        <strong style={{ color: "var(--ink)" }}>AI and integrations included, no extra fees.</strong> Prices in {plans[0]?.currency ?? "USD"}
+        <strong style={{ color: "var(--ink)" }}>The Assistant and integrations included, no extra fees.</strong> Prices in {plans[0]?.currency ?? "USD"}
       </p>
     </>
   );
@@ -108,7 +108,7 @@ const QA: [string, string][] = [
   ["Do candidates pay?", "No. Applying is always free. Candidates get free monthly points for CV checks and practice, and can top up if they want more."],
   ["How do I get started?", "Start a free trial (we approve new employers within 1 business day) or book a demo and we'll set it up for you."],
   ["Can I change plans?", "Yes. Upgrade or downgrade any time. Changes apply from your next bill."],
-  ["What counts as an AI interview?", "One completed candidate session. Unfinished sessions don't count."],
+  ["What counts as an Assistant interview?", "One completed candidate session. Unfinished sessions don't count."],
   ["Do you use our data to train AI?", "No. Your jobs, CVs and interviews are never used to train AI."],
   ["Is there a contract?", "No. Monthly plans cancel any time. Annual plans are billed once a year."],
 ];

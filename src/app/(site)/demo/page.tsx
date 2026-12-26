@@ -20,7 +20,7 @@ export default function DemoPage() {
         <h1 style={{ margin: 0, fontSize: "clamp(34px, 6vw, 44px)", lineHeight: 1.08, letterSpacing: "-0.035em", fontWeight: 700 }}>Book a 30-minute demo</h1>
         <p style={{ margin: 0, fontSize: 18, color: "var(--muted)" }}>See TalentLens on a role you&apos;re hiring for.</p>
         <ul style={{ listStyle: "none", margin: "4px 0 0", padding: 0, display: "flex", flexDirection: "column", gap: 14 }}>
-          {["Your job turned into a live AI interview", "Ranked candidates, with every score explained", "Proctoring, integrations and the right plan"].map((t) => (
+          {["Your job turned into a live Assistant interview", "Ranked candidates, with every score explained", "Proctoring, integrations and the right plan"].map((t) => (
             <li key={t} style={{ display: "flex", gap: 12, alignItems: "flex-start", fontSize: 16, color: "var(--ink-2)" }}>
               <Tick />
               {t}

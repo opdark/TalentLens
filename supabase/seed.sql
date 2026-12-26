@@ -2,7 +2,7 @@
 
 insert into plans (slug, name, price_monthly_cents, price_annual_cents, limits, features, is_popular, sort) values
   ('trial', 'Free trial', 0, 0, '{"jobs":1,"interviews":5,"cv_screens":50,"seats":1}',
-    array['1 active job','5 AI interviews','50 CV screens','14 days'], false, 0),
+    array['1 active job','5 Assistant interviews','50 CV screens','14 days'], false, 0),
   ('starter', 'Starter', 4900, 3900, '{"jobs":3,"interviews":30,"cv_screens":300,"seats":2}',
     array['Per-candidate questions','Role expert interviewers','Email support'], false, 1),
   ('growth', 'Growth', 19900, 15900, '{"jobs":15,"interviews":300,"cv_screens":2000,"seats":5}',

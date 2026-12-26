@@ -32,7 +32,7 @@ export async function recordUsage(
 
 export class SpendCapError extends Error {
   constructor() {
-    super("The platform's daily AI budget is used up. Please try again tomorrow.");
+    super("The Assistant has reached today's limit. Please try again tomorrow.");
   }
 }
 

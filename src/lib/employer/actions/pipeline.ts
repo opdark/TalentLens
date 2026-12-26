@@ -20,7 +20,7 @@ function inviteEmail(o: { name: string; org: string; job: string; booking: strin
   const lines = [
     `Hi ${first},`,
     "",
-    `${o.org} would like you to take the next step for the ${o.job} role: a short AI interview.`,
+    `${o.org} would like you to take the next step for the ${o.job} role: a short interview with the TalentLens Assistant.`,
     "",
     o.booking ? `1. Pick a time that suits you: ${o.booking}` : null,
     `${o.booking ? "2. " : ""}When you are ready, start the interview here: ${o.interview}`,

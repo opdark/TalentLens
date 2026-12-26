@@ -71,7 +71,7 @@ export async function getUsage(orgId: string): Promise<Usage> {
 
 export const LIMIT_MESSAGE: Record<LimitKind, (n: number, plan: string) => string> = {
   jobs: (n, p) => `Your ${p} plan allows ${n} open ${n === 1 ? "job" : "jobs"}. Close a job or upgrade to publish more.`,
-  interviews: (n, p) => `You have used all ${n} AI interviews on your ${p} plan this month. Upgrade to shortlist more candidates.`,
+  interviews: (n, p) => `You have used all ${n} Assistant interviews on your ${p} plan this month. Upgrade to shortlist more candidates.`,
   cv_screens: (n, p) => `You have used all ${n} CV screens on your ${p} plan this month. Upgrade to screen more.`,
   seats: (n, p) => `Your ${p} plan allows ${n} team ${n === 1 ? "member" : "members"}. Upgrade to invite more.`,
 };

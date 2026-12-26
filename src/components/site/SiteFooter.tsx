@@ -14,7 +14,7 @@ export function SiteFooter({ cta = true }: { cta?: boolean }) {
               <LogoMark />
               TalentLens
             </Link>
-            <p>AI that helps candidates prepare and helps employers hire fairly. People make the decisions.</p>
+            <p>An Assistant that helps candidates prepare and helps employers hire fairly. People make the decisions.</p>
           </div>
           <nav aria-label="Footer" className={s.footNav}>
             <div className={s.footCol}>
@@ -27,7 +27,7 @@ export function SiteFooter({ cta = true }: { cta?: boolean }) {
             <div className={s.footCol}>
               <h3>Employers</h3>
               <Link href="/employer/sign-up">Post a job</Link>
-              <Link href="/for-employers">AI screening</Link>
+              <Link href="/for-employers">Assistant screening</Link>
               <Link href="/pricing">Pricing</Link>
               <Link href="/demo">Book a demo</Link>
             </div>

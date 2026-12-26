@@ -176,7 +176,7 @@ export function SignUpForm({ next }: { next: string }) {
           </span>
           <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
             <span style={{ fontSize: 15, fontWeight: 600 }}>Employer</span>
-            <span style={{ fontSize: 13, color: "var(--muted)" }}>Hire with AI interviews</span>
+            <span style={{ fontSize: 13, color: "var(--muted)" }}>Hire with Assistant interviews</span>
           </span>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" style={{ color: "var(--muted)" }}>
             <path d="M9 6l6 6-6 6" />

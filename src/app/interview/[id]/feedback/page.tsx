@@ -110,7 +110,7 @@ export default async function FeedbackPage({ params }: { params: Promise<{ id: s
         ) : (
           <Link className="tl-btn tl-btn-secondary tl-btn-lg" href={`/jobs/${l.job.id}`}>Apply now</Link>
         )}
-        <span style={{ flex: "1 1 260px", fontSize: 13, color: "var(--muted)" }}>AI feedback · People make hiring decisions</span>
+        <span style={{ flex: "1 1 260px", fontSize: 13, color: "var(--muted)" }}>Assistant feedback · People make hiring decisions</span>
       </div>
     </>,
   );

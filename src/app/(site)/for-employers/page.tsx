@@ -1,7 +1,7 @@
 import Link from "next/link";
 import s from "../marketing.module.css";
 
-export const metadata = { title: "For employers", description: "AI screens every CV and runs the first interview. You make the call." };
+export const metadata = { title: "For employers", description: "The Assistant screens every CV and runs the first interview. You make the call." };
 
 const Check = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -11,7 +11,7 @@ const Check = () => (
 
 const FEATURES: [string, string, React.ReactNode][] = [
   ["Screens every CV in seconds", "Each application scored against your job, with reasons.", <path key="1" d="M14 3H6v18h12V7zM14 3v4h4M9 13l2 2 4-4" />],
-  ["AI runs the first interview", "Voice interviews at any hour. No scheduling.", <path key="2" d="M9 3h6v11a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3" />],
+  ["The Assistant runs the first interview", "Voice interviews at any hour. No scheduling.", <path key="2" d="M9 3h6v11a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3" />],
   ["Questions differ per candidate, same rubric", "Hard to leak. Easy to compare.", <path key="3" d="M4 6h16M4 12h10M4 18h6M17 15l2 2 3-3" />],
   ["An expert Assistant for every role", "Probes like a senior peer in that field.", <path key="4" d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2l.9-5.5-4-3.9 5.5-.8z" />],
   ["Proctoring built in", "Integrity checks run in every session.", <path key="5" d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6zM9 12l2 2 4-4" />],
@@ -20,7 +20,7 @@ const FEATURES: [string, string, React.ReactNode][] = [
 
 const COLS: { title: string; rows: [string, string, string, string][] }[] = [
   { title: "CV screened", rows: [["AO", "Ama Owusu", "tl-pill tl-pill-strong", "Strong fit"], ["LF", "Lena Fischer", "tl-pill tl-pill-good", "Good fit"], ["TB", "Tunde Bello", "tl-pill tl-pill-partial", "Partial fit"]] },
-  { title: "AI interview", rows: [["KM", "Kwame Mensah", "tl-pill tl-pill-ok", "Completed"], ["PN", "Priya Nair", "tl-pill tl-pill-info", "In progress"], ["DR", "Diego Ruiz", "tl-pill tl-pill-grey", "Invited"]] },
+  { title: "Assistant interview", rows: [["KM", "Kwame Mensah", "tl-pill tl-pill-ok", "Completed"], ["PN", "Priya Nair", "tl-pill tl-pill-info", "In progress"], ["DR", "Diego Ruiz", "tl-pill tl-pill-grey", "Invited"]] },
   { title: "Shortlist", rows: [["SH", "Sara Haile", "tl-pill tl-pill-indigo", "Ranked 1st"], ["KM", "Kwame Mensah", "tl-pill tl-pill-indigo", "Ranked 2nd"], ["JL", "Jin Lee", "tl-pill tl-pill-indigo", "Ranked 3rd"]] },
 ];
 const AV = ["var(--accent-tint)|var(--accent-ink)", "var(--info-tint)|var(--info-ink)", "var(--warn-tint)|var(--warn-ink)", "var(--ok-tint)|var(--ok-ink)"];
@@ -39,7 +39,7 @@ export default function ForEmployers() {
               <br />
               Interview fairly.
             </h1>
-            <p className={s.lead}>AI screens every CV and runs the first interview. You make the call.</p>
+            <p className={s.lead}>The Assistant screens every CV and runs the first interview. You make the call.</p>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
               <Link className="tl-btn tl-btn-primary tl-btn-lg" href="/employer/sign-up">
                 Start free trial
@@ -123,7 +123,7 @@ export default function ForEmployers() {
           <div className={s.steps}>
             {[
               ["Upload a job description", "Paste it or pick it from Google Drive."],
-              ["AI designs the interview", "Questions, rubric and role expert, ready to edit."],
+              ["The Assistant designs the interview", "Questions, rubric and role expert, ready to edit."],
               ["Review ranked candidates", "Scores with reasons. You decide who moves on."],
             ].map(([t, d], i) => (
               <div key={t} className={s.step}>
@@ -153,7 +153,7 @@ export default function ForEmployers() {
         <div className={s.cta}>
           <div style={{ flex: "1 1 320px", display: "flex", flexDirection: "column", gap: 8 }}>
             <h2>See it on your own job</h2>
-            <p>AI and integrations included, no extra fees.</p>
+            <p>The Assistant and integrations included, no extra fees.</p>
           </div>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <Link className="tl-btn tl-btn-primary tl-btn-lg" href="/demo">

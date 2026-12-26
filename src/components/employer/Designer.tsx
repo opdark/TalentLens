@@ -132,7 +132,7 @@ export function Designer({ job, phases: initial, approved, calendar }: { job: Jo
           {phases.length === 0 ? (
             <div className="tl-card emp-locked">
               <h2 className="tl-h2">No interview yet</h2>
-              <span>The AI drafts phases from the job description. You can change everything after.</span>
+              <span>The Assistant drafts phases from the job description. You can change everything after.</span>
               <button
                 type="button"
                 className="tl-btn tl-btn-primary"
@@ -155,8 +155,8 @@ export function Designer({ job, phases: initial, approved, calendar }: { job: Jo
                   <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                     <h3>{p.name}</h3>
                     <span className={KIND_PILL[p.kind]}>{KIND_LABEL[p.kind]}</span>
-                    <span className="emp-ai" title="Drafted by AI">
-                      <SparkIcon /> AI
+                    <span className="emp-ai" title="Drafted by the Assistant">
+                      <SparkIcon /> Assistant
                     </span>
                   </div>
                   <span style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 13, color: "var(--muted)" }}>
@@ -352,7 +352,7 @@ function PhaseDrawer({ index, phase, practice, hasOtherVideo, onClose, onSave }:
               <label className="tl-label">
                 Video link
                 <input type="url" placeholder="https://" value={p.video_url ?? ""} onChange={(e) => set("video_url", e.target.value || null)} />
-                <span className="tl-help">Leave empty and the AI writes a scenario from the brief.</span>
+                <span className="tl-help">Leave empty and the Assistant writes a scenario from the brief.</span>
               </label>
               <label className="tl-label">
                 Scenario brief
@@ -414,7 +414,7 @@ function AddPhase({ open, hasVideo, onClose, onAdd }: { open: boolean; hasVideo:
       }
     >
       <fieldset style={{ border: 0, margin: 0, padding: 0, display: "flex", flexDirection: "column" }}>
-        <legend className="tl-help" style={{ marginBottom: 6 }}>AI drafts the questions. You can edit them.</legend>
+        <legend className="tl-help" style={{ marginBottom: 6 }}>The Assistant drafts the questions. You can edit them.</legend>
         {ADD_OPTS.map((o) => {
           const off = o.key === "video" && hasVideo;
           return (

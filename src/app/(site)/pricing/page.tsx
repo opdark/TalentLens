@@ -3,7 +3,7 @@ import { db } from "@/lib/supabase/server";
 import { PricingPlans, Faq, type PlanView } from "./PricingClient";
 import s from "../marketing.module.css";
 
-export const metadata = { title: "Pricing", description: "Simple pricing for hiring teams. AI and integrations included, no extra fees." };
+export const metadata = { title: "Pricing", description: "Simple pricing for hiring teams. The Assistant and integrations included, no extra fees." };
 
 const fmt = (n: number | undefined) => (n == null ? "–" : n >= 100000 ? "Unlimited" : n.toLocaleString("en-US"));
 
@@ -23,7 +23,7 @@ export default async function PricingPage() {
     ["Seats", "seats", ""],
     ["Active jobs", "jobs", ""],
     ["CV screenings", "cv_screens", "/mo"],
-    ["AI interviews", "interviews", "/mo"],
+    ["Assistant interviews", "interviews", "/mo"],
   ];
 
   return (
@@ -38,7 +38,7 @@ export default async function PricingPage() {
         <section className={s.sec} style={{ paddingBottom: 0, gap: 24 }}>
           <div className={s.secHead}>
             <h2>Compare plans</h2>
-            <p>Limits side by side. Every plan includes AI interviews, explained scores and email support.</p>
+            <p>Limits side by side. Every plan includes Assistant interviews, explained scores and email support.</p>
           </div>
           <div className="tl-table-wrap">
             <div className="tl-table-scroll">

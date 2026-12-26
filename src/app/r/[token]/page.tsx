@@ -176,7 +176,7 @@ export default async function SharedReport({ params }: { params: Promise<{ token
           Practise more
         </Link>
       </section>
-      <span style={{ fontSize: 12, color: "var(--muted)" }}>AI-assisted assessment. Hiring decisions are made by people.</span>
+      <span style={{ fontSize: 12, color: "var(--muted)" }}>Assessed with the TalentLens Assistant. Hiring decisions are made by people.</span>
     </main>
   );
 }

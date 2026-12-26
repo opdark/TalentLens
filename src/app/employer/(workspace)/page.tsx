@@ -29,7 +29,7 @@ export default async function EmployerJobsPage({ searchParams }: { searchParams:
       {!sel ? (
         <section className="tl-card emp-locked">
           <h2 className="tl-h2">No jobs yet</h2>
-          <span>Upload a job description and the AI drafts the interview for you.</span>
+          <span>Upload a job description and the Assistant drafts the interview for you.</span>
           <Link href="/employer/jobs/new" className="tl-btn tl-btn-primary" style={{ marginTop: 8 }}>
             Post a job
           </Link>

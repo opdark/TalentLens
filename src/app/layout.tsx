@@ -7,7 +7,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
   title: { default: "TalentLens", template: "%s · TalentLens" },
-  description: "AI that helps candidates prepare and helps employers hire fairly. People make the decisions.",
+  description: "An Assistant that helps candidates prepare and helps employers hire fairly. People make the decisions.",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icons/icon-192.png", apple: "/icons/icon-192.png" },
   appleWebApp: { capable: true, title: "TalentLens", statusBarStyle: "default" },

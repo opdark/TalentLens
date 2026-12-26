@@ -53,7 +53,7 @@ export async function analyseJd(form: FormData): Promise<ActionResult<AnalyseRes
     const defaults = (org?.defaults ?? {}) as { practice?: boolean };
     return { ok: true, data: { pack, text, fileName, filePath, practiceDefault: defaults.practice !== false } };
   } catch (e) {
-    return { ok: false, error: e instanceof Error && /budget/i.test(e.message) ? e.message : "The AI could not read this job description right now. Please try again." };
+    return { ok: false, error: e instanceof Error && /budget/i.test(e.message) ? e.message : "The Assistant could not read this job description right now. Please try again." };
   }
 }
 

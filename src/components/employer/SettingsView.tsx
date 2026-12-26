@@ -556,7 +556,7 @@ function BillingTab({ plan, usage, plans }: Props) {
   const [changeOpen, setChangeOpen] = useState(false);
   const pg = usePager<{ id: string }>([]);
   const bars: [string, number, number][] = [
-    ["AI interviews", usage.interviews, plan.limits.interviews],
+    ["Assistant interviews", usage.interviews, plan.limits.interviews],
     ["CV screens", usage.cv_screens, plan.limits.cv_screens],
     ["Active jobs", usage.jobs, plan.limits.jobs],
   ];
@@ -594,7 +594,7 @@ function BillingTab({ plan, usage, plans }: Props) {
             );
           })}
         </div>
-        <span className="tl-help">All AI and integration costs are included.</span>
+        <span className="tl-help">All Assistant and integration costs are included.</span>
       </section>
 
       <section className="tl-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
