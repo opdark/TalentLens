@@ -81,7 +81,7 @@ async function score(l: Loaded, phase: PhaseRow, run: PhaseRun | undefined, turn
         : [
             {
               role: "system" as const,
-              content: `The interview was in ${langOf(l.session.language).name}. Score the content exactly as you would in English: language and accent never lower a score. Evidence quotes: the candidate's words, then an English translation in brackets. Notes in English. Feedback in ${l.session.kind === "practice" ? langOf(l.session.language).name : "English"}.`,
+              content: `The interview was in ${langOf(l.session.language).name}; answers may be in that language, in English or mixed. Score the content exactly as you would in English: language and accent never lower a score. Evidence quotes: the candidate's words, then an English translation in brackets. Notes in English. Feedback in ${l.session.kind === "practice" ? langOf(l.session.language).name : "English"}.`,
             },
           ]),
       {

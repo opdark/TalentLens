@@ -29,6 +29,8 @@ export type PhaseRun = {
   /** Video phase: the scenario shown (from the phase, or written once per role). */
   brief?: string;
   answered: number;
+  /** First section only: the welcome said before the first question (until it's answered). */
+  intro?: string;
   /** Connection-drop time credited back to this phase (ms), capped by MAX_PAUSE_MS. */
   paused_ms?: number;
 };
@@ -51,7 +53,7 @@ export type Prep = {
   /** Language the prepared content is in (BCP-47, see lib/languages). Absent = English. */
   lang?: string;
   /** Fixed lines translated for non-English sessions: transition line per next phase, closing lines. */
-  lines?: { transition: Record<string, string>; closing: string; ended: string };
+  lines?: { transition: Record<string, string>; closing: string; ended: string; welcome?: string };
 };
 
 export type PhaseState = {
@@ -75,8 +77,8 @@ export type ClientPhase = {
 };
 
 export type ClientPrompt =
-  | { type: "question"; text: string; q: number; qTotal: number; followUp: number; followUpTotal: number }
-  | { type: "mcq"; index: number; total: number; question: string; options: string[] }
+  | { type: "question"; text: string; q: number; qTotal: number; followUp: number; followUpTotal: number; intro?: string }
+  | { type: "mcq"; index: number; total: number; question: string; options: string[]; intro?: string }
   | { type: "video"; url: string | null; brief: string; questions: number }
   | { type: "none" };
 

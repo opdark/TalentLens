@@ -11,7 +11,7 @@ import { scenarioFor } from "@/lib/ai/agents/scenario";
 import { loadSession, type Loaded, type PhaseRow } from "./context";
 import { mockClosing, mockTransitionLine } from "./mocks";
 import type { ClientPrompt, PhaseRun, PhaseState, Prep, SessionView } from "./types";
-import { englishLines, sessionLang, sessionLanguages, translatePack, type Pack } from "./language";
+import { englishLines, sessionLang, sessionLanguages, translatePack, welcomeLine, type Pack } from "./language";
 import { DEFAULT_LANG, isEnglish } from "@/lib/languages";
 
 /** Answers that arrive this long after the phase clock ran out are still accepted. */
@@ -118,11 +118,19 @@ export async function viewOf(l: Loaded): Promise<SessionView> {
   if (cur && run?.status === "active" && !st.transition) {
     if (cur.kind === "mcq" && run.mcq && run.mcq_i != null && run.mcq[run.mcq_i]) {
       const it = run.mcq[run.mcq_i];
-      prompt = { type: "mcq", index: run.mcq_i, total: run.mcq.length, question: it.q, options: it.options };
+      prompt = { type: "mcq", index: run.mcq_i, total: run.mcq.length, question: it.q, options: it.options, ...(run.intro && run.mcq_i === 0 ? { intro: run.intro } : {}) };
     } else if (cur.kind === "video" && run.stage === "video") {
       prompt = { type: "video", url: cur.video_url, brief: run.brief ?? "", questions: cur.question_count };
     } else if (run.prompt) {
-      prompt = { type: "question", text: run.prompt, q: run.q, qTotal: cur.question_count, followUp: run.f, followUpTotal: cur.follow_ups };
+      prompt = {
+        type: "question",
+        text: run.prompt,
+        q: run.q,
+        qTotal: cur.question_count,
+        followUp: run.f,
+        followUpTotal: cur.follow_ups,
+        ...(run.intro && run.answered === 0 ? { intro: run.intro } : {}),
+      };
     }
   }
   let transition: SessionView["transition"] = null;
@@ -174,11 +182,13 @@ async function beginPhase(l: Loaded, st: PhaseState, p: PhaseRow, first: boolean
   const summary = await summaryText(l.session.id);
   const prep = st.prep?.status === "ready" ? st.prep : null;
   const key = String(p.position);
+  // The welcome comes before the very first question (in the session language when prepared).
+  if (first && p.kind !== "video") run.intro = prep?.lines?.welcome ?? welcomeLine(l);
+  const intro = run.intro ? `${run.intro}\n\n` : "";
   if (p.kind === "mcq") {
     run.mcq = prep?.mcq[key]?.length ? prep.mcq[key] : await generateMcqs(l, p);
     run.mcq_i = 0;
     run.mcq_answers = [];
-    const intro = first ? `Hi ${l.candidate.firstName}, thanks for joining. ` : "";
     await addTurn(l, p.position, "interviewer", `${intro}Question 1 of ${run.mcq.length}. ${run.mcq[0].q}`, { mcq: 0 });
   } else if (p.kind === "video") {
     run.stage = "video";
@@ -186,7 +196,7 @@ async function beginPhase(l: Loaded, st: PhaseState, p: PhaseRow, first: boolean
     await addTurn(l, p.position, "system", "Scenario shown", {});
   } else {
     run.prompt = prep?.questions[key]?.[0] ?? (await nextUtterance({ l, phase: p, mode: "open", q: 0, turns, summary, first }));
-    await addTurn(l, p.position, "interviewer", run.prompt, { q: 0, f: 0 });
+    await addTurn(l, p.position, "interviewer", `${intro}${run.prompt}`, { q: 0, f: 0 });
   }
   // The clock starts once the first question is ready.
   run.running_since = iso();
@@ -399,6 +409,7 @@ async function translateState(l: Loaded, st: PhaseState, lang: string): Promise<
   }
   if (run?.status === "active") {
     if (run.prompt) pack.prompt = run.prompt;
+    if (run.intro) pack.intro = run.intro;
     if (run.mcq?.length) pack.mcq = { ...pack.mcq, __run: run.mcq };
     if (run.brief) pack.briefs = { ...pack.briefs, __run: run.brief };
   }
@@ -414,6 +425,7 @@ async function translateState(l: Loaded, st: PhaseState, lang: string): Promise<
   }
   if (run?.status === "active") {
     if (t.prompt) run.prompt = t.prompt;
+    if (t.intro) run.intro = t.intro;
     if (t.mcq?.__run) run.mcq = t.mcq.__run;
     if (t.briefs?.__run) run.brief = t.briefs.__run;
   }

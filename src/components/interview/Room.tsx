@@ -13,6 +13,7 @@ import {
   fmt,
   LOOK,
   MicPill,
+  AnswerLang,
   Notice,
   Orb,
   AwayOverlay,
@@ -234,6 +235,8 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
       const t = ++readToken.current;
       setRingStart(null);
       setReading(0);
+      if (p.intro) await speak(p.intro);
+      if (t !== readToken.current) return;
       await speak(isEnglish(view.language) ? `Question ${p.index + 1} of ${p.total}. ${p.question}` : p.question);
       for (let i = 0; i < p.options.length; i++) {
         if (t !== readToken.current) return;
@@ -246,6 +249,10 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
     },
     [speak, view.language],
   );
+
+  // Answers may be in English while questions are in another language: speech recognition follows this choice.
+  const [answerEn, setAnswerEn] = useState(false);
+  const answerLang = !isEnglish(view.language) && !typing ? <AnswerLang lang={langOf(view.language).native} english={answerEn} onChange={setAnswerEn} /> : null;
 
   // Switch language: stop talking, translate on the server, then say the current line again.
   const [switching, setSwitching] = useState(false);
@@ -274,7 +281,12 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
         return;
       }
       if (tr) return void speak(tr.line);
-      if (prompt.type === "question") return void speak(prompt.text);
+      if (prompt.type === "question") {
+        const t = readToken.current;
+        if (prompt.intro) await speak(prompt.intro);
+        if (t === readToken.current) void speak(prompt.text);
+        return;
+      }
       if (prompt.type === "mcq") return void readMcq(prompt);
       if (prompt.type === "video") setVideoState({ playing: false, plays: 0, caption: -1 });
     };
@@ -329,7 +341,7 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
   /* ---------- microphone ---------- */
   const canSpeakAnswer = started && inProgress && !tr && !net.offline && (prompt.type === "question" || prompt.type === "mcq");
   const listener = useListener({
-    lang: view.languages.length ? langOf(view.language).sr : undefined,
+    lang: view.languages.length ? (answerEn ? "en-GB" : langOf(view.language).sr) : undefined,
     enabled: canSpeakAnswer && !muted && !typing && speechSupported(),
     agentSpeaking: speaking || reading >= 0,
     // While options are read, echo can lag behind the current line: compare with the whole question.
@@ -665,6 +677,7 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
             {listener.interim && !typing ? <span style={{ fontSize: 13, color: "var(--muted)" }}>&ldquo;{listener.interim}&rdquo;</span> : null}
           </div>
           {!typing ? <MicPill muted={muted} mode={mode} onToggle={() => setMuted((m) => !m)} /> : null}
+          {answerLang}
           <button type="button" onClick={replay} className="tl-btn tl-btn-secondary">
             <ReplayIcon />
             Replay
@@ -948,6 +961,11 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
             <Orb mode={mode} className="tl-iv-orb-lg" />
             <StateLabel mode={mode} />
           </div>
+          {q?.intro ? (
+            <p className="tl-iv-intro" data-testid="welcome">
+              {q.intro}
+            </p>
+          ) : null}
           <p className="tl-iv-q" data-testid="question">
             {q?.text ?? ""}
           </p>
@@ -997,6 +1015,7 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
               {typing ? "Use voice" : "Type instead"}
             </button>
             {!typing ? <MicPill muted={muted} mode={mode} onToggle={() => setMuted((m) => !m)} /> : null}
+            {answerLang}
             <button type="button" onClick={replay} className="tl-btn tl-btn-secondary">
               Replay
             </button>

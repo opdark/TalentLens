@@ -80,7 +80,7 @@ export async function buildContext(l: Loaded, p: PhaseRow, summary: string): Pro
       : [
           {
             role: "system" as const,
-            content: `Language: conduct this interview in ${langOf(l.session.language).name}. Everything you say to the candidate (questions, follow-ups, greetings, MCQ questions and options) must be in ${langOf(l.session.language).name}: natural, simple spoken words. Keep technical terms people normally say in English. The candidate may answer in ${langOf(l.session.language).name} or English.`,
+            content: `Language: conduct this interview in ${langOf(l.session.language).name}. Everything you say to the candidate (questions, follow-ups, greetings, MCQ questions and options) must be in ${langOf(l.session.language).name}: natural, simple spoken words. Keep technical terms people normally say in English. The candidate may answer in ${langOf(l.session.language).name}, in English or in a mix: understand all of it equally, never comment on their choice of language, and keep asking in ${langOf(l.session.language).name}. Follow-ups can quote their English words as they said them.`,
           },
         ]),
   ];
@@ -127,7 +127,7 @@ export async function nextUtterance(o: {
     o.mode === "follow"
       ? "Ask one short follow-up on the candidate's last answer. Probe for specifics: what they did, why, and the result."
       : o.mode === "open" && o.first
-        ? `Greet ${l.candidate.firstName} by first name in one sentence, say you are the TalentLens Assistant for the ${l.job.title} interview at ${l.org.name}, then ask the first question for this section.`
+        ? "Ask the first question for this section. The candidate has just been welcomed and told who you are, so don't greet or introduce yourself again."
         : o.mode === "open"
           ? "Start this new section: one short sentence of context, then its first question."
           : `Briefly acknowledge the last answer in a few words, then ask main question ${o.q + 1} of ${phase.question_count} for this section. Make it new: do not repeat earlier questions.`;
@@ -198,7 +198,7 @@ export async function planQuestions(l: Loaded, briefs: Record<string, string>): 
         content: [
           "[Instruction] Write the main questions for each section below, before the interview starts. Best and most revealing first; later ones go deeper or cover other parts of the competency, so the interviewer can stop early once the level is clear.",
           "Each question is what you will say out loud: one question, under 40 words, plain words, specific to this company, role and the candidate's CV where it helps. Match the difficulty.",
-          `The very first question of section ${first.position} starts by greeting ${l.candidate.firstName} by first name and saying you are the TalentLens Assistant for the ${l.job.title} interview at ${l.org.name}. The first question of every other section starts with one short sentence that opens the section.`,
+          `The candidate is welcomed before the first question, so the very first question of section ${first.position} has no greeting or introduction: just the question. The first question of every other section starts with one short sentence that opens the section.`,
           "For a video section, questions are about the scenario the candidate just watched.",
           'Return JSON: {"phases":[{"position":0,"questions":["..."]}]}',
           `Sections: ${JSON.stringify(spec)}`,

@@ -58,3 +58,9 @@
 .tl-iv-langpick{display:flex;align-items:center;gap:16px;padding:16px 20px;flex-wrap:wrap}
 .tl-iv-langpick .tl-dd{min-width:220px}
 @media (max-width:640px){.tl-iv-lang{min-width:0;flex-shrink:0}.tl-iv-lang .tl-dd-btn{padding-left:10px;padding-right:8px;gap:4px}.tl-iv-lang .tl-dd-value{font-size:13px}}
+.tl-iv-intro{margin:0 auto;max-width:640px;text-align:center;font-size:15px;line-height:1.5;color:var(--muted)}
+.tl-iv-anslang{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line-strong);border-radius:999px;padding:3px;background:var(--surface)}
+.tl-iv-anslang-k{font-size:12px;color:var(--muted);padding:0 8px 0 10px}
+.tl-iv-anslang button{border:0;background:transparent;color:var(--ink-2);font:inherit;font-size:13px;font-weight:600;border-radius:999px;padding:5px 12px;cursor:pointer;min-height:30px}
+.tl-iv-anslang button[aria-pressed="true"]{background:var(--accent);color:#fff}
+@media (max-width:640px){.tl-iv-anslang-k{display:none}}
