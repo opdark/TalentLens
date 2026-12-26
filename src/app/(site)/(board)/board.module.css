@@ -173,17 +173,17 @@
   flex-wrap: wrap;
 }
 .title {
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--ink);
-  letter-spacing: -0.01em;
   text-decoration: none;
+  overflow-wrap: anywhere;
 }
 .title:hover {
   color: var(--accent-ink);
 }
 .meta {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--muted);
 }
 .tags {
@@ -193,11 +193,9 @@
 }
 .actions {
   display: flex;
-  flex-direction: column;
   gap: 8px;
-  align-items: stretch;
-  justify-content: center;
-  flex: 0 1 180px;
+  align-items: center;
+  flex: 0 0 auto;
 }
 .phonePills {
   display: none;

@@ -148,17 +148,17 @@ export default async function JobBoard({ searchParams }: { searchParams: Promise
               </div>
               <div className={s.actions}>
                 {c.closed ? (
-                  <button type="button" className="tl-btn tl-btn-primary" disabled>
+                  <button type="button" className="tl-btn tl-btn-primary tl-btn-sm" disabled>
                     Check my fit
                   </button>
                 ) : (
-                  <Link className="tl-btn tl-btn-primary" href={`/cv-check?job=${j.id}`}>
+                  <Link className="tl-btn tl-btn-primary tl-btn-sm" href={`/cv-check?job=${j.id}`}>
                     Check my fit
                   </Link>
                 )}
                 {canPractise ? (
-                  <Link className="tl-btn tl-btn-secondary" href={`/practice/${j.id}`}>
-                    Practise interview
+                  <Link className="tl-btn tl-btn-secondary tl-btn-sm" href={`/practice/${j.id}`}>
+                    Practise
                   </Link>
                 ) : null}
               </div>
