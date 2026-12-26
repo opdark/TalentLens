@@ -5,20 +5,16 @@ import { NextResponse, type NextRequest } from "next/server";
 // Real authorization happens in server code (src/lib/auth.ts).
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll: () => request.cookies.getAll(),
-        setAll: (list) => {
-          list.forEach(({ name, value }) => request.cookies.set(name, value));
-          response = NextResponse.next({ request });
-          list.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
-        },
+  const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    cookies: {
+      getAll: () => request.cookies.getAll(),
+      setAll: (list) => {
+        list.forEach(({ name, value }) => request.cookies.set(name, value));
+        response = NextResponse.next({ request });
+        list.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
       },
     },
-  );
+  });
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -26,7 +22,7 @@ export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   // /practice (the overview) is public; /practice/<job> needs sign-in.
   const isPublic = path === "/employer/sign-up" || path === "/practice";
-  const needsAuth = !isPublic && ["/account", "/employer", "/admin", "/interview", "/practice"].some((p) => path.startsWith(p));
+  const needsAuth = !isPublic && ["/account", "/employer", "/admin", "/interview", "/practice", "/oauth"].some((p) => path.startsWith(p));
   if (needsAuth && !user) {
     const url = request.nextUrl.clone();
     url.pathname = "/sign-in";
@@ -37,5 +33,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icons/|manifest.webmanifest|sw.js|offline|api/webhooks|api/mcp).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icons/|manifest.webmanifest|sw.js|offline|api/webhooks|api/mcp|api/oauth|\\.well-known).*)"],
 };

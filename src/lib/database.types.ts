@@ -88,6 +88,7 @@ export type Database = {
           prefix: string;
           profile_id: string;
           revoked_at: string | null;
+          scope: string;
           token_hash: string;
         };
         ComputedFields: never;
@@ -99,6 +100,7 @@ export type Database = {
           prefix: string;
           profile_id: string;
           revoked_at?: string | null;
+          scope?: string;
           token_hash: string;
         };
         Update: {
@@ -109,6 +111,7 @@ export type Database = {
           prefix?: string;
           profile_id?: string;
           revoked_at?: string | null;
+          scope?: string;
           token_hash?: string;
         };
         Relationships: [
@@ -873,6 +876,153 @@ export type Database = {
           {
             foreignKeyName: "jobs_owner_id_fkey";
             columns: ["owner_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      oauth_clients: {
+        Row: {
+          client_uri: string | null;
+          created_at: string;
+          id: string;
+          logo_uri: string | null;
+          name: string;
+          redirect_uris: string[];
+          refreshed_at: string;
+          secret_hash: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_uri?: string | null;
+          created_at?: string;
+          id: string;
+          logo_uri?: string | null;
+          name: string;
+          redirect_uris: string[];
+          refreshed_at?: string;
+          secret_hash?: string | null;
+        };
+        Update: {
+          client_uri?: string | null;
+          created_at?: string;
+          id?: string;
+          logo_uri?: string | null;
+          name?: string;
+          redirect_uris?: string[];
+          refreshed_at?: string;
+          secret_hash?: string | null;
+        };
+        Relationships: [];
+      };
+      oauth_codes: {
+        Row: {
+          client_id: string;
+          code_challenge: string;
+          code_hash: string;
+          expires_at: string;
+          profile_id: string;
+          redirect_uri: string;
+          resource: string;
+          scope: string;
+          used_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_id: string;
+          code_challenge: string;
+          code_hash: string;
+          expires_at: string;
+          profile_id: string;
+          redirect_uri: string;
+          resource: string;
+          scope: string;
+          used_at?: string | null;
+        };
+        Update: {
+          client_id?: string;
+          code_challenge?: string;
+          code_hash?: string;
+          expires_at?: string;
+          profile_id?: string;
+          redirect_uri?: string;
+          resource?: string;
+          scope?: string;
+          used_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "oauth_codes_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "oauth_clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "oauth_codes_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      oauth_grants: {
+        Row: {
+          access_expires_at: string | null;
+          access_hash: string | null;
+          client_id: string;
+          created_at: string;
+          id: string;
+          last_used_at: string | null;
+          profile_id: string;
+          refresh_expires_at: string | null;
+          refresh_hash: string | null;
+          resource: string;
+          revoked_at: string | null;
+          scope: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          access_expires_at?: string | null;
+          access_hash?: string | null;
+          client_id: string;
+          created_at?: string;
+          id?: string;
+          last_used_at?: string | null;
+          profile_id: string;
+          refresh_expires_at?: string | null;
+          refresh_hash?: string | null;
+          resource: string;
+          revoked_at?: string | null;
+          scope: string;
+        };
+        Update: {
+          access_expires_at?: string | null;
+          access_hash?: string | null;
+          client_id?: string;
+          created_at?: string;
+          id?: string;
+          last_used_at?: string | null;
+          profile_id?: string;
+          refresh_expires_at?: string | null;
+          refresh_hash?: string | null;
+          resource?: string;
+          revoked_at?: string | null;
+          scope?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "oauth_grants_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "oauth_clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "oauth_grants_profile_id_fkey";
+            columns: ["profile_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];

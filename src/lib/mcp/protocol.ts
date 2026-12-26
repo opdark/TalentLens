@@ -14,6 +14,10 @@ export type Tool<C> = {
   title: string;
   description: string;
   inputSchema: JsonSchema;
+  /** Changes data (offered only with the "write" scope). */
+  write?: boolean;
+  /** Hard to undo (reject, close). */
+  destructive?: boolean;
   run: (args: Record<string, unknown>, ctx: C) => Promise<unknown>;
 };
 
@@ -52,7 +56,9 @@ export async function handleRpc<C>(msg: unknown, tools: Tool<C>[], ctx: C, instr
           title: t.title,
           description: t.description,
           inputSchema: t.inputSchema,
-          annotations: { readOnlyHint: true, openWorldHint: false },
+          annotations: t.write
+            ? { readOnlyHint: false, destructiveHint: !!t.destructive, idempotentHint: false, openWorldHint: false }
+            : { readOnlyHint: true, openWorldHint: false },
         })),
       });
     case "tools/call": {

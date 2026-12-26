@@ -79,7 +79,7 @@ export function SettingsView(p: Props) {
       {tab === "team" ? <TeamTab {...p} /> : null}
       {tab === "interviews" ? <InterviewsTab {...p} /> : null}
       {tab === "accounts" ? <AccountsTab {...p} /> : null}
-      {tab === "apps" ? <ChatApps about="Ask Claude, ChatGPT or another chat app about your jobs, candidates and interview reports." /> : null}
+      {tab === "apps" ? <ChatApps about="Ask Claude, ChatGPT or another chat app about your jobs, candidates and interview reports, and let it act for you if you choose." /> : null}
       {tab === "billing" ? <BillingTab {...p} /> : null}
     </div>
   );

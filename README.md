@@ -72,21 +72,19 @@ Demo accounts (password `TalentLens!2026`):
 
 ## Connect a chat app (MCP)
 
-Every account can connect Claude, ChatGPT, Cursor or any MCP client to TalentLens, read-only:
+Every account can connect Claude, ChatGPT, Cursor or any MCP client to TalentLens at `https://<your-domain>/api/mcp`.
 
-1. Create a key: employers go to **Settings → Chat apps**, candidates to **My account → Chat apps**, admins to **Chat apps**.
-2. Point the app at `https://<your-domain>/api/mcp` with the header `Authorization: Bearer <key>`. For example:
-   `claude mcp add --transport http talentlens https://<your-domain>/api/mcp --header "Authorization: Bearer tl_…"`
+- **Claude.ai and ChatGPT:** add a custom connector with that address. The app signs in through TalentLens (OAuth 2.1 with PKCE, dynamic client registration or client metadata documents), and the user chooses **Read** or **Read and change** on the consent screen.
+- **Claude Code, Cursor and other tools:** create an access key under **Chat apps** (employer Settings, candidate My account, or admin sidebar), optionally allowing changes, then:
+  `claude mcp add --transport http talentlens https://<your-domain>/api/mcp --header "Authorization: Bearer tl_…"`
 
-What each role can ask about:
+| Role | Read | Change (only if allowed) |
+| --- | --- | --- |
+| Employer | `list_jobs`, `get_job`, `list_candidates`, `get_candidate`, `get_interview_report`, `hiring_overview` | `shortlist_candidate`, `reject_candidate`, `mark_hired`, `resend_interview_invite`, `create_job_draft`, `publish_job`, `close_job` |
+| Candidate | `my_applications`, `my_practice_interviews`, `get_practice_feedback`, `my_points` | none |
+| Platform admin | `platform_overview`, `list_companies`, `ai_usage` | `approve_company`, `reject_company`, `request_company_info` |
 
-| Role | Tools |
-| --- | --- |
-| Employer | `list_jobs`, `get_job`, `list_candidates`, `get_candidate`, `get_interview_report`, `hiring_overview` |
-| Candidate | `my_applications`, `my_practice_interviews`, `get_practice_feedback`, `my_points` |
-| Platform admin | `platform_overview`, `list_companies`, `ai_usage` |
-
-Keys are stored hashed and can be removed at any time. Each key sees exactly what its owner sees in the app.
+Change tools run the same server actions as the app's buttons, as that user, so every rule, limit, email and audit entry applies. Connections and keys are listed under Chat apps and can be removed at any time. `NEXT_PUBLIC_APP_URL` must be the public URL: it's the OAuth issuer.
 
 ## Tech
 

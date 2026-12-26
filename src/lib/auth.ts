@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { db, supabaseAuth } from "@/lib/supabase/server";
+import { actingProfile } from "@/lib/acting";
 
 export type Role = "candidate" | "employer" | "platform_admin";
 
@@ -30,8 +31,10 @@ export type EmployerContext = {
   memberRole: "owner" | "admin" | "recruiter" | "hiring_manager";
 };
 
-/** The signed-in user's profile, or null. Cached per request. */
-export const getProfile = cache(async (): Promise<Profile | null> => {
+/** The signed-in user's profile (or the user an MCP call acts as), or null. Cached per request. */
+export const getProfile = async (): Promise<Profile | null> => actingProfile() ?? sessionProfile();
+
+const sessionProfile = cache(async (): Promise<Profile | null> => {
   const supa = await supabaseAuth();
   const {
     data: { user },

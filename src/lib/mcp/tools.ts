@@ -5,12 +5,13 @@ import { getApplication, getJob, getReportBundle, listApplications, listJobs } f
 import { listApplications as myApplications, listLedger, listPractice } from "@/lib/candidate/account";
 import { getBalance } from "@/lib/points";
 import { argId, argInt, argStr, ToolError, type Tool } from "./protocol";
+import { adminWriteTools, employerWriteTools } from "./write-tools";
 
 /**
  * Read-only tools, by role. Every query is scoped exactly like the app: employers see their
  * organisation's jobs and live interviews, candidates see their own records, admins see the platform.
  */
-export type McpCtx = { profile: Profile; orgId: string | null; orgName: string | null };
+export type McpCtx = { profile: Profile; orgId: string | null; orgName: string | null; scope: string };
 
 const APP_STATUSES = ["applied", "screened", "shortlisted", "invited", "interviewed", "rejected", "hired"] as const;
 const JOB_STATUSES = ["draft", "open", "closed"] as const;
@@ -409,23 +410,29 @@ const adminTools: Tool<McpCtx>[] = [
   },
 ];
 
-export function toolsFor(p: Profile): Tool<McpCtx>[] {
-  if (p.role === "employer") return employerTools;
-  if (p.role === "platform_admin") return adminTools;
+/** Tools for a role; tools that change things only when the key or connection allows it. */
+export function toolsFor(p: Profile, scope = "read"): Tool<McpCtx>[] {
+  const write = scope.split(" ").includes("write");
+  if (p.role === "employer") return write ? [...employerTools, ...employerWriteTools] : employerTools;
+  if (p.role === "platform_admin") return write ? [...adminTools, ...adminWriteTools] : adminTools;
   return candidateTools;
 }
 
-export async function contextFor(p: Profile): Promise<McpCtx> {
-  if (p.role !== "employer") return { profile: p, orgId: null, orgName: null };
+/** Whether a role has anything to change (candidates don't). */
+export const canWrite = (role: Profile["role"]) => role !== "candidate";
+
+export async function contextFor(p: Profile, scope = "read"): Promise<McpCtx> {
+  if (p.role !== "employer") return { profile: p, orgId: null, orgName: null, scope };
   const { data } = await db().from("org_members").select("organizations(id, name)").eq("user_id", p.id).order("created_at").limit(1).maybeSingle();
   const o = (data?.organizations ?? null) as { id: string; name: string } | null;
-  return { profile: p, orgId: o?.id ?? null, orgName: o?.name ?? null };
+  return { profile: p, orgId: o?.id ?? null, orgName: o?.name ?? null, scope };
 }
 
 export function instructionsFor(c: McpCtx): string {
   const who = c.profile.full_name || "the user";
   if (c.profile.role === "employer")
-    return `TalentLens, read-only, for ${who} at ${c.orgName ?? "their company"}. Tools cover jobs, candidates, interview reports and hiring numbers. Interview scores are evidence for people to weigh; never present them as a hiring decision.`;
-  if (c.profile.role === "platform_admin") return `TalentLens platform admin, read-only, for ${who}: users, companies, interviews and AI spend.`;
+    return `TalentLens${c.scope.includes("write") ? "" : ", read-only,"} for ${who} at ${c.orgName ?? "their company"}. Tools cover jobs, candidates, interview reports and hiring numbers. Interview scores are evidence for people to weigh; never present them as a hiring decision.${c.scope.includes("write") ? " Confirm with the user before shortlisting, rejecting, publishing or closing." : ""}`;
+  if (c.profile.role === "platform_admin")
+    return `TalentLens platform admin${c.scope.includes("write") ? "" : ", read-only,"} for ${who}: users, companies, interviews and AI spend.`;
   return `TalentLens, read-only, for ${who}: their applications, practice interviews, feedback and points.`;
 }
