@@ -2,7 +2,10 @@
 
 /* Shell */
 .tl-dash .tl-dash-side{flex:0 0 224px;max-width:224px;padding:16px 12px;gap:16px}
-.tl-dash .tl-dash-main{padding:0 28px 40px;gap:16px}
+.tl-dash .tl-dash-main{padding:0 28px 48px;gap:24px}
+/* Pages sit inside the page-transition wrapper: give its sections the same rhythm. */
+.tl-dash-main>.tl-page-body{display:flex;flex-direction:column;gap:24px;min-width:0}
+.tl-dash-main>.tl-page-body>:is(.tl-tabs,.ad-sub){margin-top:-12px}
 .tl-dash-top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:flex-end;gap:8px;min-height:56px;margin:0 -28px;padding:0 28px;background:color-mix(in srgb,var(--soft) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .tl-dash-side-user{display:none}
 .tl-dash-brand{display:flex;align-items:center;gap:10px;min-width:0;padding:0 6px;color:var(--ink);text-decoration:none}
@@ -77,3 +80,4 @@
   .tl-dash[data-collapsed="true"] .tl-dash-nav-ico{width:18px;height:18px}
 }
 @media (max-width:780px){.tl-dash-collapse{display:none}}
+.tl-dash-main>.tl-page-body>.ai-providers{margin-top:-12px}

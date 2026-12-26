@@ -9,7 +9,7 @@ import { ViewTransition } from "react";
 export function PageTransition({ children }: { children: React.ReactNode }) {
   return (
     <ViewTransition enter="tl-page-in" exit="tl-page-out" default="none">
-      <div>{children}</div>
+      <div className="tl-page-body">{children}</div>
     </ViewTransition>
   );
 }
