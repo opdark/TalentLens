@@ -49,7 +49,7 @@ export default async function CvCheckPage({ searchParams }: { searchParams: Prom
         phoneVerified={!!profile.phone_verified_at}
         freePoints={settings.candidate_free_points}
       />
-      <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>AI score · Shared only if you apply</p>
+      <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>Assistant score · Shared only if you apply</p>
     </div>
   );
 }

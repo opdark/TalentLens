@@ -153,7 +153,7 @@ export default async function CvResultPage({ params }: { params: Promise<{ id: s
       </section>
 
       <CvResultTabs review={review} />
-      <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>AI score · Shared only if you apply</p>
+      <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>Assistant score · Shared only if you apply</p>
     </div>
   );
 }
