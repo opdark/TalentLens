@@ -28,6 +28,7 @@ export default async function JobBoard({ searchParams }: { searchParams: Promise
   const page = Math.max(1, Number(one(sp.page)) || 1);
   const size = [10, 25, 50, 100].includes(Number(one(sp.size))) ? Number(one(sp.size)) : 10;
   const wpage = Math.max(1, Math.min(50, Number(one(sp.wpage)) || 1));
+  const wsize = [10, 25, 50, 100].includes(Number(one(sp.wsize))) ? Number(one(sp.wsize)) : 10;
   const profile = await getProfile();
   // Employers never see web jobs; everyone else sees them when they search.
   const showWeb = (!!q || !!loc) && profile?.role !== "employer";
@@ -42,7 +43,7 @@ export default async function JobBoard({ searchParams }: { searchParams: Promise
       size,
     }),
     sectorCounts(),
-    showWeb ? searchWebJobs({ q, loc, page: wpage, size: 10 }) : Promise.resolve({ jobs: [], total: 0 }),
+    showWeb ? searchWebJobs({ q, loc, page: wpage, size: wsize }) : Promise.resolve({ jobs: [], total: 0 }),
   ]);
   const now = new Date();
   const qsWith = (patch: Record<string, string | null>) => {
@@ -170,16 +171,7 @@ export default async function JobBoard({ searchParams }: { searchParams: Promise
           </Suspense>
         ) : null}
         {showWeb ? (
-          <WebResults
-            jobs={web.jobs}
-            total={web.total}
-            page={wpage}
-            size={10}
-            hrefFor={(n) => qsWith({ wpage: n > 1 ? String(n) : null, weberr: null }) + "#web"}
-            back={back}
-            signedIn={profile?.role === "candidate"}
-            error={WEB_ERRORS[one(sp.weberr)] ?? null}
-          />
+          <WebResults jobs={web.jobs} total={web.total} page={wpage} size={wsize} back={back} signedIn={profile?.role === "candidate"} error={WEB_ERRORS[one(sp.weberr)] ?? null} />
         ) : null}
       </main>
     </>

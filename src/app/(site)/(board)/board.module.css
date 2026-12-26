@@ -294,12 +294,6 @@
 .webActions form {
   display: contents;
 }
-.webPager {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-}
 
 @media (max-width: 899px) {
   .art {

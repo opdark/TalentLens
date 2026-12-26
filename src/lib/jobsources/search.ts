@@ -34,7 +34,7 @@ export async function searchWebJobs(f: { q?: string; loc?: string; page?: number
   const q = clean(f.q ?? "");
   const locOr = locationOr(parseLocations(f.loc), { location: "location", remote: "remote.is.true" });
   if (!q && !locOr) return { jobs: [], total: 0 };
-  const size = Math.min(25, Math.max(1, f.size ?? 10));
+  const size = Math.min(100, Math.max(1, f.size ?? 10));
   const page = Math.max(1, f.page ?? 1);
   try {
     await ensureFresh().catch((e) => console.error("[jobsources] refresh failed", e));
@@ -62,7 +62,7 @@ export async function searchWebJobs(f: { q?: string; loc?: string; page?: number
     // One place or several ("Accra, Lagos, remote"): a listing matches any of them.
     if (locOr) query = query.or(locOr);
     // Over-fetch a little so duplicates across feeds can be dropped without short pages.
-    const { data, error } = await query.order("posted_at", { ascending: false, nullsFirst: false }).limit(300);
+    const { data, error } = await query.order("posted_at", { ascending: false, nullsFirst: false }).limit(500);
     if (error) throw error;
     const seen = new Set<string>();
     const rows = (data ?? []).filter((r) => (r.dedupe_key && seen.has(r.dedupe_key) ? false : (seen.add(r.dedupe_key), true)));

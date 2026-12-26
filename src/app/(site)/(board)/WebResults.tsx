@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { UrlPager } from "@/components/site/UrlPager";
 import { InfoTip } from "@/components/ui";
 import { postedLabel } from "@/lib/candidate/format";
 import { openWebJob } from "@/lib/jobsources/actions";
@@ -17,7 +19,6 @@ export function WebResults({
   total,
   page,
   size,
-  hrefFor,
   back,
   signedIn,
   error,
@@ -26,14 +27,12 @@ export function WebResults({
   total: number;
   page: number;
   size: number;
-  hrefFor: (page: number) => string;
   back: string;
   signedIn: boolean;
   error: string | null;
 }) {
   if (!total && !error) return null;
   const now = new Date();
-  const pages = Math.max(1, Math.ceil(total / size));
   const signIn = `/sign-in?next=${encodeURIComponent(back)}`;
   return (
     <section id="web" aria-labelledby="web-h" className={s.web} style={{ scrollMarginTop: 16 }}>
@@ -106,22 +105,10 @@ export function WebResults({
           );
         })}
       </ul>
-      {pages > 1 ? (
-        <nav aria-label="More from the web" className={s.webPager}>
-          {page > 1 ? (
-            <Link href={hrefFor(page - 1)} scroll={false} className="tl-btn tl-btn-ghost tl-btn-sm">
-              Previous
-            </Link>
-          ) : null}
-          <span className={s.webCount}>
-            {page} of {pages}
-          </span>
-          {page < pages ? (
-            <Link href={hrefFor(page + 1)} scroll={false} className="tl-btn tl-btn-secondary tl-btn-sm" data-testid="web-more">
-              More from the web
-            </Link>
-          ) : null}
-        </nav>
+      {total > 0 ? (
+        <Suspense>
+          <UrlPager page={page} size={size} total={total} pageKey="wpage" sizeKey="wsize" />
+        </Suspense>
       ) : null}
     </section>
   );

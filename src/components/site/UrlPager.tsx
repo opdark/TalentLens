@@ -2,8 +2,11 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Pager } from "@/components/ui";
 
-/** The kit Pager, driven by ?page= and ?size= so server-paginated lists keep their place in the URL. */
-export function UrlPager({ page, size, total }: { page: number; size: number; total: number }) {
+/**
+ * The kit Pager, driven by ?page= and ?size= so server-paginated lists keep their place in the URL.
+ * A second list on the same page passes its own keys (e.g. wpage / wsize).
+ */
+export function UrlPager({ page, size, total, pageKey = "page", sizeKey = "size" }: { page: number; size: number; total: number; pageKey?: string; sizeKey?: string }) {
   const router = useRouter();
   const path = usePathname();
   const params = useSearchParams();
@@ -23,8 +26,8 @@ export function UrlPager({ page, size, total }: { page: number; size: number; to
       pages={pages}
       size={size}
       total={total}
-      setPage={((n: number) => go({ page: n > 1 ? String(n) : null })) as never}
-      setSize={(n: number) => go({ size: n !== 10 ? String(n) : null, page: null })}
+      setPage={((n: number) => go({ [pageKey]: n > 1 ? String(n) : null })) as never}
+      setSize={(n: number) => go({ [sizeKey]: n !== 10 ? String(n) : null, [pageKey]: null })}
     />
   );
 }
