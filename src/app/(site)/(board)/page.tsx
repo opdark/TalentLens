@@ -36,14 +36,13 @@ export default async function JobBoard({ searchParams }: { searchParams: Promise
       q,
       loc,
       sectors: sector ? sector.split(",") : [],
-      remote: one(sp.remote) === "1",
       practice: one(sp.practice) === "1",
       level: one(sp.level),
       page,
       size,
     }),
     sectorCounts(),
-    showWeb ? searchWebJobs({ q, loc, remote: one(sp.remote) === "1", page: wpage, size: 10 }) : Promise.resolve({ jobs: [], total: 0 }),
+    showWeb ? searchWebJobs({ q, loc, page: wpage, size: 10 }) : Promise.resolve({ jobs: [], total: 0 }),
   ]);
   const now = new Date();
   const qsWith = (patch: Record<string, string | null>) => {

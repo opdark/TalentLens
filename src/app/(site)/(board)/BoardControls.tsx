@@ -124,7 +124,6 @@ export function BoardFilters({ counts, toggles = true }: { counts: Record<string
   const initial = (params.get("sector") ?? "").split(",").filter((x) => DOMAINS.includes(x));
   const [sectors, setSectors] = useState<string[]>(initial);
   const comboWrap = useRef<HTMLDivElement>(null);
-  const remote = params.get("remote") === "1";
   const practice = params.get("practice") === "1";
 
   const setSec = (v: string[]) => {
@@ -140,18 +139,12 @@ export function BoardFilters({ counts, toggles = true }: { counts: Record<string
           <Combobox label="Sector" placeholder="Search sectors" options={options} value={sectors} onChange={setSec} multiple />
         </div>
         {toggles ? (
-          <>
-            <label className={s.switch}>
-              <input type="checkbox" role="switch" checked={remote} onChange={() => go({ remote: remote ? null : "1" })} />
-              Remote
-            </label>
-            <label className={s.switch}>
-              <input type="checkbox" role="switch" checked={practice} onChange={() => go({ practice: practice ? null : "1" })} />
-              <span>
-                Practice<span className={s.more}> available</span>
-              </span>
-            </label>
-          </>
+          <label className={s.switch}>
+            <input type="checkbox" role="switch" checked={practice} onChange={() => go({ practice: practice ? null : "1" })} />
+            <span>
+              Practice<span className={s.more}> available</span>
+            </span>
+          </label>
         ) : null}
       </div>
       {sectors.length ? (
