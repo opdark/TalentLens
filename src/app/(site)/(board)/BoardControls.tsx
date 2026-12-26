@@ -136,7 +136,7 @@ export function BoardFilters({ counts, toggles = true, levels }: { counts: Recor
   return (
     <>
       <div className={s.filters}>
-        <div ref={comboWrap}>
+        <div ref={comboWrap} className={s.sector}>
           <Combobox label="Sector" placeholder="Search sectors" options={options} value={sectors} onChange={setSec} multiple />
         </div>
         {levels ? <LevelSelect levels={levels} /> : null}
