@@ -2,11 +2,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Combobox, InfoTip } from "@/components/ui";
+import { InfoTip } from "@/components/ui";
 import { shortDate } from "@/lib/candidate/format";
 import { cvCheckAction } from "@/app/cv-check/actions";
 import { CvDrop } from "./CvDrop";
-import { PasteJob } from "./PasteJob";
+import { JobPicker } from "./JobPicker";
 import s from "./candidate.module.css";
 
 type Cv = { id: string; file_name: string; is_default: boolean; created_at: string };
@@ -103,6 +103,12 @@ export function CvCheckForm({
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }
   const job = jobs.find((j) => j.id === jobId);
+  // A pasted job comes back as ?job=<id> after a redirect: pick it up (adjusting state during render).
+  const [seenPreset, setSeenPreset] = useState(presetJob);
+  if (presetJob !== seenPreset) {
+    setSeenPreset(presetJob);
+    if (presetJob) setJobId(presetJob);
+  }
 
   if (busy) return <AiAtWork title={job ? `Checking your fit for ${job.title}` : "Checking your CV"} />;
 
@@ -112,23 +118,11 @@ export function CvCheckForm({
         <div className={s.cvStep}>
           <div className={s.cvTop}>
             <div className={s.cvField}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <h2 className={s.cvLabel} id="cv-job-label">
-                  Job (optional)
-                  <InfoTip label="About the job">Pick a job to see how well you fit it, or leave it on General check for an overall review.</InfoTip>
-                </h2>
-                <span style={{ marginLeft: "auto" }}>
-                  <PasteJob to="cv" label="Paste a job" className="tl-btn tl-btn-ghost tl-btn-sm" />
-                </span>
-              </div>
-              <Combobox
-                label={job ? [job.title, job.org].filter(Boolean).join(" · ") : "General check"}
-                placeholder="Search open jobs"
-                options={[{ value: "", label: "General check" }, ...jobs.map((j) => ({ value: j.id, label: [j.title, j.org].filter(Boolean).join(" · ") }))]}
-                value={[jobId]}
-                onChange={(v) => pickJob(v[0] ?? "")}
-                fullWidth
-              />
+              <h2 className={s.cvLabel} id="cv-job-label">
+                Job (optional)
+                <InfoTip label="About the job">Search TalentLens jobs, or paste a link or description of a job from elsewhere. Leave it empty for a general review.</InfoTip>
+              </h2>
+              <JobPicker jobs={jobs} value={jobId} onChange={pickJob} labelledBy="cv-job-label" />
             </div>
             <div className={s.cvField}>
               <h2 className={s.cvLabel}>
