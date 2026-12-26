@@ -273,6 +273,33 @@
   flex: none;
 }
 
+.powered {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 12px;
+}
+.powered img {
+  display: block;
+  height: 13px;
+  width: auto;
+}
+.powered:hover {
+  color: var(--ink);
+}
+.poweredDark {
+  display: none !important;
+}
+:global(.tl-root[data-theme="dark"]) .poweredLight {
+  display: none !important;
+}
+:global(.tl-root[data-theme="dark"]) .poweredDark {
+  display: block !important;
+}
+
 @media print {
   .header,
   .band,

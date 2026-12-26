@@ -43,6 +43,13 @@ export function SiteFooter({ cta = true }: { cta?: boolean }) {
       <section className={s.legal}>
         <div className={s.legalIn}>
           <span>© 2026 TalentLens</span>
+          <a href="https://opdark.com" target="_blank" rel="noopener noreferrer" className={s.powered} aria-label="Powered by Opdark">
+            <span aria-hidden="true">Powered by</span>
+            {/* eslint-disable-next-line @next/next/no-img-element -- static brand mark, two theme variants */}
+            <img src="/brand/opdark-logo.svg" alt="" width={110} height={13} className={s.poweredLight} />
+            {/* eslint-disable-next-line @next/next/no-img-element -- static brand mark, two theme variants */}
+            <img src="/brand/opdark-logo-white.svg" alt="" width={110} height={13} className={s.poweredDark} />
+          </a>
         </div>
       </section>
     </footer>

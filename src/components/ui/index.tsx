@@ -10,7 +10,16 @@ export function LogoMark({ size = 28 }: { size?: number }) {
   return (
     <span
       aria-hidden="true"
-      style={{ width: size, height: size, borderRadius: size * 0.29, background: "var(--accent)", display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "none" }}
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size * 0.29,
+        background: "var(--accent)",
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        flex: "none",
+      }}
     >
       <svg width={size * 0.64} height={size * 0.64} viewBox="0 0 28 28">
         <circle cx="12.5" cy="12.5" r="6" fill="none" stroke="#FFFFFF" strokeWidth="2.6" />
@@ -38,7 +47,7 @@ function subscribeTheme(cb: () => void) {
   mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   return () => mo.disconnect();
 }
-const readTheme = () => ((document.documentElement.getAttribute("data-theme") as "light" | "dark") || "light");
+const readTheme = () => (document.documentElement.getAttribute("data-theme") as "light" | "dark") || "light";
 
 export function useTheme() {
   const theme = useSyncExternalStore(subscribeTheme, readTheme, () => "light" as const);
@@ -168,7 +177,11 @@ export function Drawer({
             <h2 id={id} className="tl-h2" style={{ margin: 0 }}>
               {title}
             </h2>
-            {subtitle ? <div className="tl-muted" style={{ fontSize: 13, marginTop: 2 }}>{subtitle}</div> : null}
+            {subtitle ? (
+              <div className="tl-muted" style={{ fontSize: 13, marginTop: 2 }}>
+                {subtitle}
+              </div>
+            ) : null}
           </div>
           <button type="button" className="tl-icon-btn" aria-label="Close" onClick={onClose}>
             <CloseIcon />
@@ -211,13 +224,24 @@ export function Confirm({
           <button type="button" className="tl-btn tl-btn-secondary" onClick={onCancel}>
             Cancel
           </button>
-          <button type="button" data-autofocus className={danger ? "tl-btn tl-btn-danger" : "tl-btn tl-btn-primary"} aria-busy={busy ? "true" : "false"} disabled={busy} onClick={onConfirm}>
+          <button
+            type="button"
+            data-autofocus
+            className={danger ? "tl-btn tl-btn-danger" : "tl-btn tl-btn-primary"}
+            aria-busy={busy ? "true" : "false"}
+            disabled={busy}
+            onClick={onConfirm}
+          >
             {confirmLabel}
           </button>
         </>
       }
     >
-      {body ? <div className="tl-muted" style={{ fontSize: 14 }}>{body}</div> : null}
+      {body ? (
+        <div className="tl-muted" style={{ fontSize: 14 }}>
+          {body}
+        </div>
+      ) : null}
     </Modal>
   );
 }
@@ -225,11 +249,7 @@ export function Confirm({
 /** Hook: const ask = useConfirm(); ... if (await ask({ title })) doIt(); — render {ask.element}. */
 export function useConfirm() {
   const [state, setState] = useState<null | { title: string; body?: ReactNode; confirmLabel?: string; danger?: boolean; resolve: (v: boolean) => void }>(null);
-  const ask = useCallback(
-    (o: { title: string; body?: ReactNode; confirmLabel?: string; danger?: boolean }) =>
-      new Promise<boolean>((resolve) => setState({ ...o, resolve })),
-    [],
-  );
+  const ask = useCallback((o: { title: string; body?: ReactNode; confirmLabel?: string; danger?: boolean }) => new Promise<boolean>((resolve) => setState({ ...o, resolve })), []);
   const element = state ? (
     <Confirm
       open
@@ -283,7 +303,18 @@ export function usePager<T>(items: T[], initial: (typeof PAGE_SIZES)[number] = 1
   const pages = Math.max(1, Math.ceil(items.length / size));
   const cur = Math.min(page, pages);
   const rows = useMemo(() => items.slice((cur - 1) * size, cur * size), [items, cur, size]);
-  return { rows, page: cur, pages, size, total: items.length, setPage, setSize: (n: number) => { setSize(n); setPage(1); } };
+  return {
+    rows,
+    page: cur,
+    pages,
+    size,
+    total: items.length,
+    setPage,
+    setSize: (n: number) => {
+      setSize(n);
+      setPage(1);
+    },
+  };
 }
 
 export function Pager({ page, pages, size, total, setPage, setSize }: Omit<ReturnType<typeof usePager>, "rows">) {
@@ -294,7 +325,13 @@ export function Pager({ page, pages, size, total, setPage, setSize }: Omit<Retur
     <div className="tl-pager">
       <div style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--muted)" }}>
         <span className="tl-pager-label">Rows per page</span>
-        <Select size="sm" label="Rows per page" value={String(size)} onChange={(v) => setSize(Number(v))} options={PAGE_SIZES.map((n) => ({ value: String(n), label: String(n) }))} />
+        <Select
+          size="sm"
+          label="Rows per page"
+          value={String(size)}
+          onChange={(v) => setSize(Number(v))}
+          options={PAGE_SIZES.map((n) => ({ value: String(n), label: String(n) }))}
+        />
       </div>
       <span style={{ color: "var(--muted)" }}>
         {from}–{to} of {total}
@@ -320,12 +357,34 @@ export function Pager({ page, pages, size, total, setPage, setSize }: Omit<Retur
 
 /* ---------- Searchable combobox ---------- */
 const Chevron = () => (
-  <svg className="tl-dd-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg
+    className="tl-dd-chev"
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
     <path d="M6 9l6 6 6-6" />
   </svg>
 );
 const Check = () => (
-  <svg className="tl-dd-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg
+    className="tl-dd-check"
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.4"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
     <path d="M5 12.5l4.5 4.5L19 7.5" />
   </svg>
 );
@@ -410,7 +469,12 @@ export function Select({
   const openList = () => {
     if (disabled) return;
     setUp(opensUp(wrap.current));
-    setActive(Math.max(0, options.findIndex((o) => o.value === value)));
+    setActive(
+      Math.max(
+        0,
+        options.findIndex((o) => o.value === value),
+      ),
+    );
     setOpen(true);
   };
   const pick = (o: SelectOption | undefined) => {
@@ -741,9 +805,10 @@ export function InfoTip({ children, label = "More info", align = "start", id: id
   const autoId = useId();
   const id = idProp ?? autoId;
   const [open, setOpen] = useState(false);
-  const [shift, setShift] = useState<number>();
+  const [pos, setPos] = useState<{ top: number; left: number }>();
   const ref = useRef<HTMLSpanElement>(null);
-  // Before showing, slide the bubble so it stays inside the viewport (8px margin), starting from the preferred side.
+  // The bubble is fixed to the viewport, so even hidden it never widens the page. Before showing,
+  // place it under the button, inside the viewport (8px margin), starting from the preferred side.
   const place = () => {
     const box = ref.current;
     const body = box?.querySelector<HTMLElement>(".tl-tip-body");
@@ -751,9 +816,22 @@ export function InfoTip({ children, label = "More info", align = "start", id: id
     const r = box.getBoundingClientRect();
     const w = body.offsetWidth;
     const vw = document.documentElement.clientWidth;
-    const want = align === "start" ? -8 : r.width + 8 - w;
-    setShift(Math.max(8 - r.left, Math.min(want, vw - 8 - w - r.left)));
+    const want = align === "start" ? r.left - 8 : r.right + 8 - w;
+    // Inside a transformed ancestor (drawer, modal) "fixed" is relative to that ancestor: subtract its offset.
+    const cs = getComputedStyle(body);
+    const t = new DOMMatrixReadOnly(cs.transform === "none" ? undefined : cs.transform);
+    const b = body.getBoundingClientRect();
+    const dx = b.left - t.m41 - parseFloat(cs.left);
+    const dy = b.top - t.m42 - parseFloat(cs.top);
+    setPos({ top: r.bottom + 6 - dy, left: Math.max(8, Math.min(want, vw - 8 - w)) - dx });
   };
+  // A fixed bubble would drift on scroll: close it instead.
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setOpen(false);
+    window.addEventListener("scroll", close, { passive: true, capture: true });
+    return () => window.removeEventListener("scroll", close, { capture: true });
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const away = (e: PointerEvent) => {
@@ -785,7 +863,7 @@ export function InfoTip({ children, label = "More info", align = "start", id: id
           <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17.5h.01" />
         </svg>
       </button>
-      <span role="tooltip" id={id} className="tl-tip-body" style={shift == null ? undefined : { left: shift, right: "auto" }}>
+      <span role="tooltip" id={id} className="tl-tip-body" style={pos ? { top: pos.top, left: pos.left, right: "auto" } : undefined}>
         {children}
       </span>
     </span>
