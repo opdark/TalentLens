@@ -195,7 +195,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
           </div>
           <div className={s.filters}>
             <Suspense>
-              <PracticeSearch key={q} />
+              <PracticeSearch />
             </Suspense>
             <Suspense>
               <BoardFilters key={sector} counts={counts} toggles={false} />
