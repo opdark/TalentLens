@@ -137,7 +137,7 @@ export function CheckClient({ sessionId, live, verifiedAt, mode, resuming }: { s
     const [tone, status, detail] = faceRow[face.state];
     rows.push({ key: "face", name: "Face check", tone, status, detail, camera: true, retry: true, required: true });
   } else {
-    rows.push({ key: "cam", name: "Camera", tone: cam === "on" ? "ok" : cam === "asking" ? "info" : "info", status: cam === "on" ? "Working" : cam === "asking" ? "Checking" : "Off", detail: cam === "on" ? "Not used in practice. Never recorded." : "Optional for practice.", camera: true, retry: true, required: false });
+    rows.push({ key: "cam", name: "Camera", tone: cam === "on" ? "ok" : cam === "asking" ? "info" : "info", status: cam === "on" ? "Working" : cam === "asking" ? "Checking" : "Off", detail: cam === "on" ? "Shows your video and a nudge if you look away. Never recorded." : "Optional for practice.", camera: true, retry: true, required: false });
   }
   rows.push({
     key: "mic",

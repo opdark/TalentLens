@@ -24,8 +24,8 @@ const FLOW_PATH = "M50 76 C100 76 100 58 150 58 S200 41 250 41 S300 24 350 24";
 // Hero flow: icon + 2–3 words each (no paragraphs).
 const STEPS: [string, string][] = [
   ["Pick a role", "M4 8h16v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M4 13h16"],
-  ["Check your mic", "M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"],
-  ["Talk it through", "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12zM8.5 12h.01M12 12h.01M15.5 12h.01"],
+  ["Check your setup", "M3 5h18v11H3zM1 20h22M8.5 10.5l2.5 2.5 4.5-4.5"],
+  ["Take the interview", "M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"],
   ["Get feedback", "M4 20V10M10 20V4M16 20v-7M22 20H2"],
 ];
 
