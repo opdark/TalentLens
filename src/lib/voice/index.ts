@@ -13,6 +13,7 @@ import { recordUsage } from "@/lib/usage";
 import { sha256 } from "@/lib/crypto";
 import { field } from "@/lib/payments/fields";
 import { geminiLiveVoice } from "@/lib/voice/gemini-live";
+import { isEnglish } from "@/lib/languages";
 
 const BUCKET = "tts-cache";
 const API = "https://api.smallest.ai/waves/v1/tts";
@@ -27,16 +28,17 @@ type Audio = { audio: ArrayBuffer; contentType: string };
  * The interviewer's voice, from the service the admin chose (Admin → AI agents → Speech and voice),
  * then its fallback. Null means the browser speaks (free; the default).
  */
-export async function synthesize(o: { text: string } & Ctx): Promise<Audio | null> {
+export async function synthesize(o: { text: string; lang?: string | null } & Ctx): Promise<Audio | null> {
   const text = o.text.trim().slice(0, 8000);
   if (!text) return null;
   const { service, fallback } = await getService("interview_tts");
   for (const id of [service, fallback]) {
     if (id === "smallest") {
+      if (!isEnglish(o.lang)) continue; // Smallest.ai voices here are English
       const out = await smallest(text, o);
       if (out) return out;
     } else if (id === "gemini_live") {
-      const out = await geminiLiveVoice(text, o);
+      const out = await geminiLiveVoice(text, o, o.lang);
       if (out) return out;
     }
   }

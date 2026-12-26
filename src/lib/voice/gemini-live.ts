@@ -4,6 +4,7 @@ import { getIntegration } from "@/lib/integrations";
 import { assertUnderDailyCap, recordUsage, type UsageCtx } from "@/lib/usage";
 import { sha256 } from "@/lib/crypto";
 import { field } from "@/lib/payments/fields";
+import { isEnglish, langOf } from "@/lib/languages";
 import { LIVE_RATE, LIVE_URL, newState, onServerMessage, pcmToWav, readFaithfully, setupMessage, turnMessage, type LiveState } from "@/lib/voice/gemini-live-protocol";
 
 const BUCKET = "tts-cache";
@@ -43,13 +44,14 @@ function speak(key: string, setup: object, text: string): Promise<LiveState> {
 }
 
 /** Gemini Live reading the interviewer's line. Null when not connected, failed, or it didn't read the line faithfully. */
-export async function geminiLiveVoice(text: string, ctx: UsageCtx): Promise<{ audio: ArrayBuffer; contentType: string } | null> {
+export async function geminiLiveVoice(text: string, ctx: UsageCtx, lang?: string | null): Promise<{ audio: ArrayBuffer; contentType: string } | null> {
   const it = await getIntegration("gemini_live").catch(() => null);
   const key = field(it, "api_key");
   if (!it || !key) return null;
   const model = field(it, "model") || DEFAULT_MODEL;
   const voice = field(it, "voice_name") || null;
-  const language = field(it, "language_code") || null;
+  // The session language wins; the integration's accent applies to English.
+  const language = lang && !isEnglish(lang) ? langOf(lang).code : field(it, "language_code") || null;
 
   const hash = sha256(`gemini|${model}|${voice ?? "default"}|${language ?? ""}|${text}`);
   const objectPath = `${hash.slice(0, 2)}/${hash}.wav`;
@@ -79,7 +81,7 @@ export async function geminiLiveVoice(text: string, ctx: UsageCtx): Promise<{ au
     console.error("[voice] Gemini Live", st.error ?? "no audio");
     return null;
   }
-  if (!readFaithfully(text, st.said)) {
+  if (!readFaithfully(text, st.said, langOf(lang).spaced)) {
     console.error("[voice] Gemini Live did not read the line as written", { want: text.slice(0, 80), said: st.said.slice(0, 80) });
     return null;
   }

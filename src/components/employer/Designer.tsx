@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { DEFAULT_LANG, LANGS } from "@/lib/languages";
 import { useId, useState } from "react";
 import { Combobox, Confirm, DOMAINS, Drawer, Field, InfoTip, Modal, Select, useConfirm } from "@/components/ui";
 import { LEVEL_LABEL, LEVELS, practiceLevel, type Level } from "@/lib/phases";
@@ -9,7 +10,17 @@ import { TagList } from "./TagList";
 import { useAction } from "./useAction";
 
 type Phase = Omit<PhaseInputT, "live_level" | "video_url" | "video_brief"> & { live_level: string; video_url: string | null; video_brief: string | null };
-type Job = { id: string; title: string; status: "draft" | "open" | "closed"; domain: string; persona: string; key_terms: string[]; practice_enabled: boolean; shortlist_threshold: number };
+type Job = {
+  id: string;
+  title: string;
+  status: "draft" | "open" | "closed";
+  domain: string;
+  persona: string;
+  key_terms: string[];
+  practice_enabled: boolean;
+  shortlist_threshold: number;
+  interview_languages: string[];
+};
 
 const KIND_LABEL = { conversation: "Conversation", mcq: "Voice multiple-choice", video: "Video scenario" } as const;
 const KIND_PILL = { conversation: "tl-pill tl-pill-indigo", mcq: "tl-pill tl-pill-good", video: "tl-pill tl-pill-warn" } as const;
@@ -30,15 +41,37 @@ const ADD_OPTS = [
 
 function newPhase(key: (typeof ADD_OPTS)[number]["key"]): Phase {
   const base = { live_level: "intermediate", follow_ups: 1, question_count: 2, duration_sec: 300, video_url: null, video_brief: null };
-  if (key === "mcq") return { ...base, kind: "mcq", name: "Knowledge check", competency: "Key facts and judgement", follow_ups: 0, question_count: 5, rubric: rubricFor("Key facts and judgement") };
-  if (key === "video") return { ...base, kind: "video", name: "Video scenario", competency: "Handling a realistic situation from the role", rubric: rubricFor("Handling a realistic situation") };
-  if (key === "leadership") return { ...base, kind: "conversation", name: "Leadership", competency: "Leading people and decisions", live_level: "advanced", rubric: rubricFor("Leading people and decisions") };
+  if (key === "mcq")
+    return { ...base, kind: "mcq", name: "Knowledge check", competency: "Key facts and judgement", follow_ups: 0, question_count: 5, rubric: rubricFor("Key facts and judgement") };
+  if (key === "video")
+    return { ...base, kind: "video", name: "Video scenario", competency: "Handling a realistic situation from the role", rubric: rubricFor("Handling a realistic situation") };
+  if (key === "leadership")
+    return {
+      ...base,
+      kind: "conversation",
+      name: "Leadership",
+      competency: "Leading people and decisions",
+      live_level: "advanced",
+      rubric: rubricFor("Leading people and decisions"),
+    };
   return { ...base, kind: "conversation", name: "New conversation", competency: "Role skills", rubric: rubricFor("Role skills") };
 }
 
 const lengthOf = (p: Phase) => (p.kind === "mcq" ? `${p.question_count} questions · ${Math.round(p.duration_sec / 60)} min` : `${Math.round(p.duration_sec / 60)} min`);
 
-export function Designer({ job, phases: initial, approved, calendar }: { job: Job; phases: Phase[]; approved: boolean; calendar: string | null }) {
+export function Designer({
+  job,
+  phases: initial,
+  approved,
+  calendar,
+  multilingual,
+}: {
+  job: Job;
+  phases: Phase[];
+  approved: boolean;
+  calendar: string | null;
+  multilingual: boolean;
+}) {
   const act = useAction();
   const ask = useConfirm();
   const [phases, setPhases] = useState<Phase[]>(initial);
@@ -50,17 +83,40 @@ export function Designer({ job, phases: initial, approved, calendar }: { job: Jo
   const [busy, setBusy] = useState(false);
   const [practice, setPracticeOn] = useState(job.practice_enabled);
   const [threshold, setThreshold] = useState(job.shortlist_threshold);
+  const [langs, setLangs] = useState<string[]>(job.interview_languages.length ? job.interview_languages : [DEFAULT_LANG]);
+  const toggleLang = async (code: string) => {
+    if (code === DEFAULT_LANG) return;
+    const prev = langs;
+    const next = langs.includes(code) ? langs.filter((c) => c !== code) : [...langs, code];
+    setLangs(next);
+    const res = await act.run(() => updateJobSettings(job.id, { interview_languages: next }));
+    if (!res.ok) setLangs(prev);
+  };
 
   const persist = async (next: Phase[], success?: string) => {
     const prev = phases;
     setPhases(next);
-    const res = await act.run(() => savePhases(job.id, next.map((p) => ({ ...p, live_level: p.live_level as Level }))), { success });
+    const res = await act.run(
+      () =>
+        savePhases(
+          job.id,
+          next.map((p) => ({ ...p, live_level: p.live_level as Level })),
+        ),
+      { success },
+    );
     if (!res.ok) setPhases(prev);
     return res.ok;
   };
 
   const total = phases.reduce((s, p) => s + p.duration_sec, 0);
-  const statusPill = job.status === "open" ? <span className="tl-pill tl-pill-ok">Live</span> : job.status === "closed" ? <span className="tl-pill tl-pill-grey">Closed</span> : <span className="tl-pill tl-pill-warn">Draft</span>;
+  const statusPill =
+    job.status === "open" ? (
+      <span className="tl-pill tl-pill-ok">Live</span>
+    ) : job.status === "closed" ? (
+      <span className="tl-pill tl-pill-grey">Closed</span>
+    ) : (
+      <span className="tl-pill tl-pill-warn">Draft</span>
+    );
 
   const doPublish = async () => {
     setBusy(true);
@@ -73,7 +129,9 @@ export function Designer({ job, phases: initial, approved, calendar }: { job: Jo
     <div className="emp-page emp-mid">
       <div className="emp-head" style={{ gap: 12 }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 4, flex: "1 1 320px", minWidth: 0 }}>
-          <Link href={`/employer?job=${job.id}`} className="emp-back">Back to jobs</Link>
+          <Link href={`/employer?job=${job.id}`} className="emp-back">
+            Back to jobs
+          </Link>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
             <h1 className="tl-h1">{job.title} interview</h1>
             {statusPill}
@@ -99,13 +157,27 @@ export function Designer({ job, phases: initial, approved, calendar }: { job: Jo
             type="button"
             className="tl-btn tl-btn-secondary"
             onClick={async () => {
-              if (await ask({ title: "Close applications?", body: "Candidates can no longer apply. People already shortlisted can still interview.", confirmLabel: "Close", danger: true })) await act.run(() => closeJob(job.id));
+              if (
+                await ask({
+                  title: "Close applications?",
+                  body: "Candidates can no longer apply. People already shortlisted can still interview.",
+                  confirmLabel: "Close",
+                  danger: true,
+                })
+              )
+                await act.run(() => closeJob(job.id));
             }}
           >
             Close applications
           </button>
         ) : (
-          <button type="button" className="tl-btn tl-btn-primary" disabled={!phases.length} onClick={() => setPublishOpen(true)} title={approved ? undefined : "Publishing opens after approval"}>
+          <button
+            type="button"
+            className="tl-btn tl-btn-primary"
+            disabled={!phases.length}
+            onClick={() => setPublishOpen(true)}
+            title={approved ? undefined : "Publishing opens after approval"}
+          >
             Publish
           </button>
         )}
@@ -172,7 +244,12 @@ export function Designer({ job, phases: initial, approved, calendar }: { job: Jo
                       size="sm"
                       label={`Live level for ${p.name}`}
                       value={p.live_level}
-                      onChange={(v) => persist(phases.map((x, j) => (j === i ? { ...x, live_level: v } : x)), `${p.name}: ${LEVEL_LABEL[v as Level]}`)}
+                      onChange={(v) =>
+                        persist(
+                          phases.map((x, j) => (j === i ? { ...x, live_level: v } : x)),
+                          `${p.name}: ${LEVEL_LABEL[v as Level]}`,
+                        )
+                      }
                       options={LEVELS.map((l) => ({ value: l, label: LEVEL_LABEL[l] }))}
                     />
                   </div>
@@ -188,7 +265,11 @@ export function Designer({ job, phases: initial, approved, calendar }: { job: Jo
                   aria-label={`Remove ${p.name}`}
                   disabled={phases.length <= 1}
                   onClick={async () => {
-                    if (await ask({ title: `Remove ${p.name}?`, body: "Its questions and scoring are deleted.", confirmLabel: "Remove", danger: true })) await persist(phases.filter((_, j) => j !== i), `${p.name} removed`);
+                    if (await ask({ title: `Remove ${p.name}?`, body: "Its questions and scoring are deleted.", confirmLabel: "Remove", danger: true }))
+                      await persist(
+                        phases.filter((_, j) => j !== i),
+                        `${p.name} removed`,
+                      );
                   }}
                 >
                   <TrashIcon />
@@ -206,11 +287,39 @@ export function Designer({ job, phases: initial, approved, calendar }: { job: Jo
         <section aria-label="Settings" className="tl-card" style={{ padding: 0, display: "flex", flexDirection: "column" }}>
           <div className="emp-setrow">
             <span className="k">Shortlist at fit score</span>
-            <input type="number" min={0} max={100} value={threshold} onChange={(e) => setThreshold(Number(e.target.value))} style={{ width: 96 }} aria-label="Shortlist at fit score" />
+            <input
+              type="number"
+              min={0}
+              max={100}
+              value={threshold}
+              onChange={(e) => setThreshold(Number(e.target.value))}
+              style={{ width: 96 }}
+              aria-label="Shortlist at fit score"
+            />
             <button type="button" className="tl-btn tl-btn-secondary tl-btn-sm" onClick={() => act.run(() => updateJobSettings(job.id, { shortlist_threshold: threshold }))}>
               Save
             </button>
           </div>
+          {multilingual ? (
+            <div className="emp-setrow emp-setrow-wrap" data-testid="job-languages">
+              <span className="k">Interview languages</span>
+              <div className="emp-langs" role="group" aria-label="Interview languages">
+                {LANGS.map((l) => (
+                  <button
+                    key={l.code}
+                    type="button"
+                    className="emp-lang"
+                    aria-pressed={langs.includes(l.code)}
+                    disabled={l.code === DEFAULT_LANG}
+                    title={l.code === DEFAULT_LANG ? "Always offered" : undefined}
+                    onClick={() => void toggleLang(l.code)}
+                  >
+                    {l.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
           <div className="emp-setrow">
             <span className="k">Booking</span>
             {calendar ? (
@@ -242,7 +351,13 @@ export function Designer({ job, phases: initial, approved, calendar }: { job: Jo
           hasOtherVideo={phases.some((p, j) => j !== cfg && p.kind === "video")}
           onClose={() => setCfg(null)}
           onSave={async (p) => {
-            if (await persist(phases.map((x, j) => (j === cfg ? p : x)), "Phase saved")) setCfg(null);
+            if (
+              await persist(
+                phases.map((x, j) => (j === cfg ? p : x)),
+                "Phase saved",
+              )
+            )
+              setCfg(null);
           }}
         />
       ) : null}
@@ -259,12 +374,18 @@ export function Designer({ job, phases: initial, approved, calendar }: { job: Jo
         }}
       />
 
-      {expertOpen ? <ExpertModal job={job} onClose={() => setExpertOpen(false)} onSave={async (v) => (await act.run(() => updateExpertise(job.id, v))).ok && setExpertOpen(false)} /> : null}
+      {expertOpen ? (
+        <ExpertModal job={job} onClose={() => setExpertOpen(false)} onSave={async (v) => (await act.run(() => updateExpertise(job.id, v))).ok && setExpertOpen(false)} />
+      ) : null}
 
       <Confirm
         open={publishOpen}
         title="Publish this interview?"
-        body={approved ? "The job opens for applications and shortlisted candidates can take the interview right away." : "Your workspace is being reviewed. You can publish after approval."}
+        body={
+          approved
+            ? "The job opens for applications and shortlisted candidates can take the interview right away."
+            : "Your workspace is being reviewed. You can publish after approval."
+        }
         confirmLabel="Publish"
         busy={busy}
         onConfirm={doPublish}
@@ -276,7 +397,21 @@ export function Designer({ job, phases: initial, approved, calendar }: { job: Jo
   );
 }
 
-function PhaseDrawer({ index, phase, practice, hasOtherVideo, onClose, onSave }: { index: number; phase: Phase; practice: boolean; hasOtherVideo: boolean; onClose: () => void; onSave: (p: Phase) => void }) {
+function PhaseDrawer({
+  index,
+  phase,
+  practice,
+  hasOtherVideo,
+  onClose,
+  onSave,
+}: {
+  index: number;
+  phase: Phase;
+  practice: boolean;
+  hasOtherVideo: boolean;
+  onClose: () => void;
+  onSave: (p: Phase) => void;
+}) {
   const [p, setP] = useState<Phase>(phase);
   const [tab, setTab] = useState<"Competency" | "Scoring" | "Timing">("Competency");
   const switchId = useId();
@@ -344,7 +479,9 @@ function PhaseDrawer({ index, phase, practice, hasOtherVideo, onClose, onSave }:
           <label className="emp-switch-row" htmlFor={switchId} style={{ padding: "12px 0", borderTop: "1px solid var(--line)", borderBottom: "1px solid var(--line)" }}>
             <span style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 4 }}>
               <b>{p.kind === "video" ? "One video per role" : "New questions for each candidate"}</b>
-              <InfoTip label={p.kind === "video" ? "About one video per role" : "About new questions"}>{p.kind === "video" ? "Every candidate sees the same video." : "Same competency and rubric, different questions."}</InfoTip>
+              <InfoTip label={p.kind === "video" ? "About one video per role" : "About new questions"}>
+                {p.kind === "video" ? "Every candidate sees the same video." : "Same competency and rubric, different questions."}
+              </InfoTip>
             </span>
             <input id={switchId} type="checkbox" role="switch" checked={p.kind !== "video"} disabled readOnly aria-label="New questions for each candidate" />
           </label>
@@ -355,7 +492,12 @@ function PhaseDrawer({ index, phase, practice, hasOtherVideo, onClose, onSave }:
               </Field>
               <label className="tl-label">
                 Scenario brief
-                <textarea rows={3} value={p.video_brief ?? ""} placeholder="What happens in the video, and what a strong answer notices" onChange={(e) => set("video_brief", e.target.value || null)} />
+                <textarea
+                  rows={3}
+                  value={p.video_brief ?? ""}
+                  placeholder="What happens in the video, and what a strong answer notices"
+                  onChange={(e) => set("video_brief", e.target.value || null)}
+                />
               </label>
             </>
           ) : null}
@@ -367,9 +509,31 @@ function PhaseDrawer({ index, phase, practice, hasOtherVideo, onClose, onSave }:
             <div key={r.score} style={{ display: "flex", flexDirection: "column", gap: 6, paddingBottom: 14, borderBottom: "1px solid var(--line)" }}>
               <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                 <span className="tl-pill tl-pill-grey">{r.score}</span>
-                <input type="text" aria-label={`Label for score ${r.score}`} value={r.label} onChange={(e) => set("rubric", p.rubric.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} style={{ flex: 1 }} />
+                <input
+                  type="text"
+                  aria-label={`Label for score ${r.score}`}
+                  value={r.label}
+                  onChange={(e) =>
+                    set(
+                      "rubric",
+                      p.rubric.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)),
+                    )
+                  }
+                  style={{ flex: 1 }}
+                />
               </div>
-              <textarea rows={2} aria-label={`What score ${r.score} looks like`} value={r.descriptor} style={{ minHeight: 64 }} onChange={(e) => set("rubric", p.rubric.map((x, j) => (j === i ? { ...x, descriptor: e.target.value } : x)))} />
+              <textarea
+                rows={2}
+                aria-label={`What score ${r.score} looks like`}
+                value={r.descriptor}
+                style={{ minHeight: 64 }}
+                onChange={(e) =>
+                  set(
+                    "rubric",
+                    p.rubric.map((x, j) => (j === i ? { ...x, descriptor: e.target.value } : x)),
+                  )
+                }
+              />
             </div>
           ))}
           <span style={{ fontSize: 12, color: "var(--muted)" }}>Every candidate is scored on this rubric.</span>
@@ -379,12 +543,24 @@ function PhaseDrawer({ index, phase, practice, hasOtherVideo, onClose, onSave }:
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <label className="tl-label">
             Length (minutes)
-            <input type="number" min={1} max={60} value={Math.round(p.duration_sec / 60)} style={{ maxWidth: 160 }} onChange={(e) => set("duration_sec", Math.max(1, Math.min(60, Number(e.target.value) || 1)) * 60)} />
+            <input
+              type="number"
+              min={1}
+              max={60}
+              value={Math.round(p.duration_sec / 60)}
+              style={{ maxWidth: 160 }}
+              onChange={(e) => set("duration_sec", Math.max(1, Math.min(60, Number(e.target.value) || 1)) * 60)}
+            />
           </label>
           <div className="tl-label">
             Follow-ups per question
             <div style={{ maxWidth: 160 }}>
-              <Select label="Follow-ups per question" value={String(p.follow_ups)} onChange={(v) => set("follow_ups", Number(v))} options={[0, 1, 2, 3].map((n) => ({ value: String(n), label: String(n) }))} />
+              <Select
+                label="Follow-ups per question"
+                value={String(p.follow_ups)}
+                onChange={(v) => set("follow_ups", Number(v))}
+                options={[0, 1, 2, 3].map((n) => ({ value: String(n), label: String(n) }))}
+              />
             </div>
           </div>
           <span style={{ fontSize: 12, color: "var(--muted)" }}>Overtime: finish the answer, then move on.</span>
@@ -420,7 +596,18 @@ function AddPhase({ open, hasVideo, onClose, onAdd }: { open: boolean; hasVideo:
         {ADD_OPTS.map((o) => {
           const off = o.key === "video" && hasVideo;
           return (
-            <label key={o.key} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", borderBottom: "1px solid var(--line)", cursor: off ? "not-allowed" : "pointer", opacity: off ? 0.55 : 1 }}>
+            <label
+              key={o.key}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 12,
+                padding: "12px 0",
+                borderBottom: "1px solid var(--line)",
+                cursor: off ? "not-allowed" : "pointer",
+                opacity: off ? 0.55 : 1,
+              }}
+            >
               <input type="radio" name="add-kind" aria-label={o.label} checked={pick === o.key} disabled={off} onChange={() => setPick(o.key)} />
               <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
                 <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 15, fontWeight: 600 }}>
@@ -463,7 +650,14 @@ function ExpertModal({ job, onClose, onSave }: { job: Job; onClose: () => void; 
             Domain
             <InfoTip label="About these details">Taken from the job description and used to write questions. Changes apply to new sessions.</InfoTip>
           </span>
-          <Combobox label="Domain" fullWidth placeholder="Search domains" options={DOMAINS.map((x) => ({ value: x, label: x }))} value={[domain]} onChange={(v) => v[0] && setDomain(v[0])} />
+          <Combobox
+            label="Domain"
+            fullWidth
+            placeholder="Search domains"
+            options={DOMAINS.map((x) => ({ value: x, label: x }))}
+            value={[domain]}
+            onChange={(v) => v[0] && setDomain(v[0])}
+          />
         </div>
         <label className="tl-label">
           Persona

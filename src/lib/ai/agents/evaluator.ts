@@ -1,4 +1,5 @@
 import "server-only";
+import { isEnglish, langOf } from "@/lib/languages";
 import { chat } from "@/lib/ai/gateway";
 import { db } from "@/lib/supabase/server";
 import { LEVEL_LABEL } from "@/lib/phases";
@@ -36,7 +37,10 @@ async function score(l: Loaded, phase: PhaseRow, run: PhaseRun | undefined, turn
     const total = items.length || phase.question_count;
     const correct = items.reduce((n, it, i) => n + (ans[i] === it.answer ? 1 : 0), 0);
     const s = total ? Math.round((correct / total) * 100) : 0;
-    const wrong = items.map((it, i) => ({ it, a: ans[i] })).filter((x) => x.a !== x.it.answer).slice(0, 2);
+    const wrong = items
+      .map((it, i) => ({ it, a: ans[i] }))
+      .filter((x) => x.a !== x.it.answer)
+      .slice(0, 2);
     return {
       phase_position: phase.position,
       score: s,
@@ -51,7 +55,11 @@ async function score(l: Loaded, phase: PhaseRow, run: PhaseRun | undefined, turn
   const answers = mine.filter((t) => t.role === "candidate").map((t) => t.content);
   const skipped = answers.filter((a) => a === "(skipped)").length;
   const real = answers.filter((a) => a !== "(skipped)");
-  const m = mockScore({ answers: real, job: { title: l.job.title, domain: l.job.domain, key_terms: l.job.key_terms, must_haves: l.job.must_haves, must_verify: l.job.must_verify, persona: l.job.persona }, skipped });
+  const m = mockScore({
+    answers: real,
+    job: { title: l.job.title, domain: l.job.domain, key_terms: l.job.key_terms, must_haves: l.job.must_haves, must_verify: l.job.must_verify, persona: l.job.persona },
+    skipped,
+  });
   if (!real.length) return { phase_position: phase.position, score: m.score, rubric_level: m.level, evidence: [], feedback: m.feedback };
 
   const res = await chat<{ score: number; rubric_level: number; evidence: { quote: string; note?: string }[]; feedback: string }>({
@@ -62,13 +70,28 @@ async function score(l: Loaded, phase: PhaseRow, run: PhaseRun | undefined, turn
     json: true,
     maxTokens: 600,
     messages: [
-      { role: "system", content: "You score one section of a job interview strictly against its rubric. Quote the candidate's own words as evidence. Do not guess beyond what was said. Feedback is one or two plain sentences to the candidate, with no scores or levels." },
+      {
+        role: "system",
+        content:
+          "You score one section of a job interview strictly against its rubric. Quote the candidate's own words as evidence. Do not guess beyond what was said. Feedback is one or two plain sentences to the candidate, with no scores or levels.",
+      },
       { role: "system", content: `Role: ${l.job.title} (${l.job.domain}). Key terms: ${l.job.key_terms.join(", ")}` },
+      ...(isEnglish(l.session.language)
+        ? []
+        : [
+            {
+              role: "system" as const,
+              content: `The interview was in ${langOf(l.session.language).name}. Score the content exactly as you would in English: language and accent never lower a score. Evidence quotes: the candidate's words, then an English translation in brackets. Notes in English. Feedback in ${l.session.kind === "practice" ? langOf(l.session.language).name : "English"}.`,
+            },
+          ]),
       {
         role: "system",
         content: `Section: ${phase.name}. Competency: ${phase.competency}. Expected difficulty: ${LEVEL_LABEL[levelFor(l, phase)]}.\nRubric (1–4):\n${phase.rubric.map((r) => `${r.score} ${r.label}: ${r.descriptor}`).join("\n")}`,
       },
-      { role: "user", content: `Transcript:\n${mine.map((t) => `${t.role === "interviewer" ? "Interviewer" : "Candidate"}: ${t.content}`).join("\n")}\n\nReturn JSON: {"score":0-100,"rubric_level":1-4,"evidence":[{"quote":"...","note":"..."}],"feedback":"..."}` },
+      {
+        role: "user",
+        content: `Transcript:\n${mine.map((t) => `${t.role === "interviewer" ? "Interviewer" : "Candidate"}: ${t.content}`).join("\n")}\n\nReturn JSON: {"score":0-100,"rubric_level":1-4,"evidence":[{"quote":"...","note":"..."}],"feedback":"..."}`,
+      },
     ],
     mock: () => ({ score: m.score, rubric_level: m.level, evidence: m.evidence.map((q) => ({ quote: q })), feedback: m.feedback }),
   });

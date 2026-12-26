@@ -11,6 +11,8 @@ import { scenarioFor } from "@/lib/ai/agents/scenario";
 import { loadSession, type Loaded, type PhaseRow } from "./context";
 import { mockClosing, mockTransitionLine } from "./mocks";
 import type { ClientPrompt, PhaseRun, PhaseState, Prep, SessionView } from "./types";
+import { englishLines, sessionLang, sessionLanguages, translatePack, type Pack } from "./language";
+import { DEFAULT_LANG, isEnglish } from "@/lib/languages";
 
 /** Answers that arrive this long after the phase clock ran out are still accepted. */
 const GRACE_MS = 8000;
@@ -52,7 +54,7 @@ function stop(run: PhaseRun, at = Date.now()) {
 
 /* ---------- persistence ---------- */
 
-type Patch = { status?: Loaded["session"]["status"]; current_phase?: number; started_at?: string; ended_at?: string };
+type Patch = { status?: Loaded["session"]["status"]; current_phase?: number; started_at?: string; ended_at?: string; language?: string };
 
 /** Writes the new state if nobody else changed it since it was read (optimistic lock on phase_state.v). */
 async function commit(l: Loaded, state: PhaseState, patch: Patch = {}) {
@@ -157,6 +159,8 @@ export async function viewOf(l: Loaded): Promise<SessionView> {
     pauseSeconds: settings.phase_pause_seconds,
     prep: st.prep?.status ?? "none",
     closing: l.session.status === "completed" ? (lastInterviewer?.content ?? null) : null,
+    language: sessionLang(l),
+    languages: await sessionLanguages(l),
   };
 }
 
@@ -207,7 +211,7 @@ function closePhase(l: Loaded, st: PhaseState, p: PhaseRow, how: "complete" | "t
     from: p.position,
     kind: how === "timeout" ? "timeout" : "done",
     until: iso(Date.now() + pauseSeconds * 1000),
-    line: mockTransitionLine({ firstName: l.candidate.firstName, nextName: nxt.name, nextKind: nxt.kind }),
+    line: st.prep?.lines?.transition[String(nxt.position)] ?? mockTransitionLine({ firstName: l.candidate.firstName, nextName: nxt.name, nextKind: nxt.kind }),
   };
   return false;
 }
@@ -255,7 +259,9 @@ async function finish(l: Loaded, st: PhaseState, how: "complete" | "ended") {
     l,
     last?.position ?? 0,
     "interviewer",
-    how === "ended" ? `Thank you, ${l.candidate.firstName}. The interview has ended. Your answers so far are saved.` : mockClosing(l.candidate.firstName),
+    how === "ended"
+      ? (st.prep?.lines?.ended ?? `Thank you, ${l.candidate.firstName}. The interview has ended. Your answers so far are saved.`)
+      : (st.prep?.lines?.closing ?? mockClosing(l.candidate.firstName)),
     { closing: true },
   );
   await commit(l, st, { status: "completed", ended_at: iso() });
@@ -370,7 +376,72 @@ async function buildPrep(l: Loaded, startedAt: string): Promise<Prep> {
   const mcqP = Promise.all(l.phases.filter((p) => p.kind === "mcq").map(async (p) => [String(p.position), await generateMcqs(l, p)] as const)).then(Object.fromEntries);
   const questionsP = briefsP.then((b: Record<string, string>) => planQuestions(l, b));
   const [briefs, mcq, questions] = await Promise.all([briefsP, mcqP, questionsP]);
-  return { status: "ready", started_at: startedAt, done_at: iso(), questions, mcq, briefs };
+  const lang = sessionLang(l);
+  const prep: Prep = { status: "ready", started_at: startedAt, done_at: iso(), questions, mcq, briefs, lang };
+  // Questions and MCQs are written in the session language; the shared scenarios and fixed lines are English.
+  if (!isEnglish(lang)) {
+    const t = await translatePack(l, { briefs, lines: englishLines(l) }, lang);
+    prep.briefs = t.briefs ?? briefs;
+    prep.lines = t.lines;
+  }
+  return prep;
+}
+
+/** Translates what's prepared (and what's on screen now) into `lang`. Back to English drops the fixed lines (templates are English). */
+async function translateState(l: Loaded, st: PhaseState, lang: string): Promise<void> {
+  const run = st.phases[String(l.session.current_phase)];
+  const pack: Pack = {};
+  if (st.prep?.status === "ready") {
+    pack.questions = st.prep.questions;
+    pack.mcq = st.prep.mcq;
+    pack.briefs = st.prep.briefs;
+    if (!isEnglish(lang)) pack.lines = st.prep.lines ?? englishLines(l);
+  }
+  if (run?.status === "active") {
+    if (run.prompt) pack.prompt = run.prompt;
+    if (run.mcq?.length) pack.mcq = { ...pack.mcq, __run: run.mcq };
+    if (run.brief) pack.briefs = { ...pack.briefs, __run: run.brief };
+  }
+  if (st.transition) pack.transition = st.transition.line;
+  if (!Object.keys(pack).length) return;
+  const t = await translatePack(l, pack, lang);
+  if (st.prep?.status === "ready") {
+    const { __run: _m, ...mcq } = t.mcq ?? {};
+    const { __run: _b, ...briefs } = t.briefs ?? {};
+    void _m;
+    void _b;
+    st.prep = { ...st.prep, questions: t.questions ?? st.prep.questions, mcq, briefs, lang, lines: isEnglish(lang) ? undefined : t.lines };
+  }
+  if (run?.status === "active") {
+    if (t.prompt) run.prompt = t.prompt;
+    if (t.mcq?.__run) run.mcq = t.mcq.__run;
+    if (t.briefs?.__run) run.brief = t.briefs.__run;
+  }
+  if (st.transition && t.transition) st.transition.line = t.transition;
+}
+
+/**
+ * The candidate picks or switches the interview language (room check or during the interview).
+ * Saves it, then translates what's prepared and what's on screen in one call.
+ */
+export async function setLanguage(l: Loaded, code: string): Promise<void> {
+  if (l.session.status === "completed" || l.session.status === "abandoned") throw new ConflictError("This interview has finished.");
+  const allowed = await sessionLanguages(l);
+  if (code !== DEFAULT_LANG && !allowed.includes(code)) throw new HttpError(400, "That language isn't available for this interview.");
+  if (code === sessionLang(l)) return;
+  const st = clone(l.session.phase_state);
+  l.session.language = code; // so translation and later calls use it
+  if (st.prep?.status === "ready" || st.phases[String(l.session.current_phase)]?.status === "active" || st.transition) await translateState(l, st, code);
+  await commit(l, st, { language: code });
+}
+
+/** After preparing: if the language changed while it ran, bring the prepared content into the current language. */
+async function ensurePrepLanguage(l: Loaded): Promise<void> {
+  const prep = l.session.phase_state.prep;
+  if (prep?.status !== "ready" || (prep.lang ?? DEFAULT_LANG) === sessionLang(l)) return;
+  const st = clone(l.session.phase_state);
+  await translateState(l, st, sessionLang(l));
+  await commit(l, st);
 }
 
 /**
@@ -429,6 +500,7 @@ export async function start(l: Loaded) {
     const fresh = await loadSession(l.session.id);
     if (fresh) Object.assign(l, fresh);
   }
+  await ensurePrepLanguage(l).catch((e) => console.error("prep language failed", e));
   const st = clone(l.session.phase_state);
   st.phases = {};
   st.transition = null;

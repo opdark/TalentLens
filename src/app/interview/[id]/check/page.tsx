@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { loadSession } from "@/lib/interview/context";
+import { sessionLang, sessionLanguages } from "@/lib/interview/language";
 import { PageHeader } from "@/components/interview/PageHeader";
 import { CheckClient } from "@/components/interview/CheckClient";
 
@@ -24,6 +25,8 @@ export default async function CheckPage({ params, searchParams }: { params: Prom
           verifiedAt={l.session.proctoring_verified_at}
           mode={mode === "text" ? "text" : "voice"}
           resuming={l.session.status === "in_progress"}
+          language={sessionLang(l)}
+          languages={await sessionLanguages(l)}
         />
       </main>
     </div>

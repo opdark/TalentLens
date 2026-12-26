@@ -59,7 +59,7 @@ export async function POST(req: Request) {
   const { data: allowed, error } = await db().rpc("bump_tts_calls", { p_session: l.session.id, p_max: MAX_CALLS_PER_SESSION });
   if (error || !allowed) return NextResponse.json({ error: "Voice limit reached." }, { status: 429 });
   try {
-    const out = await synthesize({ text, ...usageCtx(l) });
+    const out = await synthesize({ text, lang: l.session.language ?? null, ...usageCtx(l) });
     if (!out) return new NextResponse(null, { status: 204 });
     return new NextResponse(out.audio, { headers: { "Content-Type": out.contentType, "Cache-Control": "private, max-age=3600" } });
   } catch (e) {

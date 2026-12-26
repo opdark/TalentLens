@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { LogoMark, Signal, ThemeToggle, useConfirm } from "@/components/ui";
+import { LogoMark, Select, Signal, ThemeToggle, useConfirm } from "@/components/ui";
+import { isEnglish, langOf } from "@/lib/languages";
 import type { SessionView } from "@/lib/interview/types";
 import { ClockIcon, ListIcon, PlayIcon, ReplayIcon, TickIcon } from "./icons";
 import { measureRtt, signalLevel } from "./media";
@@ -55,7 +56,7 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
   const [videoState, setVideoState] = useState<{ playing: boolean; plays: number; caption: number }>({ playing: false, plays: 0, caption: -1 });
   const [captions, setCaptions] = useState(true);
   const [voiceNote, setVoiceNote] = useState<string | null>(null);
-  const { speak, cancel: cancelSpeech, speaking, spokenText } = useSpeaker(view.id);
+  const { speak, cancel: cancelSpeech, speaking, spokenText } = useSpeaker(view.id, langOf(view.language).sr);
   const readToken = useRef(0);
   const spokenKey = useRef<string | null>(null);
   const timeoutAsked = useRef<string | null>(null);
@@ -233,7 +234,7 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
       const t = ++readToken.current;
       setRingStart(null);
       setReading(0);
-      await speak(`Question ${p.index + 1} of ${p.total}. ${p.question}`);
+      await speak(isEnglish(view.language) ? `Question ${p.index + 1} of ${p.total}. ${p.question}` : p.question);
       for (let i = 0; i < p.options.length; i++) {
         if (t !== readToken.current) return;
         setReading(i + 1);
@@ -243,8 +244,20 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
       setReading(-1);
       setRingStart(Date.now());
     },
-    [speak],
+    [speak, view.language],
   );
+
+  // Switch language: stop talking, translate on the server, then say the current line again.
+  const [switching, setSwitching] = useState(false);
+  const switchLanguage = async (code: string) => {
+    if (code === view.language || switching) return;
+    setSwitching(true);
+    readToken.current++;
+    cancelSpeech();
+    spokenKey.current = null; // the new view (translated line) is read again when it arrives
+    await call("language", { language: code });
+    setSwitching(false);
+  };
 
   useEffect(() => {
     if (!started || net.offline || away || spokenKey.current === promptKey) return;
@@ -316,6 +329,7 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
   /* ---------- microphone ---------- */
   const canSpeakAnswer = started && inProgress && !tr && !net.offline && (prompt.type === "question" || prompt.type === "mcq");
   const listener = useListener({
+    lang: view.languages.length ? langOf(view.language).sr : undefined,
     enabled: canSpeakAnswer && !muted && !typing && speechSupported(),
     agentSpeaking: speaking || reading >= 0,
     // While options are read, echo can lag behind the current line: compare with the whole question.
@@ -470,6 +484,18 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
               <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" />
             </svg>
             <span className="tl-iv-hide-sm">{proctorOk ? "All clear" : "Check needed"}</span>
+          </span>
+        ) : null}
+        {view.languages.length > 1 && view.status !== "completed" ? (
+          <span className="tl-iv-lang" data-testid="room-language">
+            <Select
+              size="sm"
+              label="Interview language"
+              value={view.language}
+              disabled={switching || busy}
+              onChange={(c) => void switchLanguage(c)}
+              options={view.languages.map((c) => ({ value: c, label: switching && c === view.language ? "Switching…" : langOf(c).native }))}
+            />
           </span>
         ) : null}
         <span className="tl-net" title={net.offline ? "Offline" : net.rtt != null ? `${net.rtt} ms` : "Checking connection"}>

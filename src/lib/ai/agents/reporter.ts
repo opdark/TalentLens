@@ -1,4 +1,5 @@
 import "server-only";
+import { isEnglish, langOf } from "@/lib/languages";
 import { chat } from "@/lib/ai/gateway";
 import { db } from "@/lib/supabase/server";
 import { band } from "@/lib/phases";
@@ -22,7 +23,7 @@ export async function writeReport(l: Loaded, evals: Evaluation[], turns: Turn[])
   const phaseSummaries: PhaseSummary[] = l.phases.map((p) => {
     const run: PhaseRun | undefined = runs[String(p.position)];
     const e = byPos.get(p.position);
-    const status = run?.ended_by === "ended" ? "active" : run?.status ?? "pending";
+    const status = run?.ended_by === "ended" ? "active" : (run?.status ?? "pending");
     return {
       position: p.position,
       name: p.name,
@@ -46,7 +47,9 @@ export async function writeReport(l: Loaded, evals: Evaluation[], turns: Turn[])
     counts[e.kind] = (counts[e.kind] ?? 0) + 1;
     if (e.kind === "connection_drop") dropMs += Number(e.detail?.duration_ms ?? 0);
   }
-  const flagged = Object.entries(counts).filter(([k]) => k !== "connection_drop").reduce((n, [, c]) => n + c, 0);
+  const flagged = Object.entries(counts)
+    .filter(([k]) => k !== "connection_drop")
+    .reduce((n, [, c]) => n + c, 0);
   const integrity = {
     proctored: l.session.kind === "live",
     verified_at: l.session.proctoring_verified_at,
@@ -60,7 +63,9 @@ export async function writeReport(l: Loaded, evals: Evaluation[], turns: Turn[])
         : flagged === 0
           ? "No integrity flags."
           : `${flagged} integrity flag${flagged === 1 ? "" : "s"} for a person to review. Flags never reject a candidate.`,
-    connection_note: counts.connection_drop ? `${counts.connection_drop} connection drop${counts.connection_drop === 1 ? "" : "s"} (${Math.round(dropMs / 1000)} s). The timer was paused; drops are not counted against the candidate.` : null,
+    connection_note: counts.connection_drop
+      ? `${counts.connection_drop} connection drop${counts.connection_drop === 1 ? "" : "s"} (${Math.round(dropMs / 1000)} s). The timer was paused; drops are not counted against the candidate.`
+      : null,
   };
 
   const candidateAnswers = turns.filter((t) => t.role === "candidate" && t.content !== "(skipped)");
@@ -73,11 +78,31 @@ export async function writeReport(l: Loaded, evals: Evaluation[], turns: Turn[])
     json: true,
     maxTokens: 1400,
     messages: [
-      { role: "system", content: "You write the final report of a structured job interview. Short, plain feedback. Explain every score. People make the hiring decision, never you. No levels, model names or technical words about AI." },
+      {
+        role: "system",
+        content:
+          "You write the final report of a structured job interview. Short, plain feedback. Explain every score. People make the hiring decision, never you. No levels, model names or technical words about AI.",
+      },
       { role: "system", content: `Role: ${l.job.title} at ${l.org.name} (${l.job.domain}). Must-haves: ${l.job.must_haves.join("; ")}` },
+      ...(isEnglish(l.session.language)
+        ? []
+        : [
+            {
+              role: "system" as const,
+              content:
+                l.session.kind === "practice"
+                  ? `The interview was in ${langOf(l.session.language).name}, and this report is for the candidate only: write every text field in ${langOf(l.session.language).name}. Quotes stay in the candidate's words.`
+                  : `The interview was in ${langOf(l.session.language).name}. Write the report in English. Quotes: the candidate's words, then an English translation in brackets. Language and accent never lower a score.`,
+            },
+          ]),
       {
         role: "user",
-        content: `Overall score ${overall} (${b}).\nSections:\n${phaseSummaries.map((p) => `- ${p.name}: ${p.score ?? "not scored"}. ${p.feedback}`).join("\n")}\n\nEvidence:\n${evals.flatMap((e) => e.evidence.map((x) => `[${e.phase_position}] ${x.quote}`)).join("\n")}\n\nTranscript (last part):\n${turns.slice(-30).map((t) => `${t.role}: ${t.content}`).join("\n")}\n\nReturn JSON with keys: recommendation (one sentence for the employer), summary (one sentence for the candidate), phase_feedback ({"<position>":"one plain sentence"}), strengths ([{"title","quote"}] up to 3, quotes are the candidate's words), gaps ([{"title","quote"}] up to 3), next_steps (one or two sentences), model_answer ({"question","parts":[{"label":"Situation|Action|Result","text"}]}) for the weakest answered question.`,
+        content: `Overall score ${overall} (${b}).\nSections:\n${phaseSummaries.map((p) => `- ${p.name}: ${p.score ?? "not scored"}. ${p.feedback}`).join("\n")}\n\nEvidence:\n${evals.flatMap((e) => e.evidence.map((x) => `[${e.phase_position}] ${x.quote}`)).join("\n")}\n\nTranscript (last part):\n${turns
+          .slice(-30)
+          .map((t) => `${t.role}: ${t.content}`)
+          .join(
+            "\n",
+          )}\n\nReturn JSON with keys: recommendation (one sentence for the employer), summary (one sentence for the candidate), phase_feedback ({"<position>":"one plain sentence"}), strengths ([{"title","quote"}] up to 3, quotes are the candidate's words), gaps ([{"title","quote"}] up to 3), next_steps (one or two sentences), model_answer ({"question","parts":[{"label":"Situation|Action|Result","text"}]}) for the weakest answered question.`,
       },
     ],
     mock: () => mock,
@@ -124,19 +149,30 @@ function mockReport(l: Loaded, ps: PhaseSummary[], evals: Evaluation[], answers:
   const b = band(overall);
   const scored = ps.filter((p) => p.score != null).sort((a, b2) => (b2.score ?? 0) - (a.score ?? 0));
   const top = scored.slice(0, 2);
-  const low = [...scored].reverse().slice(0, 2).filter((p) => (p.score ?? 0) < 80);
+  const low = [...scored]
+    .reverse()
+    .slice(0, 2)
+    .filter((p) => (p.score ?? 0) < 80);
   const quoteFor = (pos: number) => {
     const e = evals.find((x) => x.phase_position === pos);
     const q = e?.evidence[0]?.quote;
-    return q ? (q.startsWith('"') ? q : `"${q}"`) : e?.feedback ?? "";
+    return q ? (q.startsWith('"') ? q : `"${q}"`) : (e?.feedback ?? "");
   };
-  const strengths: QuoteItem[] = top.map((p) => ({ title: p.kind === "mcq" ? `Solid knowledge in ${p.name.toLowerCase()}` : `Clear answers in ${p.name.toLowerCase()}`, quote: p.kind === "mcq" ? p.feedback : quoteFor(p.position) }));
-  const gaps: QuoteItem[] = low.map((p) => ({ title: p.kind === "mcq" ? `Review ${p.name.toLowerCase()} topics` : `More detail in ${p.name.toLowerCase()}`, quote: p.kind === "mcq" ? p.feedback : quoteFor(p.position) }));
+  const strengths: QuoteItem[] = top.map((p) => ({
+    title: p.kind === "mcq" ? `Solid knowledge in ${p.name.toLowerCase()}` : `Clear answers in ${p.name.toLowerCase()}`,
+    quote: p.kind === "mcq" ? p.feedback : quoteFor(p.position),
+  }));
+  const gaps: QuoteItem[] = low.map((p) => ({
+    title: p.kind === "mcq" ? `Review ${p.name.toLowerCase()} topics` : `More detail in ${p.name.toLowerCase()}`,
+    quote: p.kind === "mcq" ? p.feedback : quoteFor(p.position),
+  }));
   if (!strengths.length && answers.length) strengths.push({ title: "You completed the interview", quote: `"${answers[0].content.slice(0, 100)}"` });
   // Model answer for the weakest answered conversation question
   const weakest = [...scored].reverse().find((p) => p.kind !== "mcq");
   const qTurn = weakest ? [...turns].reverse().find((t) => t.role === "interviewer" && t.phase_position === weakest.position && t.content.includes("?")) : undefined;
-  const question = qTurn ? qTurn.content.slice(qTurn.content.lastIndexOf(".", qTurn.content.indexOf("?")) + 1).trim() : `Tell me about a hard problem you solved as a ${l.job.title}.`;
+  const question = qTurn
+    ? qTurn.content.slice(qTurn.content.lastIndexOf(".", qTurn.content.indexOf("?")) + 1).trim()
+    : `Tell me about a hard problem you solved as a ${l.job.title}.`;
   const term = (l.job.key_terms[0] ?? l.job.domain).toLowerCase();
   const sum: Record<string, string> = {
     Strong: "Clear, specific answers. You are well prepared for the real interview.",
@@ -145,12 +181,21 @@ function mockReport(l: Loaded, ps: PhaseSummary[], evals: Evaluation[], answers:
     Low: "A good first try. Practise short stories: the situation, what you did, and the result.",
   };
   return {
-    recommendation: b === "Strong" ? "Strong evidence against the rubric. Worth a final interview." : b === "Good" ? "Good evidence in most sections. Probe the weaker areas in person." : b === "Partial" ? "Mixed evidence. Review the transcript before deciding." : "Limited evidence for this role so far.",
+    recommendation:
+      b === "Strong"
+        ? "Strong evidence against the rubric. Worth a final interview."
+        : b === "Good"
+          ? "Good evidence in most sections. Probe the weaker areas in person."
+          : b === "Partial"
+            ? "Mixed evidence. Review the transcript before deciding."
+            : "Limited evidence for this role so far.",
     summary: sum[b],
     phase_feedback: {} as Record<string, string>,
     strengths,
     gaps,
-    next_steps: low.length ? `Practise ${low.map((p) => p.name.toLowerCase()).join(" and ")}. Prepare two real stories with numbers.` : "Keep your examples short and specific. You are ready.",
+    next_steps: low.length
+      ? `Practise ${low.map((p) => p.name.toLowerCase()).join(" and ")}. Prepare two real stories with numbers.`
+      : "Keep your examples short and specific. You are ready.",
     model_answer: {
       question: question.replace(/^["\s]+/, ""),
       parts: [

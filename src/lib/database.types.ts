@@ -586,6 +586,7 @@ export type Database = {
           id: string;
           job_id: string;
           kind: Database["public"]["Enums"]["session_kind"];
+          language: string;
           phase_state: NonNullable<Json>;
           points_spent: number;
           proctoring_verified_at: string | null;
@@ -604,6 +605,7 @@ export type Database = {
           id?: string;
           job_id: string;
           kind: Database["public"]["Enums"]["session_kind"];
+          language?: string;
           phase_state?: NonNullable<Json>;
           points_spent?: number;
           proctoring_verified_at?: string | null;
@@ -621,6 +623,7 @@ export type Database = {
           id?: string;
           job_id?: string;
           kind?: Database["public"]["Enums"]["session_kind"];
+          language?: string;
           phase_state?: NonNullable<Json>;
           points_spent?: number;
           proctoring_verified_at?: string | null;
@@ -695,6 +698,7 @@ export type Database = {
           domain: string;
           employment_type: string | null;
           id: string;
+          interview_languages: string[];
           jd_brief: string | null;
           jd_file_path: string | null;
           key_terms: string[];
@@ -735,6 +739,7 @@ export type Database = {
           domain?: string;
           employment_type?: string | null;
           id?: string;
+          interview_languages?: string[];
           jd_brief?: string | null;
           jd_file_path?: string | null;
           key_terms?: string[];
@@ -774,6 +779,7 @@ export type Database = {
           domain?: string;
           employment_type?: string | null;
           id?: string;
+          interview_languages?: string[];
           jd_brief?: string | null;
           jd_file_path?: string | null;
           key_terms?: string[];

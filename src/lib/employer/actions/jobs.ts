@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { DEFAULT_LANG, LANGS, validLang } from "@/lib/languages";
 import { z } from "zod";
 import { requireEmployer } from "@/lib/auth";
 import { db } from "@/lib/supabase/server";
@@ -43,13 +44,19 @@ export async function analyseJd(form: FormData): Promise<ActionResult<AnalyseRes
     fileName = file.name;
     const safe = file.name.replace(/[^A-Za-z0-9._-]+/g, "-").slice(-80);
     const path = `${ctx.org.id}/${Date.now()}-${safe}`;
-    const up = await db().storage.from("job-files").upload(path, Buffer.from(await file.arrayBuffer()), { contentType: contentTypeFor(file.name), upsert: false });
+    const up = await db()
+      .storage.from("job-files")
+      .upload(path, Buffer.from(await file.arrayBuffer()), { contentType: contentTypeFor(file.name), upsert: false });
     if (!up.error) filePath = path;
   }
   if (text.length < 40) return { ok: false, error: "The job description looks too short. Add more detail and try again." };
   try {
     const { data: org } = await db().from("organizations").select("name, industry, about, defaults").eq("id", ctx.org.id).single();
-    const pack = await analyseJobDescription({ text, company: { name: org?.name ?? ctx.org.name, industry: org?.industry ?? null, about: org?.about ?? null }, ctx: { orgId: ctx.org.id, userId: ctx.profile.id } });
+    const pack = await analyseJobDescription({
+      text,
+      company: { name: org?.name ?? ctx.org.name, industry: org?.industry ?? null, about: org?.about ?? null },
+      ctx: { orgId: ctx.org.id, userId: ctx.profile.id },
+    });
     const defaults = (org?.defaults ?? {}) as { practice?: boolean };
     return { ok: true, data: { pack, text, fileName, filePath, practiceDefault: defaults.practice !== false } };
   } catch (e) {
@@ -115,7 +122,11 @@ export async function saveJobDraft(input: JobInputT, opts: { design: boolean }):
     if (!job) return { ok: false, error: "Job not found" };
     await db().from("jobs").update(row).eq("id", id).eq("org_id", ctx.org.id);
   } else {
-    const { data, error } = await db().from("jobs").insert({ ...row, org_id: ctx.org.id, status: "draft", created_by: ctx.profile.id }).select("id").single();
+    const { data, error } = await db()
+      .from("jobs")
+      .insert({ ...row, org_id: ctx.org.id, status: "draft", created_by: ctx.profile.id })
+      .select("id")
+      .single();
     if (error || !data) return { ok: false, error: "Could not save the job. Please try again." };
     id = data.id;
   }
@@ -132,7 +143,9 @@ async function draftPhasesFor(orgId: string, userId: string, jobId: string) {
   if (!job) return;
   const plan = await designPhases({ job, ctx: { orgId, userId } });
   await db().from("phases").delete().eq("job_id", jobId);
-  await db().from("phases").insert(plan.map((ph) => ({ ...ph, job_id: jobId })));
+  await db()
+    .from("phases")
+    .insert(plan.map((ph) => ({ ...ph, job_id: jobId })));
 }
 
 /** Designer empty state: let the AI draft phases. */
@@ -171,7 +184,16 @@ export async function savePhases(jobId: string, phases: PhaseInputT[]): Promise<
   await db().from("phases").delete().eq("job_id", jobId);
   const { error } = await db()
     .from("phases")
-    .insert(p.data.map((ph, i) => ({ ...ph, live_level: ph.live_level as (typeof LEVELS)[number], video_url: ph.kind === "video" ? ph.video_url || null : null, video_brief: ph.kind === "video" ? ph.video_brief || null : null, position: i, job_id: jobId })));
+    .insert(
+      p.data.map((ph, i) => ({
+        ...ph,
+        live_level: ph.live_level as (typeof LEVELS)[number],
+        video_url: ph.kind === "video" ? ph.video_url || null : null,
+        video_brief: ph.kind === "video" ? ph.video_brief || null : null,
+        position: i,
+        job_id: jobId,
+      })),
+    );
   if (error) return { ok: false, error: "Could not save the phases. Please try again." };
   revalidatePath(`/employer/jobs/${jobId}/design`);
   return { ok: true, message: "Interview saved" };
@@ -200,13 +222,21 @@ export async function updateExpertise(jobId: string, input: { domain: string; pe
   return { ok: true, message: "Assistant updated" };
 }
 
-export async function updateJobSettings(jobId: string, input: { shortlist_threshold: number }): Promise<ActionResult> {
+export async function updateJobSettings(jobId: string, input: { shortlist_threshold?: number; interview_languages?: string[] }): Promise<ActionResult> {
   const ctx = await requireEmployer();
   const job = z.string().uuid().safeParse(jobId).success ? await getJob(ctx.org.id, jobId) : null;
   if (!job) return { ok: false, error: "Job not found" };
-  const t = z.coerce.number().int().min(0).max(100).safeParse(input.shortlist_threshold);
-  if (!t.success) return { ok: false, error: "Use a score from 0 to 100" };
-  await db().from("jobs").update({ shortlist_threshold: t.data }).eq("id", jobId).eq("org_id", ctx.org.id);
+  const patch: { shortlist_threshold?: number; interview_languages?: string[] } = {};
+  if (input.shortlist_threshold !== undefined) {
+    const t = z.coerce.number().int().min(0).max(100).safeParse(input.shortlist_threshold);
+    if (!t.success) return { ok: false, error: "Use a score from 0 to 100" };
+    patch.shortlist_threshold = t.data;
+  }
+  if (input.interview_languages !== undefined) {
+    if (!Array.isArray(input.interview_languages) || input.interview_languages.length > LANGS.length) return { ok: false, error: "Pick languages from the list" };
+    patch.interview_languages = [DEFAULT_LANG, ...input.interview_languages.filter((c) => validLang(c) && c !== DEFAULT_LANG)].filter((c, i, a) => a.indexOf(c) === i);
+  }
+  await db().from("jobs").update(patch).eq("id", jobId).eq("org_id", ctx.org.id);
   revalidatePath(`/employer/jobs/${jobId}/design`);
   return { ok: true, message: "Settings saved" };
 }

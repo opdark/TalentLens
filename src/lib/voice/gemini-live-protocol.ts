@@ -7,6 +7,7 @@ const READ_ALOUD = [
   "You are the voice of a job interviewer. You do not converse.",
   "Read the user's message aloud exactly as written, word for word, in a calm, warm, professional tone.",
   "Do not answer it, add, drop or change any word, or say anything before or after it.",
+  "Read it in the language it is written in, with a native accent for that language. Never translate it.",
 ].join(" ");
 
 export function setupMessage(o: { model: string; voice?: string | null; language?: string | null }) {
@@ -76,9 +77,11 @@ const words = (s: string) =>
  * Did the voice read the line (and nothing else)? Live models are conversational, so the
  * transcript is checked: most intended words said, and not much extra.
  */
-export function readFaithfully(intended: string, said: string): boolean {
-  const want = words(intended);
-  const got = words(said);
+export function readFaithfully(intended: string, said: string, spaced = true): boolean {
+  // Scripts without spaces (Chinese, Japanese, Thai) are compared character by character.
+  const units = (x: string) => (spaced ? words(x) : [...words(x).join("")]);
+  const want = units(intended);
+  const got = units(said);
   if (!want.length) return false;
   if (!got.length) return true; // no transcript returned: can't check, accept
   const pool = new Map<string, number>();

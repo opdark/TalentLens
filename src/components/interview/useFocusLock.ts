@@ -1,8 +1,9 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 export type AwayReason = "fullscreen_exit" | "tab_hidden" | "window_blur";
 
+const noop = () => () => {};
 type KeyboardLock = { lock?: (keys?: string[]) => Promise<void>; unlock?: () => void };
 const keyboard = () => (navigator as Navigator & { keyboard?: KeyboardLock }).keyboard;
 
@@ -17,7 +18,12 @@ const keyboard = () => (navigator as Navigator & { keyboard?: KeyboardLock }).ke
 export function useFocusLock({ sessionId, active, live }: { sessionId: string; active: boolean; live: boolean }) {
   const [away, setAway] = useState<AwayReason | null>(null);
   const awayRef = useRef<{ reason: AwayReason; since: number } | null>(null);
-  const supported = typeof document !== "undefined" && !!document.fullscreenEnabled;
+  // Server render says "unsupported"; the browser's answer comes after hydration (no mismatch).
+  const supported = useSyncExternalStore(
+    noop,
+    () => !!document.fullscreenEnabled,
+    () => false,
+  );
 
   const post = useCallback(
     (kind: AwayReason, seconds: number) => {

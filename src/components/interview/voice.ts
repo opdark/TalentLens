@@ -7,7 +7,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
  * Speaks interviewer lines: server voice first (POST /api/voice/tts), then the browser's own voice.
  * speak() resolves when speech ends or is cancelled (barge-in).
  */
-export function useSpeaker(sessionId: string) {
+export function useSpeaker(sessionId: string, lang = "en-GB") {
+  const langRef = useRef(lang);
+  useEffect(() => {
+    langRef.current = lang;
+  }, [lang]);
   const [speaking, setSpeaking] = useState(false);
   const [spokenText, setSpokenText] = useState("");
   const token = useRef(0);
@@ -52,7 +56,7 @@ export function useSpeaker(sessionId: string) {
         return;
       }
       // Sentences, but keep short pieces (e.g. an option letter "A.") with the text that follows.
-      const parts = (text.match(/[^.!?]+[.!?]+["')\]]*|[^.!?]+$/g) ?? [text])
+      const parts = (text.match(/[^.!?。！？]+[.!?。！？]+["')\]」]*|[^.!?。！？]+$/g) ?? [text])
         .map((x) => x.trim())
         .filter(Boolean)
         .reduce<string[]>((acc, x) => {
@@ -62,7 +66,12 @@ export function useSpeaker(sessionId: string) {
           return acc;
         }, []);
       const voices = synth.getVoices();
-      const v = voices.find((x) => /en-GB/i.test(x.lang) && /female|natural|google/i.test(x.name)) ?? voices.find((x) => /^en/i.test(x.lang));
+      // A voice for the session language (exact locale first), else the browser default for it.
+      const want = langRef.current;
+      const base = want.split("-")[0].toLowerCase();
+      const v = /^en/i.test(want)
+        ? (voices.find((x) => /en-GB/i.test(x.lang) && /female|natural|google/i.test(x.name)) ?? voices.find((x) => /^en/i.test(x.lang)))
+        : (voices.find((x) => x.lang.toLowerCase() === want.toLowerCase()) ?? voices.find((x) => x.lang.toLowerCase().split(/[-_]/)[0] === base));
       let i = 0;
       let safety: ReturnType<typeof setTimeout> | null = null;
       const arm = (part: string) => {
@@ -83,6 +92,7 @@ export function useSpeaker(sessionId: string) {
         const part = parts[i++];
         const u = new SpeechSynthesisUtterance(part);
         if (v) u.voice = v;
+        u.lang = v?.lang ?? langRef.current;
         u.rate = 1;
         u.onstart = () => arm(part);
         u.onend = next;
@@ -163,7 +173,12 @@ export function speechSupported(): boolean {
 
 /** Words of `heard` that also appear in what the interviewer is saying (echo from the speakers). */
 function looksLikeEcho(heard: string, spoken: string): boolean {
-  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9\s']/g, " ").split(/\s+/).filter(Boolean);
+  const norm = (s: string) =>
+    s
+      .toLowerCase()
+      .replace(/[^a-z0-9\s']/g, " ")
+      .split(/\s+/)
+      .filter(Boolean);
   const h = norm(heard);
   if (!h.length) return true;
   const sp = new Set(norm(spoken));
@@ -177,7 +192,13 @@ function looksLikeEcho(heard: string, spoken: string): boolean {
  */
 export function stripEcho(heard: string, spoken: string): string {
   const words = heard.split(/\s+/).filter(Boolean);
-  const sp = new Set(spoken.toLowerCase().replace(/[^a-z0-9\s']/g, " ").split(/\s+/).filter(Boolean));
+  const sp = new Set(
+    spoken
+      .toLowerCase()
+      .replace(/[^a-z0-9\s']/g, " ")
+      .split(/\s+/)
+      .filter(Boolean),
+  );
   let n = 0;
   while (n < words.length && sp.has(words[n].toLowerCase().replace(/[^a-z0-9']/g, ""))) n++;
   return n >= 3 ? words.slice(n).join(" ") : heard;
@@ -187,7 +208,15 @@ export function stripEcho(heard: string, spoken: string): string {
  * Always-on microphone. Calls onStart when the candidate starts speaking (for barge-in) and onTurn
  * with the full answer after `silenceMs` of quiet following speech.
  */
-export function useListener(o: { enabled: boolean; silenceMs?: number; agentSpeaking: boolean; agentText: string; onStart: () => void; onTurn: (text: string) => void }) {
+export function useListener(o: {
+  enabled: boolean;
+  silenceMs?: number;
+  agentSpeaking: boolean;
+  agentText: string;
+  onStart: () => void;
+  onTurn: (text: string) => void;
+  lang?: string;
+}) {
   const [status, setStatus] = useState<"off" | "on" | "blocked" | "unsupported">("off");
   const [hearing, setHearing] = useState(false);
   const [interim, setInterim] = useState("");
@@ -225,7 +254,8 @@ export function useListener(o: { enabled: boolean; silenceMs?: number; agentSpea
     const r = new Ctor();
     r.continuous = true;
     r.interimResults = true;
-    r.lang = navigator.language || "en-GB";
+    // Session language when set (multilingual interviews); otherwise the browser's own.
+    r.lang = o.lang || navigator.language || "en-GB";
     r.onstart = () => setStatus("on");
     r.onresult = (e) => {
       let fin = "";
@@ -279,7 +309,7 @@ export function useListener(o: { enabled: boolean; silenceMs?: number; agentSpea
       r.abort();
       rec.current = null;
     };
-  }, [reset]);
+  }, [reset, o.lang]);
 
   useEffect(() => {
     const r = rec.current;
@@ -292,17 +322,38 @@ export function useListener(o: { enabled: boolean; silenceMs?: number; agentSpea
       r.abort();
       queueMicrotask(reset);
     }
-  }, [o.enabled, reset]);
+  }, [o.enabled, reset, o.lang]);
 
   return { status, hearing, interim, reset };
 }
 
 /** Reads a spoken multiple-choice answer: "B", "option two", "the second one", or the option's words. */
 export function parseChoice(text: string, options: string[]): number | null {
-  const t = ` ${text.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ")} `;
+  const t = ` ${text
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")} `;
   const words = t.trim().split(" ");
   const letters: Record<string, number> = { a: 0, ay: 0, eh: 0, b: 1, be: 1, bee: 1, c: 2, see: 2, sea: 2, si: 2, d: 3, dee: 3, de: 3, e: 4 };
-  const nums: Record<string, number> = { one: 0, first: 0, "1": 0, two: 1, second: 1, "2": 1, to: 1, too: 1, three: 2, third: 2, "3": 2, four: 3, fourth: 3, for: 3, "4": 3, five: 4, fifth: 4 };
+  const nums: Record<string, number> = {
+    one: 0,
+    first: 0,
+    "1": 0,
+    two: 1,
+    second: 1,
+    "2": 1,
+    to: 1,
+    too: 1,
+    three: 2,
+    third: 2,
+    "3": 2,
+    four: 3,
+    fourth: 3,
+    for: 3,
+    "4": 3,
+    five: 4,
+    fifth: 4,
+  };
   const m = t.match(/\b(?:option|answer|letter|choice|number|pick|choose|it's|its|is)\s+(\w+)/);
   if (m) {
     const k = m[1];
@@ -321,7 +372,11 @@ export function parseChoice(text: string, options: string[]): number | null {
   let best = -1;
   let score = 0;
   options.forEach((o, i) => {
-    const ow = o.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length > 2);
+    const ow = o
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, " ")
+      .split(/\s+/)
+      .filter((w) => w.length > 2);
     if (!ow.length) return;
     const hit = ow.filter((w) => t.includes(` ${w} `)).length / ow.length;
     if (hit > score) {

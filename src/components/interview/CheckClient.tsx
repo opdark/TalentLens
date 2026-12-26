@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Modal } from "@/components/ui";
+import { Modal, Select } from "@/components/ui";
+import { langOf } from "@/lib/languages";
 import { CheckRowIcon, ShieldIcon } from "./icons";
 import { browserInfo, measureRtt, meterBars, playChime, useMicMeter } from "./media";
 import { checkFrame, screenExtended } from "./proctor";
@@ -26,13 +27,44 @@ export function CheckClient({
   verifiedAt,
   mode,
   resuming,
+  language,
+  languages,
 }: {
   sessionId: string;
   live: boolean;
   verifiedAt: string | null;
   mode: "voice" | "text";
   resuming: boolean;
+  language: string;
+  languages: string[];
 }) {
+  const [lang, setLang] = useState(language);
+  const [langBusy, setLangBusy] = useState(false);
+  const [langError, setLangError] = useState<string | null>(null);
+  const pickLanguage = async (code: string) => {
+    if (code === lang) return;
+    const before = lang;
+    setLang(code);
+    setLangBusy(true);
+    setLangError(null);
+    try {
+      const r = await fetch(`/api/interview/${sessionId}/language`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ language: code }),
+        cache: "no-store",
+      });
+      if (!r.ok) {
+        setLang(before);
+        setLangError(((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? "Couldn't change the language. Try again.");
+      }
+    } catch {
+      setLang(before);
+      setLangError("Couldn't change the language. Try again.");
+    } finally {
+      setLangBusy(false);
+    }
+  };
   // Start preparing the interview (questions, scenarios) while the candidate does the checks.
   useEffect(() => {
     if (resuming) return;
@@ -291,6 +323,22 @@ export function CheckClient({
           ) : null}
         </p>
       </div>
+
+      {languages.length > 1 ? (
+        <section className="tl-card tl-iv-langpick" data-testid="check-language">
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <h2 className="tl-h2">Interview language</h2>
+            <p style={{ margin: "4px 0 0", fontSize: 14, color: "var(--muted)" }}>{langError ?? "You can change it during the interview."}</p>
+          </div>
+          <Select
+            label="Interview language"
+            value={lang}
+            disabled={langBusy}
+            onChange={(c) => void pickLanguage(c)}
+            options={languages.map((c) => ({ value: c, label: langOf(c).native, hint: langOf(c).native !== langOf(c).name ? langOf(c).name : undefined }))}
+          />
+        </section>
+      ) : null}
 
       <section className="tl-card" style={{ padding: 0, overflow: "hidden" }}>
         <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--line)", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>

@@ -48,6 +48,10 @@ export type Prep = {
   questions: Record<string, string[]>;
   mcq: Record<string, McqItem[]>;
   briefs: Record<string, string>;
+  /** Language the prepared content is in (BCP-47, see lib/languages). Absent = English. */
+  lang?: string;
+  /** Fixed lines translated for non-English sessions: transition line per next phase, closing lines. */
+  lines?: { transition: Record<string, string>; closing: string; ended: string };
 };
 
 export type PhaseState = {
@@ -98,4 +102,7 @@ export type SessionView = {
   prep: "none" | "running" | "ready";
   /** The interviewer's last words once the interview is complete. */
   closing: string | null;
+  /** Session language, and the languages the candidate may switch to (empty: English only). */
+  language: string;
+  languages: string[];
 };

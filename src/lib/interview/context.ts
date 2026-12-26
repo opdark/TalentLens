@@ -24,6 +24,7 @@ export type JobRow = {
   source: "native" | "web" | "pasted";
   source_name: string | null;
   source_url: string | null;
+  interview_languages?: string[] | null;
   company_name: string | null;
   owner_id: string | null;
   company_industry?: string | null;
@@ -64,6 +65,7 @@ export type SessionRow = {
   started_at: string | null;
   ended_at: string | null;
   created_at: string;
+  language?: string | null;
 };
 
 export type Loaded = {

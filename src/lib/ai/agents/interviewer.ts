@@ -1,4 +1,5 @@
 import "server-only";
+import { isEnglish, langOf } from "@/lib/languages";
 import { chat, getAgentConfig, type ChatMessage } from "@/lib/ai/gateway";
 import { LEVEL_LABEL } from "@/lib/phases";
 import { levelFor, usageCtx, type Loaded, type PhaseRow } from "@/lib/interview/context";
@@ -74,6 +75,14 @@ export async function buildContext(l: Loaded, p: PhaseRow, summary: string): Pro
     { role: "system", content: phase },
     { role: "system", content: cv },
     { role: "system", content: summary ? `Summary of the interview so far:\n${summary}` : "The interview has just started." },
+    ...(isEnglish(l.session.language)
+      ? []
+      : [
+          {
+            role: "system" as const,
+            content: `Language: conduct this interview in ${langOf(l.session.language).name}. Everything you say to the candidate (questions, follow-ups, greetings, MCQ questions and options) must be in ${langOf(l.session.language).name}: natural, simple spoken words. Keep technical terms people normally say in English. The candidate may answer in ${langOf(l.session.language).name} or English.`,
+          },
+        ]),
   ];
 }
 

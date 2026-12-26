@@ -53,3 +53,8 @@
   .tl-iv-hide-sm{display:none !important}
 }
 @media (min-width: 601px){.tl-iv-end-short{display:none}}
+.tl-iv-lang{display:flex;align-items:center;min-width:120px}
+.tl-iv-lang .tl-dd-pop{right:0;left:auto}
+.tl-iv-langpick{display:flex;align-items:center;gap:16px;padding:16px 20px;flex-wrap:wrap}
+.tl-iv-langpick .tl-dd{min-width:220px}
+@media (max-width:640px){.tl-iv-lang{min-width:0;flex-shrink:0}.tl-iv-lang .tl-dd-btn{padding-left:10px;padding-right:8px;gap:4px}.tl-iv-lang .tl-dd-value{font-size:13px}}
