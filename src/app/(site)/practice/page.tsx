@@ -11,7 +11,7 @@ import { UrlPager } from "@/components/site/UrlPager";
 import { BoardFilters } from "../(board)/BoardControls";
 import { PracticeSearch } from "./PracticeSearch";
 import { PastedJobs } from "./PastedJobs";
-import { PasteJob } from "@/components/candidate/PasteJob";
+import { PasteJobInline } from "@/components/candidate/PasteJob";
 import { myPastedJobs } from "@/lib/jobsources/mine";
 import { PracticeArt } from "./PracticeArt";
 import { AssistantPromises, FeedbackInfographic, FormatsInfographic, PointsInfographic } from "./PracticeStory";
@@ -225,7 +225,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
             <div className={s.small} style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
               Found a job elsewhere?
               {candidate ? (
-                <PasteJob to="practice" label="Paste it" />
+                <PasteJobInline to="practice" />
               ) : !profile ? (
                 <Link href={signInHref} className="tl-btn tl-btn-secondary tl-btn-sm">
                   Sign in to paste it
