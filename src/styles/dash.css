@@ -1,0 +1,79 @@
+/* Dashboards (admin and employer): one shell, one header, one density. Scoped to .tl-dash. */
+
+/* Shell */
+.tl-dash .tl-dash-side{flex:0 0 224px;max-width:224px;padding:16px 12px;gap:16px}
+.tl-dash .tl-dash-main{padding:0 28px 40px;gap:16px}
+.tl-dash-top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:flex-end;gap:8px;min-height:56px;margin:0 -28px;padding:0 28px;background:color-mix(in srgb,var(--soft) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.tl-dash-side-user{display:none}
+.tl-dash-brand{display:flex;align-items:center;gap:10px;min-width:0;padding:0 6px;color:var(--ink);text-decoration:none}
+.tl-dash-brand-name{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+.tl-dash-brand-name b{font-size:15px;font-weight:700;letter-spacing:-.02em}
+.tl-dash-brand-name span{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Header user menu */
+.tl-dash-user{position:relative;display:flex;align-items:center;gap:8px}
+.tl-dash-user .tl-icon-btn,.tl-dash-user .tl-theme-btn{width:32px;height:32px}
+.tl-dash-avatar{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;border:0;background:var(--accent-tint);color:var(--accent-ink);font:inherit;font-size:12px;font-weight:700;cursor:pointer;flex:none}
+.tl-dash-avatar:hover,.tl-dash-avatar[aria-expanded="true"]{box-shadow:0 0 0 3px var(--accent-line)}
+.tl-dash-scrim{position:fixed;inset:0;z-index:45}
+.tl-dash-menu{position:absolute;top:40px;right:0;z-index:46;width:232px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 24px var(--shadow);padding:6px;display:flex;flex-direction:column}
+.tl-dash-menu a,.tl-dash-menu button{display:flex;align-items:center;min-height:32px;padding:0 10px;border-radius:8px;border:0;background:transparent;font:inherit;font-size:13px;font-weight:500;color:var(--ink);text-align:left;cursor:pointer;text-decoration:none}
+.tl-dash-menu a:hover,.tl-dash-menu button:hover{background:var(--soft-2)}
+.tl-dash-who{padding:6px 10px 8px;border-bottom:1px solid var(--line);margin-bottom:4px;display:flex;flex-direction:column;gap:1px;min-width:0}
+.tl-dash-who b{font-size:13px;font-weight:600}
+.tl-dash-who span{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Type */
+.tl-dash{font-size:13px}
+.tl-dash .tl-h1{font-size:22px;letter-spacing:-.02em}
+.tl-dash .tl-h2{font-size:15px}
+.tl-dash .tl-h3{font-size:14px}
+.tl-dash .tl-side-nav{min-height:32px;padding:0 10px;font-size:13px}
+.tl-dash .tl-muted,.tl-dash .ad-sub{font-size:12.5px}
+
+/* Elements */
+.tl-dash .tl-card{padding:16px;border-radius:12px}
+.tl-dash .tl-btn{min-height:34px;padding:0 12px;font-size:13px;border-radius:8px}
+.tl-dash .tl-btn-sm{min-height:30px;padding:0 10px;font-size:12.5px}
+.tl-dash .tl-icon-btn{width:32px;height:32px}
+.tl-dash .tl-pill{font-size:11.5px;padding:4px 7px}
+.tl-dash .tl-table{font-size:13px}
+.tl-dash .tl-table th{padding:8px 12px;font-size:11.5px}
+.tl-dash .tl-table td{padding:9px 12px}
+.tl-dash .tl-label{font-size:13px;gap:5px}
+.tl-dash :is(input[type="text"],input[type="email"],input[type="password"],input[type="search"],input[type="number"],input[type="url"],input[type="tel"],input[type="date"],input[type="time"],input:not([type]),select){font-size:13px;min-height:34px;padding:6px 10px;border-radius:8px}
+.tl-dash textarea{font-size:13px;padding:8px 10px;border-radius:8px}
+.tl-dash :is(.tl-combo-btn,.tl-dd-btn){min-height:34px;font-size:13px;border-radius:8px}
+.tl-dash .tl-tab{font-size:13px}
+.tl-dash .tl-drawer{font-size:13px}
+
+@media (max-width:780px){
+  .tl-dash .tl-dash-side{max-width:none;flex:none;padding:8px 16px;gap:8px}
+  .tl-dash .tl-dash-main{padding:16px 16px 40px}
+  .tl-dash-top{display:none}
+  .tl-dash-brand{flex:1}
+  .tl-dash-side-user{display:flex;order:2}
+}
+
+/* Shared pieces that had their own sizes */
+.tl-dash .tl-pager{font-size:13px;padding:8px 12px;gap:10px}
+.tl-dash .tl-pager .tl-page{min-width:30px;height:30px}
+.tl-dash .tl-pager :is(select,.tl-dd-btn,.tl-combo-btn){min-height:30px}
+.tl-dash .tl-chip{min-height:30px;padding:0 11px;font-size:13px}
+.tl-dash :is(.au-tile strong,.emp-stages b){font-size:20px}
+.tl-dash :is(.au-tile span,.emp-stages span){font-size:12px}
+
+/* Collapsible sidebar (desktop): a slim icon rail */
+.tl-dash-nav-ico{flex:none;width:16px;height:16px;color:var(--muted)}
+.tl-dash .tl-side-nav{gap:10px}
+.tl-dash .tl-side-nav[aria-current="page"] .tl-dash-nav-ico{color:currentColor}
+.tl-dash-collapse{margin-right:auto}
+.tl-dash .tl-dash-side{transition:flex-basis .2s var(--ease),max-width .2s var(--ease),padding .2s var(--ease)}
+@media (min-width:781px){
+  .tl-dash[data-collapsed="true"] .tl-dash-side{flex-basis:60px;max-width:60px;padding-left:10px;padding-right:10px}
+  .tl-dash[data-collapsed="true"] .tl-dash-brand{padding:0;justify-content:center}
+  .tl-dash[data-collapsed="true"] :is(.tl-dash-brand-name,.tl-dash-nav-label){display:none}
+  .tl-dash[data-collapsed="true"] .tl-side-nav{justify-content:center;padding:0}
+  .tl-dash[data-collapsed="true"] .tl-dash-nav-ico{width:18px;height:18px}
+}
+@media (max-width:780px){.tl-dash-collapse{display:none}}
