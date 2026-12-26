@@ -544,7 +544,7 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
       <div className="tl-iv">
         {header}
         <main id="main" className="tl-iv-main">
-          <PreparingStage phases={view.phases} since={prepSince} now={now} />
+          <PreparingStage />
         </main>
       </div>
     );
@@ -1010,15 +1010,8 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
   );
 }
 
-const PREP_STEPS = ["Reading the job", "Studying the company", "Writing your questions", "Setting up the knowledge check", "Preparing the scenario"];
-
-/** "Preparing your session": an animated checklist while the questions are written. */
-function PreparingStage({ phases, since, now }: { phases: SessionView["phases"]; since: number; now: number }) {
-  const steps = PREP_STEPS.filter((st) =>
-    st.includes("knowledge") ? phases.some((p) => p.kind === "mcq") : st.includes("scenario") ? phases.some((p) => p.kind === "video") : true,
-  );
-  // Steps tick on a gentle clock; the last one stays active until the work is done.
-  const at = Math.min(steps.length - 1, Math.floor((now - since) / 3500));
+/** "Preparing your session": a calm wait while the interview is prepared. No details of the work. */
+function PreparingStage() {
   return (
     <section
       className="tl-card tl-iv-stage"
@@ -1029,53 +1022,10 @@ function PreparingStage({ phases, since, now }: { phases: SessionView["phases"];
     >
       <Orb mode="thinking" size={140} />
       <h1 className="tl-h1">Preparing your session</h1>
-      <p style={{ margin: 0, fontSize: 15, color: "var(--muted)", maxWidth: 460 }}>
-        The Assistant is getting your interview ready, so it runs without waiting. This usually takes under a minute.
-      </p>
-      <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 10, textAlign: "left", minWidth: 240 }}>
-        {steps.map((label, i) => {
-          const state = i < at ? "done" : i === at ? "active" : "todo";
-          return (
-            <li
-              key={label}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 10,
-                fontSize: 15,
-                color: state === "todo" ? "var(--muted)" : "var(--ink)",
-                fontWeight: state === "active" ? 600 : 400,
-              }}
-            >
-              <span
-                aria-hidden="true"
-                style={{
-                  width: 20,
-                  height: 20,
-                  borderRadius: 10,
-                  flex: "none",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  background: state === "done" ? "var(--ok-tint)" : "transparent",
-                  color: "var(--ok-ink)",
-                  border: state === "done" ? "0" : `2px solid ${state === "active" ? "var(--accent)" : "var(--line-strong)"}`,
-                  borderTopColor: state === "active" ? "transparent" : undefined,
-                  animation: state === "active" ? "tl-spin 0.9s linear infinite" : undefined,
-                }}
-              >
-                {state === "done" ? (
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M5 12l5 5L20 7" />
-                  </svg>
-                ) : null}
-              </span>
-              {label}
-              <span className="tl-sr-only">{state === "done" ? " (done)" : state === "active" ? " (in progress)" : ""}</span>
-            </li>
-          );
-        })}
-      </ol>
+      <p style={{ margin: 0, fontSize: 15, color: "var(--muted)", maxWidth: 420 }}>We&apos;re getting your interview ready. It will start in a moment.</p>
+      <div className="tl-progress tl-progress-indeterminate" style={{ width: 220 }} aria-hidden="true">
+        <span />
+      </div>
     </section>
   );
 }
