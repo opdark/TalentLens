@@ -64,7 +64,37 @@ async function runSource(src: JobSource, hours: number, force: boolean): Promise
 /** Refreshes every enabled source that is due. `force` (admin "Refresh now") ignores the admin interval. */
 export async function syncSources(opts: { force?: boolean } = {}) {
   const { list, hours } = await enabledSources();
-  return Promise.all(list.map((s) => runSource(s, hours, !!opts.force)));
+  const results = await Promise.all(list.map((s) => runSource(s, hours, !!opts.force)));
+  if (results.some((r) => r.ran && !r.error)) await syncWebJobs().catch((e) => console.error("[jobsources] web job status failed", e));
+  return results;
+}
+
+/**
+ * Web jobs follow their listing: closed once the source stops listing it (or its closing date
+ * passes), reopened if it comes back. Closed jobs keep their sessions and feedback.
+ */
+export async function syncWebJobs() {
+  const { data, error } = await db().from("jobs").select("id, status, listing:external_listings(expires_at)").eq("source", "web").in("status", ["open", "closed"]);
+  if (error) throw error;
+  const now = Date.now();
+  const close: string[] = [];
+  const reopen: string[] = [];
+  for (const j of (data ?? []) as unknown as { id: string; status: string; listing: { expires_at: string | null } | null }[]) {
+    const live = !!j.listing && (!j.listing.expires_at || Date.parse(j.listing.expires_at) > now);
+    if (!live && j.status === "open") close.push(j.id);
+    else if (live && j.status === "closed") reopen.push(j.id);
+  }
+  for (let i = 0; i < close.length; i += 200)
+    await db()
+      .from("jobs")
+      .update({ status: "closed" })
+      .in("id", close.slice(i, i + 200));
+  for (let i = 0; i < reopen.length; i += 200)
+    await db()
+      .from("jobs")
+      .update({ status: "open" })
+      .in("id", reopen.slice(i, i + 200));
+  return { closed: close.length, reopened: reopen.length };
 }
 
 /**

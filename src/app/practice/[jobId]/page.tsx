@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { ensureMonthlyFree } from "@/lib/points";
 import { db } from "@/lib/supabase/server";
-import { eligibility, getPracticeJob } from "@/lib/interview/practice";
+import { eligibility, getPracticeJob, isOpen } from "@/lib/interview/practice";
 import { PageHeader } from "@/components/interview/PageHeader";
 import { SetupClient } from "@/components/interview/SetupClient";
 import { InfoTip } from "@/components/ui";
@@ -35,7 +35,7 @@ export default async function PracticeSetupPage({ params }: { params: Promise<{ 
           <Link href={`/jobs/${job.id}`} style={backStyle}>
             Back to job
           </Link>
-        ) : job.source_url ? (
+        ) : job.source_url && isOpen(job) ? (
           <a href={job.source_url} target="_blank" rel="noopener noreferrer nofollow" style={backStyle}>
             View job{job.source_name ? ` on ${job.source_name}` : ""}
           </a>

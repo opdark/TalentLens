@@ -146,7 +146,11 @@ export default async function CvResultPage({ params }: { params: Promise<{ id: s
               </Link>
             ) : null}
             {external ? (
-              job.source_url ? (
+              job.source === "web" && !jobOpen ? (
+                <span role="status" style={{ textAlign: "center", fontSize: 14, color: "var(--muted)", padding: "11px 0" }}>
+                  No longer listed{job.source_name ? ` on ${job.source_name}` : ""}
+                </span>
+              ) : job.source_url ? (
                 <a className="tl-btn tl-btn-secondary tl-btn-lg" href={job.source_url} target="_blank" rel="noopener noreferrer nofollow">
                   Apply on {job.source_name ?? "site"}
                 </a>

@@ -5,6 +5,7 @@ import { requireRole } from "@/lib/auth";
 import { db } from "@/lib/supabase/server";
 import { loadSession } from "@/lib/interview/context";
 import { completeSession } from "@/lib/interview/engine";
+import { isOpen } from "@/lib/interview/practice";
 import type { PhaseSummary, ReportDetails } from "@/lib/ai/agents/reporter";
 import { SiteChrome } from "@/components/site/SiteChrome";
 import { FeedbackTabs, WaitForReport } from "@/components/interview/FeedbackTabs";
@@ -73,6 +74,8 @@ export default async function FeedbackPage({ params }: { params: Promise<{ id: s
     );
   }
   const { count: applied } = await db().from("applications").select("id", { count: "exact", head: true }).eq("job_id", l.job.id).eq("candidate_id", profile.id);
+  // A web job whose listing has gone: no new practice and no dead link.
+  const gone = l.job.source === "web" && !isOpen(l.job);
   const phases = (report.phase_summaries ?? []).filter((p) => p.score != null);
   const details: ReportDetails = { strengths: [], gaps: [], model_answer: null, ...((report.details ?? {}) as Partial<ReportDetails>) };
 
@@ -112,11 +115,17 @@ export default async function FeedbackPage({ params }: { params: Promise<{ id: s
       <FeedbackTabs details={details} />
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
-        <Link className="tl-btn tl-btn-primary tl-btn-lg" href={`/practice/${l.job.id}`}>
-          Practise again
-        </Link>
+        {gone ? (
+          <span role="status" style={{ fontSize: 14, color: "var(--muted)" }}>
+            This job is no longer listed{l.job.source_name ? ` on ${l.job.source_name}` : ""}.
+          </span>
+        ) : (
+          <Link className="tl-btn tl-btn-primary tl-btn-lg" href={`/practice/${l.job.id}`}>
+            Practise again
+          </Link>
+        )}
         {l.job.source !== "native" ? (
-          l.job.source_url ? (
+          l.job.source_url && !gone ? (
             <a className="tl-btn tl-btn-secondary tl-btn-lg" href={l.job.source_url} target="_blank" rel="noopener noreferrer nofollow">
               Apply on {l.job.source_name ?? "site"}
             </a>

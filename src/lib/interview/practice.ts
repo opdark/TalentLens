@@ -82,7 +82,13 @@ export async function eligibility(profile: Profile, job: PracticeJob): Promise<E
     sponsored = (count ?? 0) > 0 && (await employerInterviewsLeft(job.org_id, job.org.plan_id)) > 0;
   }
   const base = { sponsored, cost, balance: bal.balance, attemptsUsed: sessions.length, attemptsAllowed: settings.attempts_per_job, resumeId: unfinished?.id ?? null };
-  if (!isOpen(job)) return { ...base, blocked: { kind: "closed", message: "This job is closed." } };
+  if (!isOpen(job)) {
+    // A paid web-job practice already under way can still be finished after the listing goes.
+    if (unfinished && isExternal(job)) return { ...base, blocked: null };
+    const message =
+      job.source === "web" ? `This job is no longer listed${job.source_name ? ` on ${job.source_name}` : ""}. Your past feedback stays in your account.` : "This job is closed.";
+    return { ...base, blocked: { kind: "closed", message } };
+  }
   if (!job.practice_enabled) return { ...base, blocked: { kind: "disabled", message: "Practice is not available for this job." } };
   if (unfinished) return { ...base, blocked: null };
   if (sessions.length >= settings.attempts_per_job)
