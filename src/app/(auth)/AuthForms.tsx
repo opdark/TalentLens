@@ -4,12 +4,8 @@ import { useActionState, useState } from "react";
 import { magicLinkAction, signInAction, signUpAction, type AuthState } from "./actions";
 import s from "./auth.module.css";
 
-const DEMOS: [string, string][] = [
-  ["Candidate", "ama@candidate.example"],
-  ["Employer", "hiring@northwind.example"],
-  ["Admin", "admin@talentlens.example"],
-];
-const DEMO_PASSWORD = "TalentLens!2026";
+/** Demo sign-ins come from the server, and only on a local dev server, so they never reach a production bundle. */
+export type DemoLogins = { password: string; accounts: [string, string][] };
 
 function Seg({ mode, next }: { mode: "in" | "up"; next: string }) {
   const q = next ? `?next=${encodeURIComponent(next)}` : "";
@@ -44,7 +40,7 @@ function EyeButton({ shown, onClick }: { shown: boolean; onClick: () => void }) 
   );
 }
 
-export function SignInForm({ next, showDemo, initialError }: { next: string; showDemo: boolean; initialError?: string }) {
+export function SignInForm({ next, demoLogins, initialError }: { next: string; demoLogins?: DemoLogins | null; initialError?: string }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(signInAction, initialError ? { ok: false, error: initialError } : null);
   const [linkState, linkAction, linkPending] = useActionState<AuthState, FormData>(magicLinkAction, null);
   const [magic, setMagic] = useState(false);
@@ -124,10 +120,10 @@ export function SignInForm({ next, showDemo, initialError }: { next: string; sho
           </button>
         </form>
       )}
-      {showDemo && !magic ? (
+      {demoLogins && !magic ? (
         <div className={s.demo}>
           <span style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-2)", marginRight: 4 }}>Demo:</span>
-          {DEMOS.map(([label, em]) => (
+          {demoLogins.accounts.map(([label, em]) => (
             <button
               key={label}
               type="button"
@@ -137,7 +133,7 @@ export function SignInForm({ next, showDemo, initialError }: { next: string; sho
               onClick={() => {
                 setDemo(label);
                 setEmail(em);
-                setPassword(DEMO_PASSWORD);
+                setPassword(demoLogins.password);
               }}
             >
               {label}

@@ -1,8 +1,20 @@
 import { redirect } from "next/navigation";
 import { getProfile, homeFor } from "@/lib/auth";
-import { env } from "@/lib/env";
 import { safeNext } from "@/lib/candidate/format";
-import { SignInForm } from "../AuthForms";
+import { SignInForm, type DemoLogins } from "../AuthForms";
+
+// Local development only: `next build` sets NODE_ENV=production, so Vercel never shows or ships these.
+const demoLogins: DemoLogins | null =
+  process.env.NODE_ENV === "development"
+    ? {
+        password: "TalentLens!2026",
+        accounts: [
+          ["Candidate", "ama@candidate.example"],
+          ["Employer", "hiring@northwind.example"],
+          ["Admin", "admin@talentlens.example"],
+        ],
+      }
+    : null;
 
 export const metadata = { title: "Sign in" };
 
@@ -12,5 +24,5 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const p = await getProfile();
   if (p) redirect(next || homeFor(p.role));
   const err = sp.error === "link" ? "That sign-in link has expired or was already used. Ask for a new one." : undefined;
-  return <SignInForm next={next} showDemo={env.allowMocks || process.env.NEXT_PUBLIC_DEMO_LOGINS === "true"} initialError={err} />;
+  return <SignInForm next={next} demoLogins={demoLogins} initialError={err} />;
 }
