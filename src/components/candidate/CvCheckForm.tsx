@@ -6,6 +6,7 @@ import { Combobox, InfoTip } from "@/components/ui";
 import { shortDate } from "@/lib/candidate/format";
 import { cvCheckAction } from "@/app/cv-check/actions";
 import { CvDrop } from "./CvDrop";
+import { PasteJob } from "./PasteJob";
 import s from "./candidate.module.css";
 
 type Cv = { id: string; file_name: string; is_default: boolean; created_at: string };
@@ -75,7 +76,7 @@ export function CvCheckForm({
   freePoints,
 }: {
   cvs: Cv[];
-  jobs: { id: string; title: string; org: string }[];
+  jobs: { id: string; title: string; org: string; external?: boolean }[];
   presetJob: string | null;
   presetCv: string | null;
   balance: number;
@@ -111,14 +112,19 @@ export function CvCheckForm({
         <div className={s.cvStep}>
           <div className={s.cvTop}>
             <div className={s.cvField}>
-              <h2 className={s.cvLabel} id="cv-job-label">
-                Job (optional)
-                <InfoTip label="About the job">Pick a job to see how well you fit it, or leave it on General check for an overall review.</InfoTip>
-              </h2>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <h2 className={s.cvLabel} id="cv-job-label">
+                  Job (optional)
+                  <InfoTip label="About the job">Pick a job to see how well you fit it, or leave it on General check for an overall review.</InfoTip>
+                </h2>
+                <span style={{ marginLeft: "auto" }}>
+                  <PasteJob to="cv" label="Paste a job" className="tl-btn tl-btn-ghost tl-btn-sm" />
+                </span>
+              </div>
               <Combobox
-                label={job ? `${job.title} · ${job.org}` : "General check"}
+                label={job ? [job.title, job.org].filter(Boolean).join(" · ") : "General check"}
                 placeholder="Search open jobs"
-                options={[{ value: "", label: "General check" }, ...jobs.map((j) => ({ value: j.id, label: `${j.title} · ${j.org}` }))]}
+                options={[{ value: "", label: "General check" }, ...jobs.map((j) => ({ value: j.id, label: [j.title, j.org].filter(Boolean).join(" · ") }))]}
                 value={[jobId]}
                 onChange={(v) => pickJob(v[0] ?? "")}
                 fullWidth

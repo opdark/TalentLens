@@ -21,6 +21,11 @@ export type JobRow = {
   practice_enabled: boolean;
   status: "draft" | "open" | "closed";
   closes_at: string | null;
+  source: "native" | "web" | "pasted";
+  source_name: string | null;
+  source_url: string | null;
+  company_name: string | null;
+  owner_id: string | null;
 };
 
 export type OrgRow = { id: string; name: string; industry: string | null; about: string | null; plan_id: string | null };
@@ -66,6 +71,12 @@ export type Loaded = {
   cvText: string;
 };
 
+/** For web and pasted jobs, the listing's company stands in for the system organisation everywhere. */
+export function displayOrg(job: Pick<JobRow, "source" | "company_name">, org: OrgRow): OrgRow {
+  if (!job.source || job.source === "native") return org;
+  return { id: org.id, name: job.company_name?.trim() || "the company", industry: null, about: null, plan_id: null };
+}
+
 export function emptyState(): PhaseState {
   return { v: 0, phases: {}, transition: null, turns_since_summary: 0 };
 }
@@ -83,12 +94,16 @@ export async function loadSession(id: string): Promise<Loaded | null> {
     db().from("cvs").select("text").eq("owner_id", session.candidate_id).order("is_default", { ascending: false }).order("created_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
   if (!job) return null;
-  const { data: org } = await db().from("organizations").select("id, name, industry, about, plan_id").eq("id", (job as JobRow).org_id).single();
+  const { data: org } = await db()
+    .from("organizations")
+    .select("id, name, industry, about, plan_id")
+    .eq("id", (job as JobRow).org_id)
+    .single();
   const name = ((prof as { full_name: string | null } | null)?.full_name || "").trim() || "there";
   return {
     session,
     job: job as unknown as JobRow,
-    org: org as unknown as OrgRow,
+    org: displayOrg(job as unknown as JobRow, org as unknown as OrgRow),
     phases: ((phases ?? []) as unknown as PhaseRow[]).map((p) => ({ ...p, rubric: Array.isArray(p.rubric) ? p.rubric : [] })),
     candidate: { id: session.candidate_id, name, firstName: name.split(/\s+/)[0] },
     cvText: ((cv as { text: string | null } | null)?.text ?? "").slice(0, 6000),

@@ -10,6 +10,9 @@ import { closeInfo, domainTint, shortDate } from "@/lib/candidate/format";
 import { UrlPager } from "@/components/site/UrlPager";
 import { BoardFilters } from "../(board)/BoardControls";
 import { PracticeSearch } from "./PracticeSearch";
+import { PastedJobs } from "./PastedJobs";
+import { PasteJob } from "@/components/candidate/PasteJob";
+import { myPastedJobs } from "@/lib/jobsources/mine";
 import { PracticeArt } from "./PracticeArt";
 import { AssistantPromises, FeedbackInfographic, FormatsInfographic, PointsInfographic } from "./PracticeStory";
 import s from "./practice.module.css";
@@ -47,7 +50,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
   const profile = await getProfile();
   const candidate = profile?.role === "candidate" ? profile : null;
 
-  const [{ jobs, total }, counts, settings, rate, cvRate, balance, recent, attempts, applied] = await Promise.all([
+  const [{ jobs, total }, counts, settings, rate, cvRate, balance, recent, attempts, applied, pasted] = await Promise.all([
     listBoardJobs({
       q,
       sectors: sector ? sector.split(",") : [],
@@ -76,6 +79,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
           .eq("candidate_id", candidate.id)
           .then((r) => (r.data ?? []) as { job_id: string }[])
       : [],
+    candidate ? myPastedJobs(candidate.id) : [],
   ]);
 
   const used = new Map<string, number>();
@@ -217,6 +221,19 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
               <BoardFilters key={sector} counts={counts} toggles={false} />
             </Suspense>
           </div>
+          {candidate || !profile ? (
+            <div className={s.small} style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              Found a job elsewhere?
+              {candidate ? (
+                <PasteJob to="practice" label="Paste it" />
+              ) : !profile ? (
+                <Link href={signInHref} className="tl-btn tl-btn-secondary tl-btn-sm">
+                  Sign in to paste it
+                </Link>
+              ) : null}
+            </div>
+          ) : null}
+          {candidate ? <PastedJobs jobs={pasted} /> : null}
 
           {jobs.length ? (
             <ul className={s.jobs}>

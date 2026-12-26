@@ -181,6 +181,7 @@ Summary; the designs show the details.
 - [x] Integration pass: 8 end-to-end journeys pass, 12 seam bugs fixed
 - [x] Security review: 10 issues fixed (see DECISIONS.md 11–15)
 - [x] Production build passes; README, DEPLOY.md, DEMO_SCRIPT.md
+- [x] Jobs from the web + paste a job (migration `20261226001100_web_jobs`, `src/lib/jobsources/*`): board shows "From the web" (Remotive, Himalayas, Arbeitnow) under native results when searching; Check my fit / Practise turn a listing into a job once (Analyst + phases on first use only); "Paste a job" on /practice and Check my CV (link or text, SSRF-guarded fetch, JSON-LD first); admin on/off + Refresh now under Integrations → Job sources. See DECISIONS 16–20
 - [ ] Deploy (needs Thomas: `supabase login`, `vercel login`; see DEPLOY.md)
 - [ ] Real keys in Admin → Integrations (DeepSeek, Smallest.ai, payment provider, Twilio, SMTP, Google, Cal.com, n8n)
 - [ ] Manual test with a real mic and camera (speech turn-taking, barge-in, face check)

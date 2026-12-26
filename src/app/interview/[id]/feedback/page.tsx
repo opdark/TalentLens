@@ -36,7 +36,9 @@ export default async function FeedbackPage({ params }: { params: Promise<{ id: s
     return wrap(
       <section style={{ display: "flex", flexDirection: "column", gap: 12, alignItems: "flex-start" }}>
         <h1 className="tl-h1">This interview was not started</h1>
-        <Link className="tl-btn tl-btn-primary" href={`/jobs/${l.job.id}`}>Back to job</Link>
+        <Link className="tl-btn tl-btn-primary" href={l.job.source === "native" ? `/jobs/${l.job.id}` : `/practice/${l.job.id}`}>
+          Back to job
+        </Link>
       </section>,
     );
   }
@@ -44,10 +46,14 @@ export default async function FeedbackPage({ params }: { params: Promise<{ id: s
   if (l.session.kind === "live") {
     return wrap(
       <section style={{ display: "flex", flexDirection: "column", gap: 12, alignItems: "flex-start", maxWidth: 640 }}>
-        <div style={{ fontSize: 14, color: "var(--muted)" }}>Interview · {l.job.title} · {l.org.name}</div>
+        <div style={{ fontSize: 14, color: "var(--muted)" }}>
+          Interview · {l.job.title} · {l.org.name}
+        </div>
         <h1 style={{ margin: 0, fontSize: 36, lineHeight: 1.1, letterSpacing: "-0.03em", fontWeight: 700 }}>Interview complete</h1>
         <p style={{ margin: 0, fontSize: 16, lineHeight: 1.55, color: "var(--muted)" }}>Thank you. {l.org.name} will review your interview. People make the hiring decisions.</p>
-        <Link className="tl-btn tl-btn-primary tl-btn-lg" href="/account?tab=applications">My applications</Link>
+        <Link className="tl-btn tl-btn-primary tl-btn-lg" href="/account?tab=applications">
+          My applications
+        </Link>
       </section>,
     );
   }
@@ -79,7 +85,9 @@ export default async function FeedbackPage({ params }: { params: Promise<{ id: s
           {report.summary ? <p style={{ margin: 0, fontSize: 16, lineHeight: 1.55, color: "var(--muted)", maxWidth: 600 }}>{report.summary}</p> : null}
         </div>
         <div className="tl-card" style={{ display: "flex", alignItems: "baseline", gap: 6, padding: "18px 24px" }} aria-label={`Score ${report.overall_score} out of 100`}>
-          <span style={{ fontSize: 48, fontWeight: 700, letterSpacing: "-0.03em" }} data-testid="overall">{report.overall_score}</span>
+          <span style={{ fontSize: 48, fontWeight: 700, letterSpacing: "-0.03em" }} data-testid="overall">
+            {report.overall_score}
+          </span>
           <span style={{ fontSize: 16, color: "var(--muted)" }}>/ 100</span>
         </div>
       </section>
@@ -104,11 +112,23 @@ export default async function FeedbackPage({ params }: { params: Promise<{ id: s
       <FeedbackTabs details={details} />
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
-        <Link className="tl-btn tl-btn-primary tl-btn-lg" href={`/practice/${l.job.id}`}>Practise again</Link>
-        {applied ? (
-          <Link className="tl-btn tl-btn-secondary tl-btn-lg" href="/account?tab=applications">My applications</Link>
+        <Link className="tl-btn tl-btn-primary tl-btn-lg" href={`/practice/${l.job.id}`}>
+          Practise again
+        </Link>
+        {l.job.source !== "native" ? (
+          l.job.source_url ? (
+            <a className="tl-btn tl-btn-secondary tl-btn-lg" href={l.job.source_url} target="_blank" rel="noopener noreferrer nofollow">
+              Apply on {l.job.source_name ?? "site"}
+            </a>
+          ) : null
+        ) : applied ? (
+          <Link className="tl-btn tl-btn-secondary tl-btn-lg" href="/account?tab=applications">
+            My applications
+          </Link>
         ) : (
-          <Link className="tl-btn tl-btn-secondary tl-btn-lg" href={`/jobs/${l.job.id}`}>Apply now</Link>
+          <Link className="tl-btn tl-btn-secondary tl-btn-lg" href={`/jobs/${l.job.id}`}>
+            Apply now
+          </Link>
         )}
         <span style={{ flex: "1 1 260px", fontSize: 13, color: "var(--muted)" }}>Assistant feedback · People make hiring decisions</span>
       </div>

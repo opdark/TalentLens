@@ -15,7 +15,7 @@ export async function startPractice(input: { jobId: string }): Promise<StartResu
   const profile = await getProfile();
   if (!profile) return { ok: false, error: "Please sign in." };
   if (profile.role !== "candidate") return { ok: false, error: "Practice interviews are for candidate accounts." };
-  const job = await getPracticeJob(parsed.data.jobId);
+  const job = await getPracticeJob(parsed.data.jobId, profile.id);
   if (!job) return { ok: false, error: "That job was not found." };
   const el = await eligibility(profile, job);
   if (el.resumeId) return { ok: true, id: el.resumeId };
@@ -31,9 +31,7 @@ export async function startPractice(input: { jobId: string }): Promise<StartResu
       return { ok: false, error: "We couldn't use your points. Please try again." };
     }
   }
-  const { error } = await db()
-    .from("interview_sessions")
-    .insert({ id, kind: "practice", job_id: job.id, candidate_id: profile.id, sponsored: el.sponsored, points_spent: spent });
+  const { error } = await db().from("interview_sessions").insert({ id, kind: "practice", job_id: job.id, candidate_id: profile.id, sponsored: el.sponsored, points_spent: spent });
   if (error) {
     await refund(profile.id, spent, id);
     return { ok: false, error: "We couldn't start the practice. Your points were returned." };

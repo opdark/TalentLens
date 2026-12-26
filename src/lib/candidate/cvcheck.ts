@@ -6,6 +6,7 @@ import { reviewCv, type CvReview } from "@/lib/ai/agents/cv";
 import { InsufficientPointsError, refund, spend } from "@/lib/points";
 import { getOwnCv, UserError } from "@/lib/candidate/cvs";
 import type { Json } from "@/lib/database.types";
+import { canUseJob } from "@/lib/jobsources/access";
 
 /** Spends the CV review rate, runs the review, and stores it. Refunds if anything fails after spending. */
 export async function runCvCheck(profile: Profile, cvId: string, jobId: string | null): Promise<string> {
@@ -15,11 +16,11 @@ export async function runCvCheck(profile: Profile, cvId: string, jobId: string |
   if (jobId) {
     const { data } = await db()
       .from("jobs")
-      .select("id, org_id, title, domain, summary, must_haves, nice_to_haves, key_terms, status")
+      .select("id, org_id, title, domain, summary, must_haves, nice_to_haves, key_terms, status, source, owner_id")
       .eq("id", jobId)
       .in("status", ["open", "closed"])
       .maybeSingle();
-    if (!data) throw new UserError("That job is no longer available");
+    if (!data || !canUseJob(data, profile.id)) throw new UserError("That job is no longer available");
     job = data;
   }
 

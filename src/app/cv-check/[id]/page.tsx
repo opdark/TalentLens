@@ -13,6 +13,7 @@ import { ScoreRing } from "@/components/candidate/ScoreRing";
 import { CvResultTabs } from "@/components/candidate/CvResultTabs";
 import { ApplyButton } from "@/components/candidate/ApplyButton";
 import { FileIcon } from "@/components/candidate/CvsTab";
+import { companyName, isExternal } from "@/lib/jobsources/access";
 import s from "../cv.module.css";
 
 export const metadata = { title: "CV fit" };
@@ -23,7 +24,9 @@ export default async function CvResultPage({ params }: { params: Promise<{ id: s
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const { data } = await db()
     .from("cv_reviews")
-    .select("id, score, band, result, created_at, cv_id, job_id, cvs(file_name), jobs(id, title, status, closes_at, practice_enabled, organizations(name))")
+    .select(
+      "id, score, band, result, created_at, cv_id, job_id, cvs(file_name), jobs(id, title, status, closes_at, practice_enabled, source, source_url, source_name, company_name, owner_id, organizations(name))",
+    )
     .eq("id", id)
     .eq("candidate_id", profile.id)
     .maybeSingle();
@@ -36,11 +39,25 @@ export default async function CvResultPage({ params }: { params: Promise<{ id: s
     cv_id: string;
     job_id: string | null;
     cvs: { file_name: string } | null;
-    jobs: { id: string; title: string; status: string; closes_at: string | null; practice_enabled: boolean; organizations: { name: string } | null } | null;
+    jobs: {
+      id: string;
+      title: string;
+      status: string;
+      closes_at: string | null;
+      practice_enabled: boolean;
+      source: string;
+      source_url: string | null;
+      source_name: string | null;
+      company_name: string | null;
+      owner_id: string | null;
+      organizations: { name: string } | null;
+    } | null;
   };
   const review = row.result;
   const b = asBand(row.band, row.score);
   const job = row.jobs;
+  const external = !!job && isExternal(job);
+  const company = job ? companyName(job, job.organizations?.name) : "";
   const jobOpen = !!job && isJobOpen(job);
   const reqs = review.requirements?.filter((r) => !r.nice) ?? [];
   const met = reqs.filter((r) => r.status === "Met").length;
@@ -48,7 +65,15 @@ export default async function CvResultPage({ params }: { params: Promise<{ id: s
   const [bal, cost, applied, cvs, practice] = await Promise.all([
     getBalance(profile.id),
     getPointRate("cv_review"),
-    job ? db().from("applications").select("id").eq("job_id", job.id).eq("candidate_id", profile.id).maybeSingle().then((r) => !!r.data) : Promise.resolve(false),
+    job
+      ? db()
+          .from("applications")
+          .select("id")
+          .eq("job_id", job.id)
+          .eq("candidate_id", profile.id)
+          .maybeSingle()
+          .then((r) => !!r.data)
+      : Promise.resolve(false),
     listCvs(profile.id),
     job ? practiceCost(job.id, profile.id) : Promise.resolve(null),
   ]);
@@ -61,7 +86,7 @@ export default async function CvResultPage({ params }: { params: Promise<{ id: s
         <span aria-hidden="true">/</span>
         {job ? (
           <>
-            <Link href={`/jobs/${job.id}`}>{job.title}</Link>
+            {external ? <span>{job.title}</span> : <Link href={`/jobs/${job.id}`}>{job.title}</Link>}
             <span aria-hidden="true">/</span>
           </>
         ) : null}
@@ -74,7 +99,7 @@ export default async function CvResultPage({ params }: { params: Promise<{ id: s
           <div style={{ fontSize: 14, fontWeight: 600 }}>{row.cvs?.file_name ?? "CV"}</div>
           <div style={{ fontSize: 13, color: "var(--muted)" }}>
             Checked {longDate(row.created_at)}
-            {job ? ` · ${job.title}, ${job.organizations?.name ?? ""}` : " · General check"}
+            {job ? ` · ${job.title}${company ? `, ${company}` : ""}` : " · General check"}
           </div>
         </div>
         <Link className="tl-btn tl-btn-secondary" href="/account?tab=cvs">
@@ -120,7 +145,13 @@ export default async function CvResultPage({ params }: { params: Promise<{ id: s
                 Practise interview
               </Link>
             ) : null}
-            {applied ? (
+            {external ? (
+              job.source_url ? (
+                <a className="tl-btn tl-btn-secondary tl-btn-lg" href={job.source_url} target="_blank" rel="noopener noreferrer nofollow">
+                  Apply on {job.source_name ?? "site"}
+                </a>
+              ) : null
+            ) : applied ? (
               <span role="status" style={{ textAlign: "center", fontSize: 15, fontWeight: 600, color: "var(--ok-ink)", padding: "11px 0" }}>
                 Applied
               </span>
@@ -128,7 +159,7 @@ export default async function CvResultPage({ params }: { params: Promise<{ id: s
               <ApplyButton
                 jobId={job.id}
                 jobTitle={job.title}
-                company={job.organizations?.name ?? "the employer"}
+                company={company || "the employer"}
                 cvs={cvs}
                 presetCvId={row.cv_id}
                 label="Apply with this CV"

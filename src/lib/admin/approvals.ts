@@ -70,6 +70,7 @@ export async function loadApprovals(): Promise<{ orgs: OrgRow[]; leads: LeadRow[
     sb
       .from("organizations")
       .select("id, name, industry, website, country, size, registration_no, status, source, created_at, approved_at, reject_reason, info_request, plan_id")
+      .eq("is_system", false)
       .order("created_at", { ascending: false }),
     sb.from("demo_leads").select("*").order("created_at", { ascending: false }),
     sb.from("plans").select("id, name, slug, status").order("sort"),
@@ -114,7 +115,7 @@ export async function loadApprovals(): Promise<{ orgs: OrgRow[]; leads: LeadRow[
       ...o,
       status: o.status as OrgStatus,
       source: o.source as OrgRow["source"],
-      plan: o.plan_id ? planName.get(o.plan_id) ?? null : null,
+      plan: o.plan_id ? (planName.get(o.plan_id) ?? null) : null,
       owner,
       checks,
       passed: checks.filter((c) => c.ok).length,

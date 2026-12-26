@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/lib/supabase/server";
+import { companyName } from "@/lib/jobsources/access";
 
 export type AppRow = {
   id: string;
@@ -20,7 +21,9 @@ export type AppRow = {
 export async function listApplications(candidateId: string): Promise<AppRow[]> {
   const { data } = await db()
     .from("applications")
-    .select("id, job_id, fit_score, fit_band, status, screening, created_at, jobs(title, organizations(name)), bookings(status, starts_at, meeting_url, created_at), interview_sessions(id, kind, status)")
+    .select(
+      "id, job_id, fit_score, fit_band, status, screening, created_at, jobs(title, organizations(name)), bookings(status, starts_at, meeting_url, created_at), interview_sessions(id, kind, status)",
+    )
     .eq("candidate_id", candidateId)
     .order("created_at", { ascending: false });
   type R = {
@@ -59,7 +62,7 @@ export type PracticeRow = { id: string; role: string; company: string; date: str
 export async function listPractice(candidateId: string): Promise<PracticeRow[]> {
   const { data } = await db()
     .from("interview_sessions")
-    .select("id, status, created_at, ended_at, jobs(title, organizations(name)), reports(overall_score, band)")
+    .select("id, status, created_at, ended_at, jobs(title, source, company_name, organizations(name)), reports(overall_score, band)")
     .eq("candidate_id", candidateId)
     .eq("kind", "practice")
     .order("created_at", { ascending: false })
@@ -69,7 +72,7 @@ export async function listPractice(candidateId: string): Promise<PracticeRow[]> 
     status: string;
     created_at: string;
     ended_at: string | null;
-    jobs: { title: string; organizations: { name: string } | null } | null;
+    jobs: { title: string; source: string; company_name: string | null; organizations: { name: string } | null } | null;
     reports: { overall_score: number; band: string } | { overall_score: number; band: string }[] | null;
   };
   return ((data ?? []) as unknown as R[]).map((r) => {
@@ -77,7 +80,7 @@ export async function listPractice(candidateId: string): Promise<PracticeRow[]> 
     return {
       id: r.id,
       role: r.jobs?.title ?? "Practice",
-      company: r.jobs?.organizations?.name ?? "",
+      company: r.jobs ? companyName(r.jobs, r.jobs.organizations?.name) : "",
       date: r.ended_at ?? r.created_at,
       status: r.status,
       score: rep?.overall_score ?? null,
@@ -105,14 +108,24 @@ export async function listLedger(userId: string): Promise<LedgerRow[]> {
   const uuid = (ids: string[]) => ids.filter((x) => /^[0-9a-f-]{36}$/i.test(x));
   const [reviews, sessions, pays] = await Promise.all([
     uuid([...reviewIds, ...refundIds]).length
-      ? db().from("cv_reviews").select("id, jobs(title, organizations(name))").in("id", uuid([...reviewIds, ...refundIds]))
+      ? db()
+          .from("cv_reviews")
+          .select("id, jobs(title, source, company_name, organizations(name))")
+          .in("id", uuid([...reviewIds, ...refundIds]))
       : Promise.resolve({ data: [] }),
     uuid([...sessionIds, ...refundIds]).length
-      ? db().from("interview_sessions").select("id, jobs(title)").in("id", uuid([...sessionIds, ...refundIds]))
+      ? db()
+          .from("interview_sessions")
+          .select("id, jobs(title)")
+          .in("id", uuid([...sessionIds, ...refundIds]))
       : Promise.resolve({ data: [] }),
     payRefs.length ? db().from("payments").select("reference, amount_cents, currency").in("reference", payRefs) : Promise.resolve({ data: [] }),
   ]);
-  const revMap = new Map(((reviews.data ?? []) as unknown as { id: string; jobs: { title: string; organizations: { name: string } | null } | null }[]).map((r) => [r.id, r.jobs]));
+  const revMap = new Map(
+    ((reviews.data ?? []) as unknown as { id: string; jobs: { title: string; source: string; company_name: string | null; organizations: { name: string } | null } | null }[]).map(
+      (r) => [r.id, r.jobs],
+    ),
+  );
   const sesMap = new Map(((sessions.data ?? []) as unknown as { id: string; jobs: { title: string } | null }[]).map((r) => [r.id, r.jobs?.title ?? null]));
   const payMap = new Map(((pays.data ?? []) as { reference: string; amount_cents: number; currency: string }[]).map((p) => [p.reference, p]));
 
@@ -123,7 +136,7 @@ export async function listLedger(userId: string): Promise<LedgerRow[]> {
     let amount = r.bucket === "free" ? "Free points" : "Purchased";
     if (r.reason === "cv_review") {
       const j = r.ref_id ? revMap.get(r.ref_id) : null;
-      item = j ? `CV review · ${j.organizations?.name || j.title}` : "CV review";
+      item = j ? `CV review · ${companyName(j, j.organizations?.name) || j.title}` : "CV review";
     } else if (r.reason === "practice_interview") {
       const t = r.ref_id ? sesMap.get(r.ref_id) : null;
       item = t ? `Practice · ${t}` : "Practice interview";

@@ -4,10 +4,19 @@ import { LEVELS, listBoardJobs, sectorCounts } from "@/lib/candidate/jobs";
 import { closeInfo, domainTint, postedLabel } from "@/lib/candidate/format";
 import { UrlPager } from "@/components/site/UrlPager";
 import { LensArt } from "@/components/site/LensArt";
+import { getProfile } from "@/lib/auth";
+import { searchWebJobs } from "@/lib/jobsources/search";
 import { BoardFilters, HeroSearch, LevelSelect } from "./BoardControls";
+import { WebResults } from "./WebResults";
 import s from "./board.module.css";
 
 export const metadata = { title: { absolute: "TalentLens · Find the role. Prove your fit." } };
+
+const WEB_ERRORS: Record<string, string> = {
+  cap: "The Assistant has reached today's limit. Please try again tomorrow.",
+  gone: "That job is no longer listed.",
+  fail: "The Assistant could not prepare that job right now. Please try again.",
+};
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 
@@ -18,7 +27,11 @@ export default async function JobBoard({ searchParams }: { searchParams: Promise
   const sector = one(sp.sector);
   const page = Math.max(1, Number(one(sp.page)) || 1);
   const size = [10, 25, 50, 100].includes(Number(one(sp.size))) ? Number(one(sp.size)) : 10;
-  const [{ jobs, total }, counts] = await Promise.all([
+  const wpage = Math.max(1, Math.min(50, Number(one(sp.wpage)) || 1));
+  const profile = await getProfile();
+  // Employers never see web jobs; everyone else sees them when they search.
+  const showWeb = (!!q || !!loc) && profile?.role !== "employer";
+  const [{ jobs, total }, counts, web] = await Promise.all([
     listBoardJobs({
       q,
       loc,
@@ -30,8 +43,20 @@ export default async function JobBoard({ searchParams }: { searchParams: Promise
       size,
     }),
     sectorCounts(),
+    showWeb ? searchWebJobs({ q, loc, remote: one(sp.remote) === "1", page: wpage, size: 10 }) : Promise.resolve({ jobs: [], total: 0 }),
   ]);
   const now = new Date();
+  const qsWith = (patch: Record<string, string | null>) => {
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries(sp)) if (typeof v === "string") p.set(k, v);
+    for (const [k, v] of Object.entries(patch)) {
+      if (v == null) p.delete(k);
+      else p.set(k, v);
+    }
+    const qs = p.toString();
+    return qs ? `/?${qs}` : "/";
+  };
+  const back = qsWith({ weberr: null }) + "#web";
 
   return (
     <>
@@ -145,6 +170,18 @@ export default async function JobBoard({ searchParams }: { searchParams: Promise
           <Suspense>
             <UrlPager page={page} size={size} total={total} />
           </Suspense>
+        ) : null}
+        {showWeb ? (
+          <WebResults
+            jobs={web.jobs}
+            total={web.total}
+            page={wpage}
+            size={10}
+            hrefFor={(n) => qsWith({ wpage: n > 1 ? String(n) : null, weberr: null }) + "#web"}
+            back={back}
+            signedIn={profile?.role === "candidate"}
+            error={WEB_ERRORS[one(sp.weberr)] ?? null}
+          />
         ) : null}
       </main>
     </>

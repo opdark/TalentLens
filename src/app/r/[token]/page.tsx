@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { companyName } from "@/lib/jobsources/access";
 import { db } from "@/lib/supabase/server";
 import { asBand, BAND_PILL, longDate } from "@/lib/candidate/format";
 import { ScoreRing } from "@/components/candidate/ScoreRing";
@@ -38,7 +39,7 @@ export default async function SharedReport({ params }: { params: Promise<{ token
     ? await db()
         .from("report_shares")
         .select(
-          "id, note, expires_at, revoked_at, view_count, reports(overall_score, band, summary, phase_summaries, strengths, risks, next_steps, interview_sessions(ended_at, created_at, jobs(title, organizations(name))))",
+          "id, note, expires_at, revoked_at, view_count, reports(overall_score, band, summary, phase_summaries, strengths, risks, next_steps, interview_sessions(ended_at, created_at, jobs(title, source, company_name, organizations(name))))",
         )
         .eq("token", token)
         .maybeSingle()
@@ -58,7 +59,11 @@ export default async function SharedReport({ params }: { params: Promise<{ token
       strengths: string[];
       risks: string[];
       next_steps: string | null;
-      interview_sessions: { ended_at: string | null; created_at: string; jobs: { title: string; organizations: { name: string } | null } | null } | null;
+      interview_sessions: {
+        ended_at: string | null;
+        created_at: string;
+        jobs: { title: string; source: string; company_name: string | null; organizations: { name: string } | null } | null;
+      } | null;
     } | null;
   };
   const row = data as unknown as Row | null;
@@ -68,7 +73,18 @@ export default async function SharedReport({ params }: { params: Promise<{ token
     return (
       <main className={s.main}>
         <section className="tl-card" style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 10, padding: "56px 24px" }}>
-          <span style={{ width: 48, height: 48, borderRadius: "50%", background: "var(--soft-2)", color: "var(--muted)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <span
+            style={{
+              width: 48,
+              height: 48,
+              borderRadius: "50%",
+              background: "var(--soft-2)",
+              color: "var(--muted)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <circle cx="12" cy="12" r="9" />
               <path d="M12 7v5l3 2" />
@@ -83,14 +99,15 @@ export default async function SharedReport({ params }: { params: Promise<{ token
     );
   }
 
-  await db().from("report_shares").update({ view_count: row.view_count + 1 }).eq("id", row.id);
+  await db()
+    .from("report_shares")
+    .update({ view_count: row.view_count + 1 })
+    .eq("id", row.id);
   const r = row.reports!;
   const sess = r.interview_sessions;
-  const company = sess?.jobs?.organizations?.name ?? "The employer";
+  const company = (sess?.jobs ? companyName(sess.jobs, sess.jobs.organizations?.name) : "") || "The employer";
   const b = asBand(r.band, r.overall_score);
-  const phases = (Array.isArray(r.phase_summaries) ? r.phase_summaries : [])
-    .filter((p) => p && typeof p.name === "string")
-    .sort((a, z) => (a.position ?? 0) - (z.position ?? 0));
+  const phases = (Array.isArray(r.phase_summaries) ? r.phase_summaries : []).filter((p) => p && typeof p.name === "string").sort((a, z) => (a.position ?? 0) - (z.position ?? 0));
   const toWork = (r.risks ?? []).map(kindly).filter(Boolean);
 
   return (

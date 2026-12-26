@@ -11,10 +11,12 @@ import { InfoTip } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Practice interview" };
 
+const backStyle = { fontSize: 14, fontWeight: 500, color: "var(--ink)", padding: "10px 12px", textDecoration: "none" } as const;
+
 export default async function PracticeSetupPage({ params }: { params: Promise<{ jobId: string }> }) {
   const { jobId } = await params;
   const profile = await requireRole("candidate", `/practice/${jobId}`);
-  const job = await getPracticeJob(jobId);
+  const job = await getPracticeJob(jobId, profile.id);
   if (!job) notFound();
   await ensureMonthlyFree(profile);
   const [el, { data: phases }] = await Promise.all([
@@ -28,10 +30,20 @@ export default async function PracticeSetupPage({ params }: { params: Promise<{ 
 
   return (
     <div className="tl-iv">
-      <PageHeader sub={`${job.title} · Practice`}>
-        <Link href={`/jobs/${job.id}`} style={{ fontSize: 14, fontWeight: 500, color: "var(--ink)", padding: "10px 12px", textDecoration: "none" }}>
-          Back to job
-        </Link>
+      <PageHeader sub={`${job.title}${job.org.name ? ` · ${job.org.name}` : ""} · Practice`}>
+        {job.source === "native" ? (
+          <Link href={`/jobs/${job.id}`} style={backStyle}>
+            Back to job
+          </Link>
+        ) : job.source_url ? (
+          <a href={job.source_url} target="_blank" rel="noopener noreferrer nofollow" style={backStyle}>
+            View job{job.source_name ? ` on ${job.source_name}` : ""}
+          </a>
+        ) : (
+          <Link href="/practice" style={backStyle}>
+            Back to practice
+          </Link>
+        )}
       </PageHeader>
       <main id="main" style={{ maxWidth: 760, width: "100%", margin: "0 auto", padding: "48px 24px 64px", display: "flex", flexDirection: "column", gap: 28 }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -47,9 +59,27 @@ export default async function PracticeSetupPage({ params }: { params: Promise<{ 
           <ol style={{ margin: 0, padding: 0, listStyle: "none" }}>
             {rows.map((p, i) => (
               <li key={p.position} style={{ display: "flex", gap: 12, padding: "10px 0", borderTop: "1px solid var(--line)", alignItems: "center" }}>
-                <span style={{ width: 26, height: 26, borderRadius: 8, background: "var(--soft-2)", color: "var(--ink-2)", fontSize: 12, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>{i + 1}</span>
+                <span
+                  style={{
+                    width: 26,
+                    height: 26,
+                    borderRadius: 8,
+                    background: "var(--soft-2)",
+                    color: "var(--ink-2)",
+                    fontSize: 12,
+                    fontWeight: 700,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    flex: "none",
+                  }}
+                >
+                  {i + 1}
+                </span>
                 <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, color: "var(--ink)" }}>{p.name}</span>
-                <span style={{ fontSize: 14, color: "var(--muted)" }}>{p.kind === "mcq" ? `${p.question_count} questions` : `${Math.max(1, Math.round(p.duration_sec / 60))} min`}</span>
+                <span style={{ fontSize: 14, color: "var(--muted)" }}>
+                  {p.kind === "mcq" ? `${p.question_count} questions` : `${Math.max(1, Math.round(p.duration_sec / 60))} min`}
+                </span>
               </li>
             ))}
           </ol>

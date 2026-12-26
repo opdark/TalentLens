@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/supabase/server";
 import { DOMAINS } from "@/lib/candidate/domains";
+import { canUseJob, companyName } from "@/lib/jobsources/access";
 
 export type BoardJob = {
   id: string;
@@ -32,7 +33,12 @@ export type BoardFilters = {
 export const LEVELS = ["Graduate", "Mid-level", "Senior", "Lead"];
 
 /** Strip characters that have meaning in PostgREST filter strings. */
-const clean = (s: string) => s.replace(/[,()*%\\:"']/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
+const clean = (s: string) =>
+  s
+    .replace(/[,()*%\\:"']/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 80);
 
 const JOB_COLS = "id, title, domain, seniority, location, work_mode, employment_type, key_terms, practice_enabled, status, opens_at, closes_at, organizations(name)";
 
@@ -44,11 +50,7 @@ export async function listBoardJobs(f: BoardFilters): Promise<{ jobs: BoardJob[]
   const size = [10, 25, 50, 100].includes(f.size ?? 10) ? (f.size ?? 10) : 10;
   const page = Math.max(1, f.page ?? 1);
   const nowIso = new Date().toISOString();
-  let query = db()
-    .from("jobs")
-    .select(JOB_COLS, { count: "exact" })
-    .in("status", ["open", "closed"])
-    .lte("opens_at", nowIso);
+  let query = db().from("jobs").select(JOB_COLS, { count: "exact" }).eq("source", "native").in("status", ["open", "closed"]).lte("opens_at", nowIso);
 
   const q = clean(f.q ?? "");
   if (q) {
@@ -80,7 +82,7 @@ export async function listBoardJobs(f: BoardFilters): Promise<{ jobs: BoardJob[]
 
 /** Open-job counts per sector for the Sector filter. */
 export async function sectorCounts(): Promise<Record<string, number>> {
-  const { data } = await db().from("jobs").select("domain").in("status", ["open", "closed"]).lte("opens_at", new Date().toISOString());
+  const { data } = await db().from("jobs").select("domain").eq("source", "native").in("status", ["open", "closed"]).lte("opens_at", new Date().toISOString());
   const out: Record<string, number> = {};
   for (const r of data ?? []) out[r.domain] = (out[r.domain] ?? 0) + 1;
   return out;
@@ -102,8 +104,11 @@ export async function getPublicJob(id: string): Promise<JobDetail | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const { data } = await db()
     .from("jobs")
-    .select(`${JOB_COLS.replace("organizations(name)", "organizations(name, about)")}, org_id, summary, description_md, must_haves, nice_to_haves, salary, phases(position, kind, name, duration_sec)`)
+    .select(
+      `${JOB_COLS.replace("organizations(name)", "organizations(name, about)")}, org_id, summary, description_md, must_haves, nice_to_haves, salary, phases(position, kind, name, duration_sec)`,
+    )
     .eq("id", id)
+    .eq("source", "native")
     .in("status", ["open", "closed"])
     .maybeSingle();
   if (!data) return null;
@@ -134,20 +139,33 @@ export function isJobOpen(j: { status: string; closes_at: string | null }) {
   return j.status === "open" && (!j.closes_at || new Date(j.closes_at).getTime() > Date.now());
 }
 
-/** Open jobs for the CV check job picker. */
-export async function openJobOptions(): Promise<{ id: string; title: string; org: string }[]> {
+/**
+ * Jobs for the CV check job picker: open TalentLens jobs, the candidate's own pasted jobs, and
+ * (when given) one web job they came from. Web and pasted jobs show their own company name.
+ */
+export async function openJobOptions(viewerId?: string | null, includeId?: string | null): Promise<{ id: string; title: string; org: string; external: boolean }[]> {
   const nowIso = new Date().toISOString();
-  const { data } = await db()
-    .from("jobs")
-    .select("id, title, organizations(name)")
-    .eq("status", "open")
-    .lte("opens_at", nowIso)
-    .or(`closes_at.is.null,closes_at.gt.${nowIso}`)
-    .order("opens_at", { ascending: false })
-    .limit(200);
-  return ((data ?? []) as unknown as { id: string; title: string; organizations: { name: string } | null }[]).map((j) => ({
-    id: j.id,
-    title: j.title,
-    org: j.organizations?.name ?? "",
-  }));
+  type R = { id: string; title: string; source: string; owner_id: string | null; company_name: string | null; organizations: { name: string } | null };
+  const cols = "id, title, source, owner_id, company_name, organizations(name)";
+  const [{ data: native }, { data: mine }, { data: extra }] = await Promise.all([
+    db()
+      .from("jobs")
+      .select(cols)
+      .eq("source", "native")
+      .eq("status", "open")
+      .lte("opens_at", nowIso)
+      .or(`closes_at.is.null,closes_at.gt.${nowIso}`)
+      .order("opens_at", { ascending: false })
+      .limit(200),
+    viewerId
+      ? db().from("jobs").select(cols).eq("source", "pasted").eq("owner_id", viewerId).eq("status", "open").order("created_at", { ascending: false }).limit(50)
+      : Promise.resolve({ data: [] }),
+    includeId && /^[0-9a-f-]{36}$/i.test(includeId)
+      ? db().from("jobs").select(cols).eq("id", includeId).eq("status", "open").neq("source", "native").maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+  const rows = [...((mine ?? []) as unknown as R[]), ...((native ?? []) as unknown as R[])];
+  const ex = extra as unknown as R | null;
+  if (ex && canUseJob(ex, viewerId) && !rows.some((r) => r.id === ex.id)) rows.unshift(ex);
+  return rows.map((j) => ({ id: j.id, title: j.title, org: companyName(j, j.organizations?.name), external: j.source !== "native" }));
 }

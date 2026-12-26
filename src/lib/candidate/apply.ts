@@ -16,6 +16,7 @@ export async function applyWithCv(profile: Profile, jobId: string, cvId: string)
     .from("jobs")
     .select("id, org_id, title, domain, summary, must_haves, nice_to_haves, key_terms, status, closes_at")
     .eq("id", jobId)
+    .eq("source", "native") // web and pasted jobs are applied for on the original site
     .maybeSingle();
   if (!job || (job.status !== "open" && job.status !== "closed")) throw new UserError("This job is not available");
   if (!isJobOpen(job)) throw new UserError("Applications for this job are closed");
@@ -25,11 +26,7 @@ export async function applyWithCv(profile: Profile, jobId: string, cvId: string)
   const { data: existing } = await db().from("applications").select("id").eq("job_id", jobId).eq("candidate_id", profile.id).maybeSingle();
   if (existing) throw new UserError("You have already applied to this job");
 
-  const { data: app, error } = await db()
-    .from("applications")
-    .insert({ job_id: jobId, candidate_id: profile.id, cv_id: cv.id, status: "applied" })
-    .select("id")
-    .single();
+  const { data: app, error } = await db().from("applications").insert({ job_id: jobId, candidate_id: profile.id, cv_id: cv.id, status: "applied" }).select("id").single();
   if (error) {
     if (error.code === "23505") throw new UserError("You have already applied to this job");
     throw error;

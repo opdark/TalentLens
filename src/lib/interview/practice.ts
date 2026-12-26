@@ -3,7 +3,8 @@ import { db } from "@/lib/supabase/server";
 import { getSettings, getPointRate } from "@/lib/settings";
 import { getBalance } from "@/lib/points";
 import type { Profile } from "@/lib/auth";
-import type { JobRow, OrgRow } from "./context";
+import { displayOrg, type JobRow, type OrgRow } from "./context";
+import { canUseJob, isExternal } from "@/lib/jobsources/access";
 
 export type PracticeJob = JobRow & { org: OrgRow };
 
@@ -19,10 +20,16 @@ export type Eligibility = {
   resumeId: string | null;
 };
 
-export async function getPracticeJob(jobId: string): Promise<PracticeJob | null> {
+/**
+ * A job the viewer can practise for. Pasted jobs are visible only to the candidate who pasted
+ * them. For web and pasted jobs `org` shows the listing's company, never the system organisation.
+ */
+export async function getPracticeJob(jobId: string, viewerId: string | null): Promise<PracticeJob | null> {
   if (!/^[0-9a-f-]{36}$/i.test(jobId)) return null;
   const { data } = await db().from("jobs").select("*, org:organizations(id, name, industry, about, plan_id)").eq("id", jobId).in("status", ["open", "closed"]).maybeSingle();
-  return (data as unknown as PracticeJob | null) ?? null;
+  const job = (data as unknown as PracticeJob | null) ?? null;
+  if (!job || !canUseJob(job, viewerId)) return null;
+  return { ...job, org: displayOrg(job, job.org) };
 }
 
 const monthStart = () => {
@@ -57,13 +64,20 @@ export async function eligibility(profile: Profile, job: PracticeJob): Promise<E
     getSettings(),
     getPointRate("practice_interview"),
     getBalance(profile.id),
-    db().from("interview_sessions").select("id, status, created_at").eq("candidate_id", profile.id).eq("job_id", job.id).eq("kind", "practice").order("created_at", { ascending: false }),
+    db()
+      .from("interview_sessions")
+      .select("id, status, created_at")
+      .eq("candidate_id", profile.id)
+      .eq("job_id", job.id)
+      .eq("kind", "practice")
+      .order("created_at", { ascending: false }),
   ]);
   const sessions = (rows ?? []) as { id: string; status: string; created_at: string }[];
   const unfinished = sessions.find((s) => s.status === "ready" || s.status === "in_progress" || s.status === "paused");
   // Sponsored (free) only when the setting is on, the candidate applied to this job, and the employer has interviews left.
+  // Web and pasted jobs have no employer to sponsor them: always paid with points.
   let sponsored = false;
-  if (settings.sponsored_practice_uses_employer_plan) {
+  if (settings.sponsored_practice_uses_employer_plan && !isExternal(job)) {
     const { count } = await db().from("applications").select("id", { count: "exact", head: true }).eq("job_id", job.id).eq("candidate_id", profile.id);
     sponsored = (count ?? 0) > 0 && (await employerInterviewsLeft(job.org_id, job.org.plan_id)) > 0;
   }
@@ -71,7 +85,8 @@ export async function eligibility(profile: Profile, job: PracticeJob): Promise<E
   if (!isOpen(job)) return { ...base, blocked: { kind: "closed", message: "This job is closed." } };
   if (!job.practice_enabled) return { ...base, blocked: { kind: "disabled", message: "Practice is not available for this job." } };
   if (unfinished) return { ...base, blocked: null };
-  if (sessions.length >= settings.attempts_per_job) return { ...base, blocked: { kind: "attempts", message: `You have used your ${settings.attempts_per_job} practice attempts for this job.` } };
+  if (sessions.length >= settings.attempts_per_job)
+    return { ...base, blocked: { kind: "attempts", message: `You have used your ${settings.attempts_per_job} practice attempts for this job.` } };
   const last = sessions[0];
   if (last) {
     const until = Date.parse(last.created_at) + settings.practice_cooldown_hours * 3600 * 1000;

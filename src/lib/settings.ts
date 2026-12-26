@@ -11,6 +11,10 @@ export type PlatformSettings = {
   phase_pause_seconds: number;
   /** Points a custom top-up buys per US dollar (packs keep their own fixed points). */
   points_per_usd: number;
+  /** Public job feeds shown as "From the web" (adapter id → on). */
+  job_sources: Record<string, boolean>;
+  /** Hours between refreshes of the web job cache (each feed also has its own floor). */
+  job_sync_hours: number;
 };
 
 const DEFAULTS: PlatformSettings = {
@@ -22,6 +26,8 @@ const DEFAULTS: PlatformSettings = {
   daily_spend_cap_usd: 15,
   phase_pause_seconds: 15,
   points_per_usd: 33,
+  job_sources: { remotive: true, himalayas: true, arbeitnow: true },
+  job_sync_hours: 6,
 };
 
 export async function getSettings(): Promise<PlatformSettings> {

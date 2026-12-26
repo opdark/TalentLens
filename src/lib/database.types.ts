@@ -227,6 +227,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"external_listings": {
+                  Row: {
+                    "company": string,"dedupe_key": string,"description_text": string | null,"excerpt": string,"expires_at": string | null,"external_id": string,"fetched_at": string,"id": string,"location": string | null,"posted_at": string | null,"remote": boolean,"source": string,"tags": (string)[],"title": string,"url": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company"?: string,"dedupe_key"?: string,"description_text"?: string | null,"excerpt"?: string,"expires_at"?: string | null,"external_id": string,"fetched_at"?: string,"id"?: string,"location"?: string | null,"posted_at"?: string | null,"remote"?: boolean,"source": string,"tags"?: (string)[],"title": string,"url": string
+                  }
+                  Update: {
+                    "company"?: string,"dedupe_key"?: string,"description_text"?: string | null,"excerpt"?: string,"expires_at"?: string | null,"external_id"?: string,"fetched_at"?: string,"id"?: string,"location"?: string | null,"posted_at"?: string | null,"remote"?: boolean,"source"?: string,"tags"?: (string)[],"title"?: string,"url"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"integrations": {
                   Row: {
                     "category": string,"config": NonNullable<Json>,"id": string,"is_active": boolean,"monthly_budget_usd": number | null,"name": string,"secret_ciphertext": string | null,"status": string,"updated_at": string
@@ -273,16 +287,30 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"jobs": {
+                },"job_source_state": {
                   Row: {
-                    "closes_at": string | null,"created_at": string,"created_by": string | null,"description_md": string | null,"domain": string,"employment_type": string | null,"id": string,"jd_file_path": string | null,"key_terms": (string)[],"location": string | null,"must_haves": (string)[],"must_verify": (string)[],"nice_to_haves": (string)[],"opens_at": string,"org_id": string,"persona": string | null,"practice_enabled": boolean,"published_at": string | null,"red_flags": (string)[],"salary": string | null,"seniority": string | null,"shortlist_threshold": number,"status": Database["public"]['Enums']["job_status"],"summary": string | null,"title": string,"work_mode": string
+                    "last_count": number,"last_error": string | null,"last_ok_at": string | null,"last_run_at": string | null,"locked_until": string | null,"source": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "closes_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"description_md"?: string | null,"domain"?: string,"employment_type"?: string | null,"id"?: string,"jd_file_path"?: string | null,"key_terms"?: (string)[],"location"?: string | null,"must_haves"?: (string)[],"must_verify"?: (string)[],"nice_to_haves"?: (string)[],"opens_at"?: string,"org_id": string,"persona"?: string | null,"practice_enabled"?: boolean,"published_at"?: string | null,"red_flags"?: (string)[],"salary"?: string | null,"seniority"?: string | null,"shortlist_threshold"?: number,"status"?: Database["public"]['Enums']["job_status"],"summary"?: string | null,"title": string,"work_mode"?: string
+                    "last_count"?: number,"last_error"?: string | null,"last_ok_at"?: string | null,"last_run_at"?: string | null,"locked_until"?: string | null,"source": string
                   }
                   Update: {
-                    "closes_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"description_md"?: string | null,"domain"?: string,"employment_type"?: string | null,"id"?: string,"jd_file_path"?: string | null,"key_terms"?: (string)[],"location"?: string | null,"must_haves"?: (string)[],"must_verify"?: (string)[],"nice_to_haves"?: (string)[],"opens_at"?: string,"org_id"?: string,"persona"?: string | null,"practice_enabled"?: boolean,"published_at"?: string | null,"red_flags"?: (string)[],"salary"?: string | null,"seniority"?: string | null,"shortlist_threshold"?: number,"status"?: Database["public"]['Enums']["job_status"],"summary"?: string | null,"title"?: string,"work_mode"?: string
+                    "last_count"?: number,"last_error"?: string | null,"last_ok_at"?: string | null,"last_run_at"?: string | null,"locked_until"?: string | null,"source"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"jobs": {
+                  Row: {
+                    "closes_at": string | null,"company_name": string | null,"created_at": string,"created_by": string | null,"description_md": string | null,"domain": string,"employment_type": string | null,"id": string,"jd_file_path": string | null,"key_terms": (string)[],"listing_id": string | null,"location": string | null,"must_haves": (string)[],"must_verify": (string)[],"nice_to_haves": (string)[],"opens_at": string,"org_id": string,"owner_id": string | null,"persona": string | null,"practice_enabled": boolean,"published_at": string | null,"red_flags": (string)[],"salary": string | null,"seniority": string | null,"shortlist_threshold": number,"source": string,"source_name": string | null,"source_url": string | null,"status": Database["public"]['Enums']["job_status"],"summary": string | null,"title": string,"work_mode": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closes_at"?: string | null,"company_name"?: string | null,"created_at"?: string,"created_by"?: string | null,"description_md"?: string | null,"domain"?: string,"employment_type"?: string | null,"id"?: string,"jd_file_path"?: string | null,"key_terms"?: (string)[],"listing_id"?: string | null,"location"?: string | null,"must_haves"?: (string)[],"must_verify"?: (string)[],"nice_to_haves"?: (string)[],"opens_at"?: string,"org_id": string,"owner_id"?: string | null,"persona"?: string | null,"practice_enabled"?: boolean,"published_at"?: string | null,"red_flags"?: (string)[],"salary"?: string | null,"seniority"?: string | null,"shortlist_threshold"?: number,"source"?: string,"source_name"?: string | null,"source_url"?: string | null,"status"?: Database["public"]['Enums']["job_status"],"summary"?: string | null,"title": string,"work_mode"?: string
+                  }
+                  Update: {
+                    "closes_at"?: string | null,"company_name"?: string | null,"created_at"?: string,"created_by"?: string | null,"description_md"?: string | null,"domain"?: string,"employment_type"?: string | null,"id"?: string,"jd_file_path"?: string | null,"key_terms"?: (string)[],"listing_id"?: string | null,"location"?: string | null,"must_haves"?: (string)[],"must_verify"?: (string)[],"nice_to_haves"?: (string)[],"opens_at"?: string,"org_id"?: string,"owner_id"?: string | null,"persona"?: string | null,"practice_enabled"?: boolean,"published_at"?: string | null,"red_flags"?: (string)[],"salary"?: string | null,"seniority"?: string | null,"shortlist_threshold"?: number,"source"?: string,"source_name"?: string | null,"source_url"?: string | null,"status"?: Database["public"]['Enums']["job_status"],"summary"?: string | null,"title"?: string,"work_mode"?: string
                   }
                   Relationships: [
                     {
@@ -292,10 +320,22 @@ isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "jobs_listing_id_fkey"
+      columns: ["listing_id"]
+isOneToOne: false
+      referencedRelation: "external_listings"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "jobs_org_id_fkey"
       columns: ["org_id"]
 isOneToOne: false
       referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "jobs_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -367,14 +407,14 @@ isOneToOne: false
                   ]
                 },"organizations": {
                   Row: {
-                    "about": string | null,"approved_at": string | null,"approved_by": string | null,"cost_alert_usd": number | null,"country": string | null,"created_at": string,"created_by": string | null,"data_retention_days": number,"defaults": NonNullable<Json>,"id": string,"industry": string | null,"info_request": string | null,"name": string,"plan_id": string | null,"registration_no": string | null,"reject_reason": string | null,"size": string | null,"source": string,"status": Database["public"]['Enums']["org_status"],"trial_ends_at": string | null,"website": string | null
+                    "about": string | null,"approved_at": string | null,"approved_by": string | null,"cost_alert_usd": number | null,"country": string | null,"created_at": string,"created_by": string | null,"data_retention_days": number,"defaults": NonNullable<Json>,"id": string,"industry": string | null,"info_request": string | null,"is_system": boolean,"name": string,"plan_id": string | null,"registration_no": string | null,"reject_reason": string | null,"size": string | null,"source": string,"status": Database["public"]['Enums']["org_status"],"trial_ends_at": string | null,"website": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "about"?: string | null,"approved_at"?: string | null,"approved_by"?: string | null,"cost_alert_usd"?: number | null,"country"?: string | null,"created_at"?: string,"created_by"?: string | null,"data_retention_days"?: number,"defaults"?: NonNullable<Json>,"id"?: string,"industry"?: string | null,"info_request"?: string | null,"name": string,"plan_id"?: string | null,"registration_no"?: string | null,"reject_reason"?: string | null,"size"?: string | null,"source"?: string,"status"?: Database["public"]['Enums']["org_status"],"trial_ends_at"?: string | null,"website"?: string | null
+                    "about"?: string | null,"approved_at"?: string | null,"approved_by"?: string | null,"cost_alert_usd"?: number | null,"country"?: string | null,"created_at"?: string,"created_by"?: string | null,"data_retention_days"?: number,"defaults"?: NonNullable<Json>,"id"?: string,"industry"?: string | null,"info_request"?: string | null,"is_system"?: boolean,"name": string,"plan_id"?: string | null,"registration_no"?: string | null,"reject_reason"?: string | null,"size"?: string | null,"source"?: string,"status"?: Database["public"]['Enums']["org_status"],"trial_ends_at"?: string | null,"website"?: string | null
                   }
                   Update: {
-                    "about"?: string | null,"approved_at"?: string | null,"approved_by"?: string | null,"cost_alert_usd"?: number | null,"country"?: string | null,"created_at"?: string,"created_by"?: string | null,"data_retention_days"?: number,"defaults"?: NonNullable<Json>,"id"?: string,"industry"?: string | null,"info_request"?: string | null,"name"?: string,"plan_id"?: string | null,"registration_no"?: string | null,"reject_reason"?: string | null,"size"?: string | null,"source"?: string,"status"?: Database["public"]['Enums']["org_status"],"trial_ends_at"?: string | null,"website"?: string | null
+                    "about"?: string | null,"approved_at"?: string | null,"approved_by"?: string | null,"cost_alert_usd"?: number | null,"country"?: string | null,"created_at"?: string,"created_by"?: string | null,"data_retention_days"?: number,"defaults"?: NonNullable<Json>,"id"?: string,"industry"?: string | null,"info_request"?: string | null,"is_system"?: boolean,"name"?: string,"plan_id"?: string | null,"registration_no"?: string | null,"reject_reason"?: string | null,"size"?: string | null,"source"?: string,"status"?: Database["public"]['Enums']["org_status"],"trial_ends_at"?: string | null,"website"?: string | null
                   }
                   Relationships: [
                     {
@@ -713,6 +753,9 @@ isOneToOne: false
           Functions: {
             "bump_tts_calls":
 { Args: { "p_max": number,"p_session": string }; Returns: boolean
+                           },
+"claim_job_source":
+{ Args: { "p_lock_seconds": number,"p_min_seconds": number,"p_source": string }; Returns: boolean
                            },
 "credit_payment":
 { Args: { "p_raw": Json,"p_reference": string }; Returns: boolean

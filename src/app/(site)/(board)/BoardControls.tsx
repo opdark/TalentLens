@@ -16,6 +16,7 @@ export function useParamNav() {
       else sp.set(k, v);
     }
     sp.delete("page");
+    sp.delete("wpage");
     const qs = sp.toString();
     start(() => router.push(qs ? `${path}?${qs}` : path, { scroll: false }));
   };
@@ -37,11 +38,15 @@ export function HeroSearch() {
     const vl = nloc.trim();
     if (vq === (params.get("q") ?? "") && vl === (params.get("loc") ?? "")) return;
     const sp = new URLSearchParams(params.toString());
-    for (const [k, v] of [["q", vq], ["loc", vl]] as const) {
+    for (const [k, v] of [
+      ["q", vq],
+      ["loc", vl],
+    ] as const) {
       if (v) sp.set(k, v);
       else sp.delete(k);
     }
     sp.delete("page");
+    sp.delete("wpage");
     const qs = sp.toString();
     start(() => router.replace(qs ? `${path}?${qs}` : path, { scroll: false }));
   };
@@ -135,18 +140,18 @@ export function BoardFilters({ counts, toggles = true }: { counts: Record<string
           <Combobox label="Sector" placeholder="Search sectors" options={options} value={sectors} onChange={setSec} multiple />
         </div>
         {toggles ? (
-        <>
-        <label className={s.switch}>
-          <input type="checkbox" role="switch" checked={remote} onChange={() => go({ remote: remote ? null : "1" })} />
-          Remote
-        </label>
-        <label className={s.switch}>
-          <input type="checkbox" role="switch" checked={practice} onChange={() => go({ practice: practice ? null : "1" })} />
-          <span>
-            Practice<span className={s.more}> available</span>
-          </span>
-        </label>
-        </>
+          <>
+            <label className={s.switch}>
+              <input type="checkbox" role="switch" checked={remote} onChange={() => go({ remote: remote ? null : "1" })} />
+              Remote
+            </label>
+            <label className={s.switch}>
+              <input type="checkbox" role="switch" checked={practice} onChange={() => go({ practice: practice ? null : "1" })} />
+              <span>
+                Practice<span className={s.more}> available</span>
+              </span>
+            </label>
+          </>
         ) : null}
       </div>
       {sectors.length ? (
@@ -162,11 +167,7 @@ export function BoardFilters({ counts, toggles = true }: { counts: Record<string
             </span>
           ))}
           {sectors.length > 3 ? (
-            <button
-              type="button"
-              className={`tl-filter-chip ${s.chipMore}`}
-              onClick={() => comboWrap.current?.querySelector<HTMLButtonElement>(".tl-combo-btn")?.click()}
-            >
+            <button type="button" className={`tl-filter-chip ${s.chipMore}`} onClick={() => comboWrap.current?.querySelector<HTMLButtonElement>(".tl-combo-btn")?.click()}>
               +{sectors.length - 3} more
             </button>
           ) : null}
@@ -184,7 +185,12 @@ export function LevelSelect({ levels }: { levels: string[] }) {
   return (
     <div className={s.level}>
       Seniority
-      <Select label="Seniority" value={params.get("level") ?? ""} onChange={(v) => go({ level: v || null })} options={[{ value: "", label: "Any level" }, ...levels.map((l) => ({ value: l, label: l }))]} />
+      <Select
+        label="Seniority"
+        value={params.get("level") ?? ""}
+        onChange={(v) => go({ level: v || null })}
+        options={[{ value: "", label: "Any level" }, ...levels.map((l) => ({ value: l, label: l }))]}
+      />
     </div>
   );
 }

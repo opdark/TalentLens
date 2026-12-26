@@ -15,7 +15,13 @@ export default async function CvCheckPage({ searchParams }: { searchParams: Prom
   const sp = await searchParams;
   const qs = new URLSearchParams(Object.entries(sp).filter(([, v]) => typeof v === "string") as [string, string][]).toString();
   const profile = await requireRole("candidate", `/cv-check${qs ? `?${qs}` : ""}`);
-  const [cvs, jobs, bal, cost, settings] = await Promise.all([listCvs(profile.id), openJobOptions(), getBalance(profile.id), getPointRate("cv_review"), getSettings()]);
+  const [cvs, jobs, bal, cost, settings] = await Promise.all([
+    listCvs(profile.id),
+    openJobOptions(profile.id, sp.job ?? null),
+    getBalance(profile.id),
+    getPointRate("cv_review"),
+    getSettings(),
+  ]);
   const presetJob = sp.job && jobs.some((j) => j.id === sp.job) ? sp.job : null;
   const job = jobs.find((j) => j.id === presetJob);
 
@@ -26,7 +32,7 @@ export default async function CvCheckPage({ searchParams }: { searchParams: Prom
         <span aria-hidden="true">/</span>
         {job ? (
           <>
-            <Link href={`/jobs/${job.id}`}>{job.title}</Link>
+            {job.external ? <span>{job.title}</span> : <Link href={`/jobs/${job.id}`}>{job.title}</Link>}
             <span aria-hidden="true">/</span>
           </>
         ) : null}

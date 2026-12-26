@@ -57,22 +57,23 @@ export async function loadUsage(period: Period): Promise<UsageData> {
   const e = end.toISOString();
 
   const [{ data: orgs }, { data: plans }, events, sessions, apps, payments, ledger, settings, { data: today }] = await Promise.all([
-    sb.from("organizations").select("id, name, industry, status, plan_id, approved_at, cost_alert_usd, created_at").neq("status", "rejected"),
+    sb.from("organizations").select("id, name, industry, status, plan_id, approved_at, cost_alert_usd, created_at").neq("status", "rejected").eq("is_system", false),
     sb.from("plans").select("id, name, price_monthly_cents, currency, limits"),
     fetchAll<Ev>((a, b) =>
       sb.from("usage_events").select("org_id, user_id, session_id, service, cost_usd, created_at").gte("created_at", s).lt("created_at", e).order("id").range(a, b),
     ),
-    fetchAll<{ id: string; kind: string; sponsored: boolean; candidate_id: string; created_at: string; job_id: string; jobs: { org_id: string; title: string } | null }>((a, b) =>
-      sb
-        .from("interview_sessions")
-        .select("id, kind, sponsored, candidate_id, created_at, job_id, jobs(org_id, title)")
-        .gte("created_at", s)
-        .lt("created_at", e)
-        .order("created_at")
-        .range(a, b) as never,
+    fetchAll<{ id: string; kind: string; sponsored: boolean; candidate_id: string; created_at: string; job_id: string; jobs: { org_id: string; title: string } | null }>(
+      (a, b) =>
+        sb
+          .from("interview_sessions")
+          .select("id, kind, sponsored, candidate_id, created_at, job_id, jobs(org_id, title)")
+          .gte("created_at", s)
+          .lt("created_at", e)
+          .order("created_at")
+          .range(a, b) as never,
     ),
-    fetchAll<{ id: string; jobs: { org_id: string } | null }>((a, b) =>
-      sb.from("applications").select("id, jobs(org_id)").not("fit_score", "is", null).gte("created_at", s).lt("created_at", e).order("created_at").range(a, b) as never,
+    fetchAll<{ id: string; jobs: { org_id: string } | null }>(
+      (a, b) => sb.from("applications").select("id, jobs(org_id)").not("fit_score", "is", null).gte("created_at", s).lt("created_at", e).order("created_at").range(a, b) as never,
     ),
     fetchAll<{ user_id: string; amount_cents: number; currency: string; points: number }>((a, b) =>
       sb.from("payments").select("user_id, amount_cents, currency, points").eq("status", "success").gte("paid_at", s).lt("paid_at", e).order("paid_at").range(a, b),
@@ -117,7 +118,10 @@ export async function loadUsage(period: Period): Promise<UsageData> {
 
       const dayCount = new Map<string, number>();
       for (const x of counted) dayCount.set(x.created_at.slice(0, 10), (dayCount.get(x.created_at.slice(0, 10)) ?? 0) + 1);
-      const days = dayKeys.map((k) => ({ label: new Date(k + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }), n: dayCount.get(k) ?? 0 }));
+      const days = dayKeys.map((k) => ({
+        label: new Date(k + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }),
+        n: dayCount.get(k) ?? 0,
+      }));
 
       const jobOfSession = new Map(orgSessions.map((x) => [x.id, x]));
       const jobAgg = new Map<string, { title: string; ids: Set<string>; cost: number }>();
