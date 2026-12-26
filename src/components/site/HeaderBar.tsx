@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Drawer, LogoMark, ThemeToggle, useConfirm } from "@/components/ui";
 import s from "./site.module.css";
 
-export type HeaderUser = { name: string; email: string; initials: string; home: string; role: string } | null;
+export type HeaderUser = { name: string; email: string; initials: string; home: string; role: string; points?: number } | null;
 
 const NAV = [
   { href: "/", label: "Jobs", match: (p: string) => p === "/" || p.startsWith("/jobs") },
@@ -72,8 +72,9 @@ export function HeaderBar({ user }: { user: HeaderUser }) {
                       {user.role === "candidate" ? "My account" : "Dashboard"}
                     </Link>
                     {user.role === "candidate" ? (
-                      <Link role="menuitem" href="/account?tab=points" onClick={() => setMenu(false)}>
-                        Points
+                      <Link role="menuitem" href="/account?tab=points" onClick={() => setMenu(false)} className={s.pointsItem}>
+                        Points left
+                        <span className={s.pointsPill}>{(user.points ?? 0).toLocaleString("en-GB")} pts</span>
                       </Link>
                     ) : null}
                     <button type="button" role="menuitem" onClick={askSignOut}>
@@ -132,6 +133,12 @@ export function HeaderBar({ user }: { user: HeaderUser }) {
           {user ? (
             <Link href={user.home} className="tl-nav" aria-current={path.startsWith(user.home) ? "page" : undefined} onClick={() => setDrawer(false)}>
               {user.role === "candidate" ? "My account" : "Dashboard"}
+            </Link>
+          ) : null}
+          {user?.role === "candidate" ? (
+            <Link href="/account?tab=points" className={`tl-nav ${s.pointsItem}`} onClick={() => setDrawer(false)}>
+              Points left
+              <span className={s.pointsPill}>{(user.points ?? 0).toLocaleString("en-GB")} pts</span>
             </Link>
           ) : null}
         </nav>

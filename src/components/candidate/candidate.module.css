@@ -249,3 +249,57 @@
 .dropZone .dropName {
   white-space: normal;
 }
+
+/* Check my CV: one panel, steps split by hairlines (no nested cards). */
+.cvPanel {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+.cvStep {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+}
+.cvStep + .cvStep {
+  border-top: 1px solid var(--line);
+}
+.cvLabel {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.cvList {
+  display: flex;
+  flex-direction: column;
+}
+.cvRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.cvRow:hover {
+  background: var(--hover);
+}
+.cvRow[data-on] {
+  background: var(--accent-tint);
+}
+.cvRow input {
+  accent-color: var(--accent);
+  margin: 0;
+}
+.cvFoot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
