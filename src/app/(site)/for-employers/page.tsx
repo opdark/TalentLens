@@ -13,7 +13,7 @@ const FEATURES: [string, string, React.ReactNode][] = [
   ["Screens every CV in seconds", "Each application scored against your job, with reasons.", <path key="1" d="M14 3H6v18h12V7zM14 3v4h4M9 13l2 2 4-4" />],
   ["AI runs the first interview", "Voice interviews at any hour. No scheduling.", <path key="2" d="M9 3h6v11a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3" />],
   ["Questions differ per candidate, same rubric", "Hard to leak. Easy to compare.", <path key="3" d="M4 6h16M4 12h10M4 18h6M17 15l2 2 3-3" />],
-  ["Expert interviewer for every role", "Probes like a senior peer in that field.", <path key="4" d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2l.9-5.5-4-3.9 5.5-.8z" />],
+  ["An expert Assistant for every role", "Probes like a senior peer in that field.", <path key="4" d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2l.9-5.5-4-3.9 5.5-.8z" />],
   ["Proctoring built in", "Integrity checks run in every session.", <path key="5" d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6zM9 12l2 2 4-4" />],
   ["Works with your tools", "Google Calendar, Drive and Sheets.", <path key="6" d="M4 5h16v14H4zM4 9h16M9 5v4M15 5v4" />],
 ];

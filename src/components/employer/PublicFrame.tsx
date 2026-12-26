@@ -73,7 +73,7 @@ export function CompanyFields({ f, set }: { f: CompanyForm; set: <K extends keyo
       <label className="tl-label">
         What you do
         <textarea rows={3} placeholder="A sentence or two about your business" value={f.about} onChange={(e) => set("about", e.target.value)} />
-        <span className="tl-help">Gives the AI interviewer context about your company.</span>
+        <span className="tl-help">Gives the Assistant context about your company.</span>
       </label>
     </>
   );

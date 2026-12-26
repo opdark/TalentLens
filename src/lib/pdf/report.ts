@@ -181,7 +181,7 @@ export async function buildReportPdf(b: ReportBundle, o: { sections: ReportSecti
 }
 
 function transcriptBody(w: Writer, b: ReportBundle, anon: boolean, o: { timestamps: boolean; phases: boolean }) {
-  const who = (r: string) => (r === "interviewer" ? "Interviewer" : r === "candidate" ? (anon ? "Candidate" : b.candidate.name.split(" ")[0] || "Candidate") : "Note");
+  const who = (r: string) => (r === "interviewer" ? "Assistant" : r === "candidate" ? (anon ? "Candidate" : b.candidate.name.split(" ")[0] || "Candidate") : "Note");
   const names = new Map(b.phases.map((p) => [p.position, p.name]));
   let cur = -1;
   if (!b.turns.length) w.text("No transcript for this interview.", { color: C.muted });
@@ -212,7 +212,7 @@ export function buildTranscriptTxt(b: ReportBundle, o: { options: TranscriptOpti
   const ts = o.options.includes("timestamps");
   const ph = o.options.includes("phases");
   const names = new Map(b.phases.map((p) => [p.position, p.name]));
-  const who = (r: string) => (r === "interviewer" ? "Interviewer" : r === "candidate" ? (o.anon ? "Candidate" : b.candidate.name) : "Note");
+  const who = (r: string) => (r === "interviewer" ? "Assistant" : r === "candidate" ? (o.anon ? "Candidate" : b.candidate.name) : "Note");
   const lines = [
     `TalentLens interview transcript`,
     `Candidate: ${candidateLabel(b, o.anon)}`,

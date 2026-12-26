@@ -49,7 +49,7 @@ export function mockQuestion(o: { job: MockJob; orgName: string; phase: MockPhas
   const th = themeOf(o.phase);
   const tps = shuffle(rng(`${o.seed}:topics`), topics(o.job));
   const topic = tps[(o.q + o.phase.position) % tps.length];
-  const lead = o.first && o.phase.position === 0 ? `Hi ${o.firstName}, thanks for joining. I'll be your interviewer for the ${o.job.title} role at ${o.orgName}. ` : o.q === 0 ? pick(r, ["Let's move on. ", "Thanks. Next part. ", "Good. Let's continue. "]) : pick(r, ["Thanks. ", "Got it. ", "That's helpful. ", "Okay. "]);
+  const lead = o.first && o.phase.position === 0 ? `Hi ${o.firstName}, thanks for joining. I'm your Assistant for the ${o.job.title} interview at ${o.orgName}. ` : o.q === 0 ? pick(r, ["Let's move on. ", "Thanks. Next part. ", "Good. Let's continue. "]) : pick(r, ["Thanks. ", "Got it. ", "That's helpful. ", "Okay. "]);
   const bank: Record<typeof th, string[]> = {
     background: [
       `To start, tell me about your path so far and what draws you to this ${o.job.title} role.`,

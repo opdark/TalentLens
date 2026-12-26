@@ -116,7 +116,7 @@ function CompanyTab({ company, canManage, approved }: Props) {
           What your business does
           <textarea rows={2} value={c.about} onChange={(e) => set("about", e.target.value)} disabled={!canManage} />
         </label>
-        <span className="tl-help">Used to give the AI interviewer context.</span>
+        <span className="tl-help">Gives the Assistant context about your company.</span>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 12, paddingTop: 18, borderTop: "1px solid var(--line)" }}>
         <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>Data and privacy</h3>
@@ -387,7 +387,7 @@ function InterviewsTab({ defaults, canManage }: Props) {
   return (
     <section role="tabpanel" aria-label="Interviews" className="tl-card" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       <span className="tl-help">Defaults for new jobs. Each job can change them.</span>
-      <Seg label="Interviewer tone" disabled={!canManage} options={[["friendly", "Friendly"], ["neutral", "Neutral"], ["formal", "Formal"]]} value={d.tone} onChange={(v) => setD({ ...d, tone: v })} />
+      <Seg label="Assistant tone" disabled={!canManage} options={[["friendly", "Friendly"], ["neutral", "Neutral"], ["formal", "Formal"]]} value={d.tone} onChange={(v) => setD({ ...d, tone: v })} />
       <Seg label="Turn length" disabled={!canManage} options={[["short", "Short"], ["standard", "Standard"]]} value={d.turn_length} onChange={(v) => setD({ ...d, turn_length: v })} />
       <Seg label="Default difficulty" disabled={!canManage} options={[["foundation", "Foundation"], ["intermediate", "Intermediate"], ["advanced", "Advanced"], ["expert", "Expert"]]} value={d.level} onChange={(v) => setD({ ...d, level: v })} />
       <label style={{ display: "flex", alignItems: "center", gap: 12, borderTop: "1px solid var(--line)", paddingTop: 16, cursor: "pointer" }}>

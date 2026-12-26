@@ -4,7 +4,7 @@ import s from "./auth.module.css";
 
 const PROOFS: [string, React.ReactNode][] = [
   ["CV fit score in seconds", <path key="a" d="M5 12.5l4.5 4.5L19 7.5" />],
-  ["Practise with a voice AI interviewer", <path key="b" d="M9 3h6v11a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3" />],
+  ["Practise with a voice Assistant", <path key="b" d="M9 3h6v11a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3" />],
   ["Employers see skills, not keywords", <path key="c" d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" />],
 ];
 

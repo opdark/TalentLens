@@ -13,7 +13,7 @@ export function PracticeTab({ rows }: { rows: PracticeRow[] }) {
     <section aria-label="Practice" className={s.section}>
       <div className={s.head}>
         <h2 className="tl-h2">Practice sessions</h2>
-        <Link href="/?practice=1" className="tl-btn tl-btn-primary">
+        <Link href="/practice" className="tl-btn tl-btn-primary">
           Start a practice
         </Link>
       </div>

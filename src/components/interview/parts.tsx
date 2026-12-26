@@ -13,11 +13,11 @@ export const fmt = (ms: number) => {
 export type OrbMode = "speaking" | "listening" | "answering" | "paused" | "thinking";
 
 export const LOOK: Record<OrbMode, { label: string; fg: string; aria: string; hint: string }> = {
-  speaking: { label: "Speaking", fg: "var(--accent)", aria: "Interviewer is speaking", hint: "Answer any time. I will stop and listen." },
-  listening: { label: "Listening", fg: "var(--ok-ink)", aria: "Interviewer is listening", hint: "Mic on. Speak when you are ready." },
-  answering: { label: "You are speaking", fg: "var(--ok-ink)", aria: "Interviewer is listening to you", hint: "Take your time. I will wait until you finish." },
+  speaking: { label: "Speaking", fg: "var(--accent)", aria: "Assistant is speaking", hint: "Answer any time. I will stop and listen." },
+  listening: { label: "Listening", fg: "var(--ok-ink)", aria: "Assistant is listening", hint: "Mic on. Speak when you are ready." },
+  answering: { label: "You are speaking", fg: "var(--ok-ink)", aria: "Assistant is listening to you", hint: "Take your time. I will wait until you finish." },
   paused: { label: "Muted", fg: "var(--muted)", aria: "Microphone muted", hint: "Muted. Unmute to answer." },
-  thinking: { label: "One moment", fg: "var(--accent)", aria: "Interviewer is thinking", hint: "Your answer is saved." },
+  thinking: { label: "One moment", fg: "var(--accent)", aria: "Assistant is thinking", hint: "Your answer is saved." },
 };
 
 export function Orb({ mode, size = 176, className }: { mode: OrbMode; size?: number; className?: string }) {
@@ -153,7 +153,7 @@ export function TranscriptDrawer({ open, onClose, turns, name }: { open: boolean
       {turns.length === 0 ? <p className="tl-muted" style={{ margin: 0, fontSize: 14 }}>Nothing yet.</p> : null}
       <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 14 }}>
         {turns.map((t) => (
-          <Bubble key={t.id} who={t.role === "interviewer" ? "Interviewer" : name} mine={t.role === "candidate"} text={t.content} />
+          <Bubble key={t.id} who={t.role === "interviewer" ? "Assistant" : name} mine={t.role === "candidate"} text={t.content} />
         ))}
       </ol>
     </Drawer>

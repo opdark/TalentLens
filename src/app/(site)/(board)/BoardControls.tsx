@@ -4,7 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { Combobox, DOMAINS } from "@/components/ui";
 import s from "./board.module.css";
 
-function useParamNav() {
+export function useParamNav() {
   const router = useRouter();
   const path = usePathname();
   const params = useSearchParams();
@@ -59,7 +59,7 @@ export function HeroSearch() {
   );
 }
 
-export function BoardFilters({ counts }: { counts: Record<string, number> }) {
+export function BoardFilters({ counts, toggles = true }: { counts: Record<string, number>; toggles?: boolean }) {
   const { params, go } = useParamNav();
   const initial = (params.get("sector") ?? "").split(",").filter((x) => DOMAINS.includes(x));
   const [sectors, setSectors] = useState<string[]>(initial);
@@ -79,6 +79,8 @@ export function BoardFilters({ counts }: { counts: Record<string, number> }) {
         <div ref={comboWrap}>
           <Combobox label="Sector" placeholder="Search sectors" options={options} value={sectors} onChange={setSec} multiple />
         </div>
+        {toggles ? (
+        <>
         <label className={s.switch}>
           <input type="checkbox" role="switch" checked={remote} onChange={() => go({ remote: remote ? null : "1" })} />
           Remote
@@ -89,6 +91,8 @@ export function BoardFilters({ counts }: { counts: Record<string, number> }) {
             Practice<span className={s.more}> available</span>
           </span>
         </label>
+        </>
+        ) : null}
       </div>
       {sectors.length ? (
         <div className={s.chips}>

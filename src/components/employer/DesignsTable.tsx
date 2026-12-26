@@ -15,7 +15,7 @@ export function DesignsTable({ jobs }: { jobs: Row[] }) {
           <thead>
             <tr>
               <th>Job</th>
-              <th>Interviewer</th>
+              <th>Assistant</th>
               <th>Phases</th>
               <th>Length</th>
               <th>Practice</th>

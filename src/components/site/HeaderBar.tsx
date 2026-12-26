@@ -9,7 +9,7 @@ export type HeaderUser = { name: string; email: string; initials: string; home: 
 
 const NAV = [
   { href: "/", label: "Jobs", match: (p: string) => p === "/" || p.startsWith("/jobs") },
-  { href: "/?practice=1", label: "Practice", match: (p: string) => p.startsWith("/practice") },
+  { href: "/practice", label: "Practice", match: (p: string) => p.startsWith("/practice") },
   { href: "/for-employers", label: "For employers", match: (p: string) => p.startsWith("/for-employers") || p.startsWith("/pricing") || p.startsWith("/demo") },
 ];
 

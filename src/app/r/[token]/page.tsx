@@ -172,7 +172,7 @@ export default async function SharedReport({ params }: { params: Promise<{ token
 
       <section style={{ display: "flex", flexWrap: "wrap", gap: "8px 16px", alignItems: "center" }}>
         <span style={{ flex: "1 1 280px", fontSize: 15, fontWeight: 600, color: "var(--ink)" }}>{r.next_steps || `${company} will contact you about next steps.`}</span>
-        <Link href="/?practice=1" className={s.more}>
+        <Link href="/practice" className={s.more}>
           Practise more
         </Link>
       </section>

@@ -233,7 +233,7 @@ export function ReportView(p: Props) {
             {p.turns.map((t) => (
               <div key={t.id} className="emp-turn">
                 <span style={{ fontSize: 12, fontWeight: 600, color: "var(--muted)", fontVariantNumeric: "tabular-nums" }}>{t.at}</span>
-                <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink)" }}>{t.role === "interviewer" ? "Interviewer" : t.role === "candidate" ? "Candidate" : "Note"}</span>
+                <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink)" }}>{t.role === "interviewer" ? "Assistant" : t.role === "candidate" ? "Candidate" : "Note"}</span>
                 <span />
                 <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55, color: "var(--ink-2)" }}>{t.content}</p>
               </div>

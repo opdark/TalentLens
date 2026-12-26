@@ -122,7 +122,7 @@ export function Designer({ job, phases: initial, approved, calendar }: { job: Jo
       {tab === "Phases" ? (
         <section aria-label="Phases" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 14, paddingBottom: 4 }}>
-            <span className="tl-muted">Interviewer:</span>
+            <span className="tl-muted">Assistant:</span>
             <span className="tl-pill tl-pill-indigo">{job.domain}</span>
             <strong style={{ fontWeight: 600 }}>{job.persona || "Not set"}</strong>
             <button type="button" className="tl-btn tl-btn-ghost tl-btn-sm" onClick={() => setExpertOpen(true)}>
@@ -450,7 +450,7 @@ function ExpertModal({ job, onClose, onSave }: { job: Job; onClose: () => void; 
     <Modal
       open
       onClose={onClose}
-      title="Interviewer"
+      title="Assistant"
       footer={
         <>
           <button type="button" className="tl-btn tl-btn-secondary" onClick={onClose}>

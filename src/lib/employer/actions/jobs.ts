@@ -197,7 +197,7 @@ export async function updateExpertise(jobId: string, input: { domain: string; pe
   if (!p.success) return { ok: false, error: p.error.issues[0]?.message ?? "Check the form" };
   await db().from("jobs").update(p.data).eq("id", jobId).eq("org_id", ctx.org.id);
   revalidatePath(`/employer/jobs/${jobId}/design`);
-  return { ok: true, message: "Interviewer updated" };
+  return { ok: true, message: "Assistant updated" };
 }
 
 export async function updateJobSettings(jobId: string, input: { shortlist_threshold: number }): Promise<ActionResult> {

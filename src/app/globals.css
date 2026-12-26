@@ -112,3 +112,29 @@ a {
   .tl-pager { gap: 6px; padding: 8px 10px; }
   .tl-pager .tl-pager-label { display: none; }
 }
+
+/* Page transitions (see components/ui/PageTransition.tsx). Old page fades out fast; new page fades in and rises 8px. */
+::view-transition-old(.tl-page-out) {
+  animation: 120ms cubic-bezier(0.4, 0, 1, 1) both tl-page-fade-out;
+}
+::view-transition-new(.tl-page-in) {
+  animation: 240ms cubic-bezier(0.2, 0.7, 0.2, 1) 60ms both tl-page-fade-in;
+}
+::view-transition-group(*) {
+  animation-duration: 300ms;
+}
+@keyframes tl-page-fade-out {
+  to { opacity: 0; }
+}
+@keyframes tl-page-fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Keep a short crossfade, drop the movement. */
+  ::view-transition-new(.tl-page-in) {
+    animation: 120ms ease both tl-page-fade-opacity;
+  }
+  @keyframes tl-page-fade-opacity {
+    from { opacity: 0; }
+  }
+}

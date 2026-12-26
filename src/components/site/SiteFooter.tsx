@@ -10,7 +10,7 @@ export function SiteFooter({ cta = true }: { cta?: boolean }) {
           <div className={s.bandIn}>
             <div className={s.bandText}>
               <h2>Practise the interview before the interview.</h2>
-              <p>Check your CV against a real job, then rehearse with an AI interviewer that asks follow-ups the way people do.</p>
+              <p>Check your CV against a real job, then rehearse with an Assistant that asks follow-ups the way people do.</p>
             </div>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
               <Link className="tl-btn tl-btn-secondary tl-btn-lg" href="/cv-check">
@@ -37,7 +37,7 @@ export function SiteFooter({ cta = true }: { cta?: boolean }) {
               <h3>Candidates</h3>
               <Link href="/">Browse jobs</Link>
               <Link href="/cv-check">Check your CV</Link>
-              <Link href="/?practice=1">Practice interviews</Link>
+              <Link href="/practice">Practice interviews</Link>
               <Link href="/account">My account</Link>
             </div>
             <div className={s.footCol}>

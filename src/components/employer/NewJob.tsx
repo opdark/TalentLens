@@ -169,14 +169,14 @@ export function NewJob({ driveConnected }: { driveConnected: boolean }) {
             </button>
           </div>
 
-          <div role="group" aria-label="Interviewer context" style={{ display: "flex", flexDirection: "column", gap: 14, paddingBottom: 18, borderBottom: "1px solid var(--line)" }}>
+          <div role="group" aria-label="Assistant context" style={{ display: "flex", flexDirection: "column", gap: 14, paddingBottom: 18, borderBottom: "1px solid var(--line)" }}>
             <div className="emp-grid">
               <div className="tl-label">
                 <span>Domain</span>
                 <Combobox label="Domain" fullWidth placeholder="Search domains" options={DOMAINS.map((x) => ({ value: x, label: x }))} value={[d.domain]} onChange={(v) => v[0] && set("domain", v[0])} />
               </div>
               <label className="tl-label">
-                Interviewer persona
+                Assistant persona
                 <input type="text" value={d.persona} onChange={(e) => set("persona", e.target.value)} />
               </label>
             </div>

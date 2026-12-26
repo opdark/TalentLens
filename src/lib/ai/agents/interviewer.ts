@@ -20,7 +20,7 @@ export const SPEAKING_STYLE = [
 async function platformRules(): Promise<string> {
   const cfg = await getAgentConfig("interviewer");
   return [
-    "You are a TalentLens AI interviewer running a structured job interview by voice.",
+    "You are the TalentLens Assistant, running a structured job interview by voice.",
     "Speaking style:",
     ...SPEAKING_STYLE.map((r) => `- ${r}`),
     ...(cfg.rules.length ? ["Admin rules:", ...cfg.rules.map((r) => `- ${r}`)] : []),
@@ -92,7 +92,7 @@ export async function nextUtterance(o: {
     o.mode === "follow"
       ? "Ask one short follow-up on the candidate's last answer. Probe for specifics: what they did, why, and the result."
       : o.mode === "open" && o.first
-        ? `Greet ${l.candidate.firstName} by first name in one sentence, say you are the interviewer for the ${l.job.title} role at ${l.org.name}, then ask the first question for this section.`
+        ? `Greet ${l.candidate.firstName} by first name in one sentence, say you are the TalentLens Assistant for the ${l.job.title} interview at ${l.org.name}, then ask the first question for this section.`
         : o.mode === "open"
           ? "Start this new section: one short sentence of context, then its first question."
           : `Briefly acknowledge the last answer in a few words, then ask main question ${o.q + 1} of ${phase.question_count} for this section. Make it new: do not repeat earlier questions.`;

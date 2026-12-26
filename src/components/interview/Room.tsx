@@ -430,7 +430,7 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
             <Orb mode="listening" size={140} />
             <h1 className="tl-h1">{view.status === "ready" ? "Ready when you are" : "Welcome back"}</h1>
             <p style={{ margin: 0, fontSize: 15, color: "var(--muted)", maxWidth: 460 }}>
-              {view.status === "ready" ? `${view.phases.length} sections. Answer out loud or type. The interviewer waits until you finish.` : "Your answers are saved. Pick up where you left off."}
+              {view.status === "ready" ? `${view.phases.length} sections. Answer out loud or type. The Assistant waits until you finish.` : "Your answers are saved. Pick up where you left off."}
             </p>
             <button type="button" className="tl-btn tl-btn-primary tl-btn-lg" onClick={begin} aria-busy={busy} disabled={busy} data-testid="begin">
               {view.status === "ready" ? (live ? "Begin live interview" : "Begin interview") : "Continue"}
@@ -483,7 +483,7 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
           <Orb mode={readingNow ? "speaking" : mode === "paused" ? "paused" : mode === "thinking" ? "thinking" : "listening"} size={64} />
           <div style={{ flex: "1 1 200px", display: "flex", flexDirection: "column" }}>
             <span style={{ fontSize: 14, fontWeight: 600 }}>
-              Interviewer ·{" "}
+              Assistant ·{" "}
               <span style={{ color: readingNow ? "var(--accent)" : "var(--ok-ink)" }}>
                 {readingNow ? (reading === 0 ? "Reading the question" : `Reading option ${LETTERS[reading - 1]}`) : muted || typing ? "Waiting" : listener.hearing ? "Hearing you" : "Listening"}
               </span>

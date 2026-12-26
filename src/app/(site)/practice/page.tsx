@@ -1,0 +1,268 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { getProfile } from "@/lib/auth";
+import { db } from "@/lib/supabase/server";
+import { getBalance } from "@/lib/points";
+import { getSettings, getPointRate } from "@/lib/settings";
+import { listBoardJobs, sectorCounts } from "@/lib/candidate/jobs";
+import { listPractice } from "@/lib/candidate/account";
+import { closeInfo, domainTint, shortDate } from "@/lib/candidate/format";
+import { UrlPager } from "@/components/site/UrlPager";
+import { BoardFilters } from "../(board)/BoardControls";
+import { PracticeSearch } from "./PracticeSearch";
+import { PracticeArt } from "./PracticeArt";
+import s from "./practice.module.css";
+
+export const metadata = { title: "Practice interviews" };
+
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
+
+const STEPS = [
+  ["Pick a role", "Choose a job below. The Assistant becomes an expert in that field."],
+  ["Check your mic", "A quick sound check. You can also type your answers."],
+  ["Talk it through", "Short, clear questions, one at a time. Feedback after each phase."],
+];
+
+const STATUS: Record<string, string> = {
+  ready: "Not started",
+  in_progress: "In progress",
+  paused: "Paused",
+  completed: "Completed",
+  abandoned: "Not finished",
+};
+
+export default async function PracticePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  const q = one(sp.q);
+  const sector = one(sp.sector);
+  const page = Math.max(1, Number(one(sp.page)) || 1);
+  const size = [10, 25, 50, 100].includes(Number(one(sp.size))) ? Number(one(sp.size)) : 10;
+
+  const profile = await getProfile();
+  const candidate = profile?.role === "candidate" ? profile : null;
+
+  const [{ jobs, total }, counts, settings, rate, balance, recent, attempts, applied] = await Promise.all([
+    listBoardJobs({
+      q,
+      sectors: sector ? sector.split(",") : [],
+      practice: true,
+      page,
+      size,
+    }),
+    sectorCounts(),
+    getSettings(),
+    getPointRate("practice_interview"),
+    candidate ? getBalance(candidate.id) : null,
+    candidate ? listPractice(candidate.id) : [],
+    candidate
+      ? db()
+          .from("interview_sessions")
+          .select("job_id")
+          .eq("candidate_id", candidate.id)
+          .eq("kind", "practice")
+          .then((r) => (r.data ?? []) as { job_id: string }[])
+      : [],
+    candidate
+      ? db()
+          .from("applications")
+          .select("job_id")
+          .eq("candidate_id", candidate.id)
+          .then((r) => (r.data ?? []) as { job_id: string }[])
+      : [],
+  ]);
+
+  const used = new Map<string, number>();
+  for (const a of attempts) used.set(a.job_id, (used.get(a.job_id) ?? 0) + 1);
+  const appliedIds = new Set(applied.map((a) => a.job_id));
+  const allowed = settings.attempts_per_job;
+  const now = new Date();
+  const signInHref = `/sign-in?next=${encodeURIComponent("/practice")}`;
+
+  return (
+    <>
+      <section className={s.hero}>
+        <div className={s.heroIn}>
+          <div className={s.heroText}>
+            <div className={`tl-pill tl-pill-ok`} style={{ alignSelf: "flex-start" }}>
+              Practice interviews
+            </div>
+            <h1 className={s.h1}>Rehearse the real interview.</h1>
+            <p className={s.lead}>Practise with an Assistant who knows your field, then see how you did.</p>
+            <ol className={s.steps}>
+              {STEPS.map(([title, text], i) => (
+                <li key={title} className={s.step}>
+                  <span className={s.num} aria-hidden="true">
+                    {i + 1}
+                  </span>
+                  <div>
+                    <p className={s.stepTitle}>{title}</p>
+                    <p className={s.stepText}>{text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <p className={s.cost}>
+              <strong>{rate} pts</strong> per practice · <strong>Free</strong> when you&apos;ve applied and the employer covers it · {allowed} {allowed === 1 ? "try" : "tries"} per
+              role
+            </p>
+          </div>
+          <PracticeArt />
+        </div>
+      </section>
+
+      <main className={s.main}>
+        {candidate ? (
+          <section className={s.mine} aria-label="Your practice">
+            <div className={`tl-card ${s.balance}`}>
+              <p className={s.label}>Your points</p>
+              <p className={s.big}>{balance?.balance ?? 0}</p>
+              <p className={s.small}>
+                {balance && balance.balance >= rate
+                  ? `Enough for ${Math.floor(balance.balance / rate)} practice${Math.floor(balance.balance / rate) === 1 ? "" : "s"}`
+                  : "Not enough for a paid practice"}
+              </p>
+              <Link href="/account?tab=points" className="tl-btn tl-btn-secondary tl-btn-sm" style={{ alignSelf: "flex-start" }}>
+                Top up
+              </Link>
+            </div>
+            <div className={`tl-card ${s.recent}`}>
+              <div className={s.recentHead}>
+                <h2 className={s.h2}>Recent practice</h2>
+                {recent.length > 3 ? (
+                  <Link href="/account?tab=practice" className={s.link}>
+                    See all
+                  </Link>
+                ) : null}
+              </div>
+              {recent.length ? (
+                <ul className={s.list}>
+                  {recent.slice(0, 3).map((p) => (
+                    <li key={p.id} className={s.row}>
+                      <div className={s.rowText}>
+                        <p className={s.rowTitle}>{p.role}</p>
+                        <p className={s.small}>
+                          {[p.company, shortDate(p.date), STATUS[p.status] ?? p.status].filter(Boolean).join(" · ")}
+                          {p.score != null ? ` · ${p.score}` : ""}
+                        </p>
+                      </div>
+                      {p.status === "completed" ? (
+                        <Link href={`/interview/${p.id}/feedback`} className="tl-btn tl-btn-ghost tl-btn-sm">
+                          Feedback
+                        </Link>
+                      ) : p.status === "ready" || p.status === "in_progress" || p.status === "paused" ? (
+                        <Link href={`/interview/${p.id}`} className="tl-btn tl-btn-secondary tl-btn-sm">
+                          Continue
+                        </Link>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className={s.empty}>No practice yet. Pick a role below to start.</p>
+              )}
+            </div>
+          </section>
+        ) : !profile ? (
+          <section className={`tl-card ${s.signin}`} aria-label="Sign in">
+            <div>
+              <h2 className={s.h2}>Sign in to start</h2>
+              <p className={s.small}>New accounts get 80 free points each month after verifying email and phone.</p>
+            </div>
+            <div className={s.signinBtns}>
+              <Link href={signInHref} className="tl-btn tl-btn-primary">
+                Sign in
+              </Link>
+              <Link href={`/sign-up?next=${encodeURIComponent("/practice")}`} className="tl-btn tl-btn-secondary">
+                Create account
+              </Link>
+            </div>
+          </section>
+        ) : null}
+
+        <section aria-labelledby="roles" className={s.roles}>
+          <div className={s.rolesHead}>
+            <h2 id="roles" className={s.h2}>
+              Roles you can practise for
+            </h2>
+            <p className={s.small}>
+              {total} {total === 1 ? "role" : "roles"}
+            </p>
+          </div>
+          <div className={s.filters}>
+            <Suspense>
+              <PracticeSearch key={q} />
+            </Suspense>
+            <Suspense>
+              <BoardFilters key={sector} counts={counts} toggles={false} />
+            </Suspense>
+          </div>
+
+          {jobs.length ? (
+            <ul className={s.jobs}>
+              {jobs.map((j) => {
+                const tint = domainTint(j.domain);
+                const c = closeInfo(j, now);
+                const tries = used.get(j.id) ?? 0;
+                const left = Math.max(0, allowed - tries);
+                return (
+                  <li key={j.id} className={s.job}>
+                    <div className={s.logo} style={{ background: tint.bg, color: tint.fg }} aria-hidden="true">
+                      {(j.org_name || j.title)[0]}
+                    </div>
+                    <div className={s.jobBody}>
+                      <div className={s.jobTitleRow}>
+                        <Link href={`/jobs/${j.id}`} className={s.jobTitle}>
+                          {j.title}
+                        </Link>
+                        {candidate && appliedIds.has(j.id) ? <span className="tl-pill tl-pill-ok">Applied</span> : null}
+                      </div>
+                      <p className={s.small}>
+                        {[j.org_name, j.domain].filter(Boolean).join(" · ")}
+                        {c.label ? (
+                          <>
+                            {" · "}
+                            <span
+                              style={{
+                                color: c.soon ? "var(--warn-ink)" : undefined,
+                                fontWeight: c.soon ? 600 : 400,
+                              }}
+                            >
+                              {c.label}
+                            </span>
+                          </>
+                        ) : null}
+                      </p>
+                    </div>
+                    <div className={s.jobAction}>
+                      {candidate ? (
+                        <span className={s.tries}>
+                          {left} of {allowed} {allowed === 1 ? "try" : "tries"} left
+                        </span>
+                      ) : null}
+                      {candidate && left === 0 ? (
+                        <button type="button" className="tl-btn tl-btn-secondary" disabled>
+                          Practise
+                        </button>
+                      ) : (
+                        <Link href={profile ? `/practice/${j.id}` : `/sign-in?next=${encodeURIComponent(`/practice/${j.id}`)}`} className="tl-btn tl-btn-primary">
+                          Practise
+                        </Link>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <div className={s.empty}>No roles with practice match these filters</div>
+          )}
+          {total > 0 ? (
+            <Suspense>
+              <UrlPager page={page} size={size} total={total} />
+            </Suspense>
+          ) : null}
+        </section>
+      </main>
+    </>
+  );
+}
