@@ -33,23 +33,39 @@ async function platformRules(): Promise<string> {
 /** Layers 1–5 (stable first) for a phase. The rolling summary and turns are appended by callers. */
 export async function buildContext(l: Loaded, p: PhaseRow, summary: string): Promise<ChatMessage[]> {
   const level = levelFor(l, p);
-  const company = [`Company: ${l.org.name}`, l.org.industry ? `Industry: ${l.org.industry}` : "", l.org.about ? `About: ${l.org.about}` : ""].filter(Boolean).join("\n");
+  const external = !!l.job.source && l.job.source !== "native";
+  const company = [
+    `Company: ${l.org.name}`,
+    l.org.industry ? `Industry: ${l.org.industry}` : "",
+    l.org.about ? `About: ${l.org.about}` : "",
+    l.job.company_brief ? `Company context:\n${l.job.company_brief}` : "",
+    external
+      ? "This company is not on TalentLens. Interview the way this company would for real: its values, its communication style and the skills the job needs, at full difficulty. Don't claim to work there or to know its people."
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
   const pack = [
     `Role: ${l.job.title}${l.job.seniority ? ` (${l.job.seniority})` : ""}`,
     `Domain: ${l.job.domain}`,
     l.job.persona ? `Interview as: ${l.job.persona}` : "",
     l.job.summary ? `Role summary: ${l.job.summary}` : "",
+    l.job.jd_brief ? `Job brief: ${l.job.jd_brief}` : "",
     l.job.must_haves.length ? `Must-haves: ${l.job.must_haves.join("; ")}` : "",
     l.job.key_terms.length ? `Key terms: ${l.job.key_terms.join(", ")}` : "",
     l.job.must_verify.length ? `Must verify: ${l.job.must_verify.join("; ")}` : "",
-  ].filter(Boolean).join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
   const phase = [
     `Current section: ${p.name} (${p.kind}).`,
     `Competency: ${p.competency}`,
     `Difficulty: ${LEVEL_LABEL[level]}.`,
     `Plan: ${p.question_count} main question(s), up to ${p.follow_ups} follow-up(s) each.`,
     p.rubric.length ? `Rubric:\n${p.rubric.map((r) => `${r.score} ${r.label}: ${r.descriptor}`).join("\n")}` : "",
-  ].filter(Boolean).join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
   const cv = l.cvText ? `Candidate CV highlights (${l.candidate.firstName}):\n${cvHighlights(l.cvText)}` : `Candidate: ${l.candidate.firstName}. No CV on file.`;
   return [
     { role: "system", content: await platformRules() },
@@ -62,7 +78,10 @@ export async function buildContext(l: Loaded, p: PhaseRow, summary: string): Pro
 }
 
 function cvHighlights(text: string): string {
-  const lines = text.split(/\n+/).map((s) => s.trim()).filter((s) => s.length > 20);
+  const lines = text
+    .split(/\n+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 20);
   return lines.slice(0, 14).join("\n").slice(0, 1800);
 }
 
@@ -73,7 +92,14 @@ function recentTurns(turns: Turn[], n = 6): ChatMessage[] {
     .map((t) => ({ role: t.role === "interviewer" ? "assistant" : "user", content: t.content }) as ChatMessage);
 }
 
-const mockJob = (l: Loaded) => ({ title: l.job.title, domain: l.job.domain, key_terms: l.job.key_terms, must_haves: l.job.must_haves, must_verify: l.job.must_verify, persona: l.job.persona });
+const mockJob = (l: Loaded) => ({
+  title: l.job.title,
+  domain: l.job.domain,
+  key_terms: l.job.key_terms,
+  must_haves: l.job.must_haves,
+  must_verify: l.job.must_verify,
+  persona: l.job.persona,
+});
 
 /** The interviewer's next line: an opening, a new main question, or a follow-up. */
 export async function nextUtterance(o: {
@@ -113,7 +139,13 @@ export async function nextUtterance(o: {
 }
 
 function clean(s: string): string {
-  return s.replace(/^["'\s]+|["'\s]+$/g, "").replace(/\*\*/g, "").replace(/\s+/g, " ").trim() || "Could you tell me a little more about that?";
+  return (
+    s
+      .replace(/^["'\s]+|["'\s]+$/g, "")
+      .replace(/\*\*/g, "")
+      .replace(/\s+/g, " ")
+      .trim() || "Could you tell me a little more about that?"
+  );
 }
 
 /** Multiple-choice items for a phase, fresh for each candidate. */
@@ -135,8 +167,12 @@ export async function generateMcqs(l: Loaded, phase: PhaseRow): Promise<McqItem[
     ],
     mock: () => ({ items: mockMcqs({ job: mockJob(l), count, seed: l.session.id }) }),
   });
-  const items = (res.data?.items ?? []).filter((i) => i && typeof i.q === "string" && Array.isArray(i.options) && i.options.length >= 2 && Number.isInteger(i.answer) && i.answer >= 0 && i.answer < i.options.length);
-  return items.length ? items.slice(0, count).map((i) => ({ q: i.q, options: i.options.slice(0, 4).map(String), answer: i.answer, why: i.why })) : mockMcqs({ job: mockJob(l), count, seed: l.session.id });
+  const items = (res.data?.items ?? []).filter(
+    (i) => i && typeof i.q === "string" && Array.isArray(i.options) && i.options.length >= 2 && Number.isInteger(i.answer) && i.answer >= 0 && i.answer < i.options.length,
+  );
+  return items.length
+    ? items.slice(0, count).map((i) => ({ q: i.q, options: i.options.slice(0, 4).map(String), answer: i.answer, why: i.why }))
+    : mockMcqs({ job: mockJob(l), count, seed: l.session.id });
 }
 
 /** Rolling summary for the phase (updated every ~4 candidate turns). */
@@ -148,11 +184,17 @@ export async function summarize(l: Loaded, phase: PhaseRow, previous: string, tu
     ctx: usageCtx(l),
     maxTokens: 250,
     messages: [
-      { role: "system", content: "You keep short running notes of a job interview for the interviewer. Plain words, under 90 words. Note topics covered and facts the candidate gave." },
+      {
+        role: "system",
+        content: "You keep short running notes of a job interview for the interviewer. Plain words, under 90 words. Note topics covered and facts the candidate gave.",
+      },
       { role: "user", content: `Previous notes:\n${previous || "(none)"}\n\nNew turns in "${phase.name}":\n${turns.map((t) => `${t.role}: ${t.content}`).join("\n")}` },
     ],
     mock: () => {
-      const cand = turns.filter((t) => t.role === "candidate").map((t) => t.content.split(/(?<=[.!?])\s/)[0]).slice(-3);
+      const cand = turns
+        .filter((t) => t.role === "candidate")
+        .map((t) => t.content.split(/(?<=[.!?])\s/)[0])
+        .slice(-3);
       return [previous, `${phase.name}: ${cand.join(" ")}`].filter(Boolean).join("\n").slice(-900);
     },
   });

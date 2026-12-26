@@ -8,9 +8,10 @@ import { SpendCapError } from "@/lib/usage";
 import { confirmPasted, createPastedDraft, materialiseListing, MaterialiseError, MAX_JOB_TEXT } from "./materialise";
 import { FetchRefused, safeFetchHtml } from "./safefetch";
 import { extractJob, looksUnreadable } from "./extract";
+import { siteFromJobUrl, siteRoot } from "./company";
 import { oneLine } from "./text";
 
-export type PasteResult = { ok: true; job: { id: string; title: string; company: string; location: string | null } } | { ok: false; error: string };
+export type PasteResult = { ok: true; job: { id: string; title: string; company: string; location: string | null; website: string | null } } | { ok: false; error: string };
 type Target = "practice" | "cv";
 
 /** Pasted jobs a candidate can add per 24 hours. */
@@ -41,7 +42,7 @@ export async function openWebJob(form: FormData): Promise<void> {
   if (!profile) redirect(`/sign-in?next=${encodeURIComponent(back)}`);
   let id: string;
   try {
-    id = await materialiseListing(p.data.listing, profile.id);
+    id = await materialiseListing(p.data.listing, profile.id, p.data.to === "practice");
   } catch (e) {
     const code = e instanceof SpendCapError ? "cap" : e instanceof MaterialiseError ? "gone" : (friendly(e), "fail");
     const [path, hash] = back.split("#");
@@ -81,6 +82,7 @@ export async function readPastedJob(input: { value: string }): Promise<PasteResu
   let location: string | null = null;
   let remote = false;
   let url: string | null = null;
+  let website: string | null = null;
   const unreadable = "We couldn't read that page. Open the job, copy its text and paste it here instead.";
   if (isLink) {
     if (/(^|\.)(linkedin\.com|indeed\.[a-z.]+|glassdoor\.[a-z.]+)$/i.test(safeHost(value))) return { ok: false, error: unreadable };
@@ -91,6 +93,8 @@ export async function readPastedJob(input: { value: string }): Promise<PasteResu
       ({ title, company, location, remote } = job);
       text = job.text.slice(0, MAX_JOB_TEXT);
       url = page.url;
+      // The page's own company link first; else the job link's host when it's the company's site.
+      website = siteRoot(job.companyUrl) ?? siteFromJobUrl(page.url);
     } catch (e) {
       if (e instanceof FetchRefused) return { ok: false, error: `${e.message}. You can paste the job text instead.` };
       return { ok: false, error: unreadable };
@@ -100,8 +104,8 @@ export async function readPastedJob(input: { value: string }): Promise<PasteResu
     company = guessCompany(text);
   }
   try {
-    const job = await createPastedDraft({ userId: profile.id, text, title, company, location, remote, url });
-    return { ok: true, job: { id: job.id, title: job.title, company: job.company_name ?? "", location: job.location } };
+    const job = await createPastedDraft({ userId: profile.id, text, title, company, location, remote, url, website });
+    return { ok: true, job: { id: job.id, title: job.title, company: job.company_name ?? "", location: job.location, website: job.company_website } };
   } catch (e) {
     return { ok: false, error: friendly(e) };
   }
@@ -119,6 +123,12 @@ const ConfirmInput = z.object({
   jobId: z.string().uuid(),
   title: z.string().trim().min(2, "Add the job title").max(120),
   company: z.string().trim().max(120).default(""),
+  website: z
+    .string()
+    .trim()
+    .max(200)
+    .default("")
+    .refine((v) => !v || siteRoot(v) !== null, "Check the company website, e.g. acme.com"),
   to: z.enum(["practice", "cv"]),
 });
 
@@ -130,7 +140,14 @@ export async function confirmPastedJob(input: z.input<typeof ConfirmInput>): Pro
   if (!p.success) return { ok: false, error: p.error.issues[0]?.message ?? "Check the details" };
   let id: string;
   try {
-    id = await confirmPasted({ userId: profile.id, jobId: p.data.jobId, title: p.data.title, company: p.data.company });
+    id = await confirmPasted({
+      userId: profile.id,
+      jobId: p.data.jobId,
+      title: p.data.title,
+      company: p.data.company,
+      website: p.data.website || null,
+      phasesNow: p.data.to === "practice",
+    });
   } catch (e) {
     return { ok: false, error: friendly(e) };
   }

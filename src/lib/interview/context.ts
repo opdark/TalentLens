@@ -26,6 +26,10 @@ export type JobRow = {
   source_url: string | null;
   company_name: string | null;
   owner_id: string | null;
+  company_industry?: string | null;
+  company_about?: string | null;
+  company_brief?: string | null;
+  jd_brief?: string | null;
 };
 
 export type OrgRow = { id: string; name: string; industry: string | null; about: string | null; plan_id: string | null };
@@ -72,9 +76,9 @@ export type Loaded = {
 };
 
 /** For web and pasted jobs, the listing's company stands in for the system organisation everywhere. */
-export function displayOrg(job: Pick<JobRow, "source" | "company_name">, org: OrgRow): OrgRow {
+export function displayOrg(job: Pick<JobRow, "source" | "company_name" | "company_industry" | "company_about">, org: OrgRow): OrgRow {
   if (!job.source || job.source === "native") return org;
-  return { id: org.id, name: job.company_name?.trim() || "the company", industry: null, about: null, plan_id: null };
+  return { id: org.id, name: job.company_name?.trim() || "the company", industry: job.company_industry ?? null, about: job.company_about ?? null, plan_id: null };
 }
 
 export function emptyState(): PhaseState {
@@ -125,6 +129,11 @@ export function usageCtx(l: Loaded): UsageCtx {
   return employerPays ? { orgId: l.job.org_id, sessionId: l.session.id } : { userId: l.candidate.id, sessionId: l.session.id };
 }
 
+/**
+ * Practice runs one level below live for employers' jobs. Outside jobs have no live interview on
+ * TalentLens, so their practice is the full-difficulty rehearsal.
+ */
 export function levelFor(l: Loaded, p: PhaseRow): Level {
+  if (l.job.source && l.job.source !== "native") return p.live_level;
   return l.session.kind === "practice" ? practiceLevel(p.live_level) : p.live_level;
 }

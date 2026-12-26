@@ -4,7 +4,7 @@ import { Spinner } from "@/components/ui";
 import { confirmPastedJob, readPastedJob } from "@/lib/jobsources/actions";
 import s from "./candidate.module.css";
 
-type Found = { id: string; title: string; company: string; location: string | null };
+type Found = { id: string; title: string; company: string; location: string | null; website: string | null };
 
 /**
  * Inline "Paste it": a link button that turns into a box (link or job text) with a search button
@@ -56,7 +56,7 @@ export function PasteJobInline({ to, label = "Paste it" }: { to: "practice" | "c
     if (!found || busy) return;
     setBusy(true);
     setError(null);
-    const r = await confirmPastedJob({ jobId: found.id, title: found.title, company: found.company, to });
+    const r = await confirmPastedJob({ jobId: found.id, title: found.title, company: found.company, website: found.website ?? "", to });
     // Success redirects; we only get here on an error.
     setBusy(false);
     if (r && !r.ok) setError(r.error);
@@ -101,6 +101,18 @@ export function PasteJobInline({ to, label = "Paste it" }: { to: "practice" | "c
               placeholder="Company"
               onChange={(e) => setFound({ ...found, company: e.target.value })}
               data-testid="paste-company"
+            />
+          </label>
+          <label className={s.pasteField}>
+            <span className="tl-sr-only">Company website (optional)</span>
+            <input
+              type="text"
+              inputMode="url"
+              value={found.website ?? ""}
+              maxLength={200}
+              placeholder="Company website (optional)"
+              onChange={(e) => setFound({ ...found, website: e.target.value })}
+              data-testid="paste-website"
             />
           </label>
           <button type="submit" className="tl-btn tl-btn-primary tl-btn-sm" disabled={busy || found.title.trim().length < 2} data-testid="paste-confirm">
@@ -157,8 +169,12 @@ export function PasteJobInline({ to, label = "Paste it" }: { to: "practice" | "c
         <p className="tl-error" role="alert" id={`paste-${to}-err`} style={{ margin: 0, fontSize: 13 }}>
           {error}
         </p>
+      ) : found && busy && to === "practice" ? (
+        <p role="status" style={{ margin: 0, fontSize: 12, color: "var(--muted)" }}>
+          Researching the company and designing your interview. This can take up to a minute.
+        </p>
       ) : found ? (
-        <p style={{ margin: 0, fontSize: 12, color: "var(--muted)" }}>Is this the job? Fix the title or company if needed.</p>
+        <p style={{ margin: 0, fontSize: 12, color: "var(--muted)" }}>Is this the job? Add the company website for a more realistic interview.</p>
       ) : null}
     </div>
   );

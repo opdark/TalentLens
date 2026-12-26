@@ -8,6 +8,8 @@ export type ExtractedJob = {
   location: string | null;
   remote: boolean;
   text: string;
+  /** The hiring company's own website, when the page names it. */
+  companyUrl?: string | null;
   /** "jsonld" when a schema.org JobPosting was found. */
   via: "jsonld" | "page";
 };
@@ -101,7 +103,9 @@ export function extractJsonLd(html: string): ExtractedJob | null {
       .join("\n")
       .trim();
     if (!title && body.length < 40) continue;
-    return { title, company, location, remote, text, via: "jsonld" };
+    const org = isObj(p.hiringOrganization) ? p.hiringOrganization : null;
+    const companyUrl = org ? oneLine([org.sameAs].flat()[0], 300) || oneLine(org.url, 300) || null : null;
+    return { title, company, location, remote, text, companyUrl, via: "jsonld" };
   }
   return null;
 }

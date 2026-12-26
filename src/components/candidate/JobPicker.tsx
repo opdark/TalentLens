@@ -5,7 +5,7 @@ import { confirmPastedJob, readPastedJob } from "@/lib/jobsources/actions";
 import s from "./candidate.module.css";
 
 export type PickJob = { id: string; title: string; org: string; external?: boolean };
-type Found = { id: string; title: string; company: string; location: string | null };
+type Found = { id: string; title: string; company: string; location: string | null; website: string | null };
 
 /** A link, several lines, or a long text is a job to read; anything else searches TalentLens jobs. */
 const isPaste = (v: string) => /^https?:\/\/\S+$/i.test(v.trim()) || /\n/.test(v.trim()) || v.trim().length > 120;
@@ -89,7 +89,7 @@ export function JobPicker({ jobs, value, onChange, labelledBy }: { jobs: PickJob
     setBusy(true);
     setError(null);
     // Redirects to /cv-check?job=<id>; the page then shows this job as picked.
-    const r = await confirmPastedJob({ jobId: found.id, title: found.title, company: found.company, to: "cv" });
+    const r = await confirmPastedJob({ jobId: found.id, title: found.title, company: found.company, website: found.website ?? "", to: "cv" });
     setBusy(false);
     if (r && !r.ok) setError(r.error);
     else {
@@ -144,6 +144,18 @@ export function JobPicker({ jobs, value, onChange, labelledBy }: { jobs: PickJob
               placeholder="Company"
               onChange={(e) => setFound({ ...found, company: e.target.value })}
               data-testid="paste-company"
+            />
+          </label>
+          <label className={s.pasteField}>
+            <span className="tl-sr-only">Company website (optional)</span>
+            <input
+              type="text"
+              inputMode="url"
+              value={found.website ?? ""}
+              maxLength={200}
+              placeholder="Company website (optional)"
+              onChange={(e) => setFound({ ...found, website: e.target.value })}
+              data-testid="paste-website"
             />
           </label>
           <button type="submit" className="tl-btn tl-btn-primary tl-btn-sm" disabled={busy || found.title.trim().length < 2} data-testid="paste-confirm">
@@ -239,7 +251,7 @@ export function JobPicker({ jobs, value, onChange, labelledBy }: { jobs: PickJob
           {error}
         </p>
       ) : found ? (
-        <p style={{ margin: 0, fontSize: 12, color: "var(--muted)" }}>Is this the job? Fix the title or company if needed.</p>
+        <p style={{ margin: 0, fontSize: 12, color: "var(--muted)" }}>Is this the job? Add the company website for a more realistic interview.</p>
       ) : null}
     </div>
   );

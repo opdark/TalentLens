@@ -51,3 +51,13 @@ describe("extractJob", () => {
     expect(looksUnreadable(j)).toBe(true);
   });
 });
+
+describe("extractJsonLd company website", () => {
+  it("reads hiringOrganization.sameAs, then url", () => {
+    const page = (org: object) =>
+      `<script type="application/ld+json">${JSON.stringify({ "@type": "JobPosting", title: "Analyst", description: "<p>Build weekly sales reports with SQL and present them to the team.</p>", hiringOrganization: { "@type": "Organization", name: "Acme", ...org } })}</script>`;
+    expect(extractJsonLd(page({ sameAs: "https://acme.com", url: "https://x.com" }))?.companyUrl).toBe("https://acme.com");
+    expect(extractJsonLd(page({ url: "https://acme.io" }))?.companyUrl).toBe("https://acme.io");
+    expect(extractJsonLd(page({}))?.companyUrl).toBeNull();
+  });
+});

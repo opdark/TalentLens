@@ -8,6 +8,7 @@ import { eligibility, getPracticeJob, isOpen } from "@/lib/interview/practice";
 import { PageHeader } from "@/components/interview/PageHeader";
 import { SetupClient } from "@/components/interview/SetupClient";
 import { InfoTip } from "@/components/ui";
+import { ensurePhases } from "@/lib/jobsources/materialise";
 
 export const metadata: Metadata = { title: "Practice interview" };
 
@@ -19,6 +20,8 @@ export default async function PracticeSetupPage({ params }: { params: Promise<{ 
   const job = await getPracticeJob(jobId, profile.id);
   if (!job) notFound();
   await ensureMonthlyFree(profile);
+  // Outside jobs opened from a CV check get their interview designed in the background; make sure it's ready.
+  if (job.source !== "native") await ensurePhases(job.id, profile.id).catch((e) => console.error("[practice] phases", e));
   const [el, { data: phases }] = await Promise.all([
     eligibility(profile, job),
     db().from("phases").select("position, kind, name, duration_sec, question_count").eq("job_id", job.id).order("position"),
