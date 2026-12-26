@@ -2,7 +2,7 @@
 
 **AI that helps candidates prepare and helps employers hire fairly. People make the decisions.**
 
-**Live:** https://talentlens-beta-dusky.vercel.app · **Repo:** https://github.com/opdark/TalentLens
+**Live:** https://talentlens-beta-dusky.vercel.app · **Plan:** [TalentLens plan](https://docs.google.com/document/d/11E7GbuDaAr8TfcbOlOBhBj8Yy_8nyhkU1y0HZ05uHn8/edit?usp=sharing) · **Repo:** https://github.com/opdark/TalentLens
 
 Hiring in any sector (healthcare, sales, farming, logistics, tech and more) still starts with a pile of CVs and a first round that is slow, inconsistent and easy to game. Candidates rarely get to practise, or hear back why they didn't move on.
 
