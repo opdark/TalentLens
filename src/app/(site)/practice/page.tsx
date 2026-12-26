@@ -18,6 +18,9 @@ export const metadata = { title: "Practice interviews" };
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 
+// Smooth "stair" curve through the four icon centres (x = 12.5/37.5/62.5/87.5 %, rising left to right).
+const FLOW_PATH = "M50 76 C100 76 100 58 150 58 S200 41 250 41 S300 24 350 24";
+
 // Hero flow: icon + 2–3 words each (no paragraphs).
 const STEPS: [string, string][] = [
   ["Pick a role", "M4 8h16v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M4 13h16"],
@@ -92,19 +95,32 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
             </div>
             <h1 className={s.h1}>Rehearse the real interview.</h1>
             <p className={s.lead}>Practise with an Assistant who knows your field, then see how you did.</p>
-            <ol className={s.flow} aria-label="How practice works">
-              {STEPS.map(([title, path], i) => (
-                <li key={title} className={s.flowStep}>
-                  <span className={s.flowIcon} aria-hidden="true">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d={path} />
-                    </svg>
-                    <span className={s.flowNum}>{i + 1}</span>
-                  </span>
-                  <span className={s.flowLabel}>{title}</span>
-                </li>
-              ))}
-            </ol>
+            <div className={s.flowWrap}>
+              {/* Rising path behind the steps; the solid copy sweeps from step 1 to 4 on a loop. */}
+              <span className={s.flowTrack} aria-hidden="true">
+                <svg viewBox="0 0 400 100" preserveAspectRatio="none">
+                  <path d={FLOW_PATH} className={s.flowBase} />
+                </svg>
+                <span className={s.flowFill}>
+                  <svg viewBox="0 0 400 100" preserveAspectRatio="none">
+                    <path d={FLOW_PATH} className={s.flowLine} />
+                  </svg>
+                </span>
+              </span>
+              <ol className={s.flow} aria-label="How practice works">
+                {STEPS.map(([title, path], i) => (
+                  <li key={title} className={s.flowStep}>
+                    <span className={s.flowIcon} aria-hidden="true">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d={path} />
+                      </svg>
+                      <span className={s.flowNum}>{i + 1}</span>
+                    </span>
+                    <span className={s.flowLabel}>{title}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
             <p className={s.cost}>
               <strong>{rate} pts</strong> per practice · <strong>Free</strong> when you&apos;ve applied and the employer covers it · {allowed} {allowed === 1 ? "try" : "tries"} per
               role

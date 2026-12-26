@@ -472,34 +472,74 @@
 }
 
 /* Hero flow: icons joined by a dashed line, short labels */
-.flow {
-  list-style: none;
+/* Hero flow: a rising staircase of four steps on a curved path.
+   On load the steps rise in one by one; then, on an 8 s loop, a solid line sweeps
+   1 → 4 and each step lights up as the line reaches it. */
+.flowWrap {
+  --rise: 16px;
+  --icon: 48px;
+  position: relative;
+  max-width: 600px;
   margin: 12px 0 4px;
+}
+.flowTrack {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: calc(3 * var(--rise) + var(--icon));
+  pointer-events: none;
+}
+.flowTrack svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.flowBase,
+.flowLine {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+}
+.flowBase {
+  stroke: var(--accent-line);
+  stroke-width: 2;
+  stroke-dasharray: 5 6;
+}
+.flowLine {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+.flowFill {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(-8px 87.5% -8px 0);
+  animation: flowSweep 8s 1.2s linear infinite;
+}
+.flow {
+  position: relative;
+  list-style: none;
+  margin: 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  max-width: 600px;
 }
 .flowStep {
-  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   text-align: center;
+  animation: flowRise 0.5s var(--ease, ease) both;
 }
-.flowStep + .flowStep::before {
-  content: "";
-  position: absolute;
-  top: 24px;
-  right: calc(50% + 32px);
-  left: calc(-50% + 32px);
-  border-top: 2px dashed var(--accent-line);
-}
+.flowStep:nth-child(1) { margin-top: calc(3 * var(--rise)); }
+.flowStep:nth-child(2) { margin-top: calc(2 * var(--rise)); animation-delay: 0.12s; }
+.flowStep:nth-child(3) { margin-top: var(--rise); animation-delay: 0.24s; }
+.flowStep:nth-child(4) { animation-delay: 0.36s; }
 .flowIcon {
   position: relative;
-  width: 48px;
-  height: 48px;
+  width: var(--icon);
+  height: var(--icon);
   border-radius: 14px;
   display: grid;
   place-items: center;
@@ -508,7 +548,11 @@
   border: 1px solid var(--accent-line);
   box-shadow: 0 8px 20px -12px var(--accent);
 }
-.flowStep:last-child .flowIcon {
+.flowStep:nth-child(1) .flowIcon { animation: flowLit1 8s 1.2s ease-in-out infinite; }
+.flowStep:nth-child(2) .flowIcon { animation: flowLit2 8s 1.2s ease-in-out infinite; }
+.flowStep:nth-child(3) .flowIcon { animation: flowLit3 8s 1.2s ease-in-out infinite; }
+.flowStep:nth-child(4) .flowIcon {
+  animation: flowLit4 8s 1.2s ease-in-out infinite;
   color: #fff;
   background: var(--accent);
   border-color: var(--accent);
@@ -534,17 +578,57 @@
   color: var(--ink);
   line-height: 1.3;
 }
+@keyframes flowRise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+/* Line reaches step centres at 10 / 30 / 50 / 70 % of the loop. */
+@keyframes flowSweep {
+  0%, 10% { clip-path: inset(-8px 87.5% -8px 0); opacity: 1; }
+  70%, 86% { clip-path: inset(-8px 12.5% -8px 0); opacity: 1; }
+  96% { clip-path: inset(-8px 12.5% -8px 0); opacity: 0; }
+  100% { clip-path: inset(-8px 87.5% -8px 0); opacity: 0; }
+}
+@keyframes flowLit1 {
+  0%, 8% { transform: none; background: var(--surface); }
+  12% { transform: translateY(-4px) scale(1.08); background: var(--accent-tint); border-color: var(--accent); box-shadow: 0 12px 24px -10px var(--accent); }
+  18%, 86% { transform: none; background: var(--accent-tint); border-color: var(--accent); }
+  96%, 100% { transform: none; background: var(--surface); border-color: var(--accent-line); }
+}
+@keyframes flowLit2 {
+  0%, 28% { transform: none; background: var(--surface); }
+  32% { transform: translateY(-4px) scale(1.08); background: var(--accent-tint); border-color: var(--accent); box-shadow: 0 12px 24px -10px var(--accent); }
+  38%, 86% { transform: none; background: var(--accent-tint); border-color: var(--accent); }
+  96%, 100% { transform: none; background: var(--surface); border-color: var(--accent-line); }
+}
+@keyframes flowLit3 {
+  0%, 48% { transform: none; background: var(--surface); }
+  52% { transform: translateY(-4px) scale(1.08); background: var(--accent-tint); border-color: var(--accent); box-shadow: 0 12px 24px -10px var(--accent); }
+  58%, 86% { transform: none; background: var(--accent-tint); border-color: var(--accent); }
+  96%, 100% { transform: none; background: var(--surface); border-color: var(--accent-line); }
+}
+@keyframes flowLit4 {
+  0%, 68% { transform: none; }
+  72% { transform: translateY(-5px) scale(1.12); box-shadow: 0 14px 28px -8px var(--accent); }
+  80%, 100% { transform: none; }
+}
 @media (max-width: 480px) {
-  .flowIcon {
-    width: 44px;
-    height: 44px;
-  }
-  .flowStep + .flowStep::before {
-    top: 22px;
-    right: calc(50% + 28px);
-    left: calc(-50% + 28px);
+  .flowWrap {
+    --rise: 12px;
+    --icon: 44px;
   }
   .flowLabel {
     font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flowStep,
+  .flowIcon,
+  .flowFill {
+    animation: none;
+  }
+  .flowFill {
+    clip-path: none;
+    opacity: 0;
   }
 }
