@@ -148,9 +148,7 @@ export function CvCheckForm({
               </div>
             ) : (
               <>
-                <span style={{ flex: "1 1 160px", fontSize: 13, fontWeight: 600, color: "var(--ink-2)" }}>
-                  Uses {cost} pts · {balance - cost} left
-                </span>
+                <span style={{ marginLeft: "auto", fontSize: 12, color: "var(--muted)" }}>Uses {cost} pts</span>
                 <button
                   type="button"
                   className="tl-btn tl-btn-primary"
