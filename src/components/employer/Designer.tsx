@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { Combobox, Confirm, DOMAINS, Drawer, Modal, useConfirm } from "@/components/ui";
+import { Combobox, Confirm, DOMAINS, Drawer, Modal, Select, useConfirm } from "@/components/ui";
 import { LEVEL_LABEL, LEVELS, practiceLevel, type Level } from "@/lib/phases";
 import { closeJob, draftPhases, publishJob, savePhases, setPractice, updateExpertise, updateJobSettings, type PhaseInputT } from "@/lib/employer/actions/jobs";
 import { GearIcon, PlusIcon, SparkIcon, TrashIcon } from "./icons";
@@ -166,20 +166,16 @@ export function Designer({ job, phases: initial, approved, calendar }: { job: Jo
                   </span>
                 </div>
                 <div className="emp-phase-lv">
-                  <label>
+                  <div>
                     Live
-                    <select
-                      aria-label={`Live level for ${p.name}`}
+                    <Select
+                      size="sm"
+                      label={`Live level for ${p.name}`}
                       value={p.live_level}
-                      onChange={(e) => persist(phases.map((x, j) => (j === i ? { ...x, live_level: e.target.value } : x)), `${p.name}: ${LEVEL_LABEL[e.target.value as Level]}`)}
-                    >
-                      {LEVELS.map((l) => (
-                        <option key={l} value={l}>
-                          {LEVEL_LABEL[l]}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                      onChange={(v) => persist(phases.map((x, j) => (j === i ? { ...x, live_level: v } : x)), `${p.name}: ${LEVEL_LABEL[v as Level]}`)}
+                      options={LEVELS.map((l) => ({ value: l, label: LEVEL_LABEL[l] }))}
+                    />
+                  </div>
                   {practice ? <span style={{ fontSize: 12, color: "var(--muted)", textAlign: "right" }}>Practice: {LEVEL_LABEL[practiceLevel(p.live_level as Level)]}</span> : null}
                 </div>
                 <button type="button" className="tl-icon-btn" aria-label={`Configure ${p.name}`} onClick={() => setCfg(i)}>
@@ -315,31 +311,29 @@ function PhaseDrawer({ index, phase, practice, hasOtherVideo, onClose, onSave }:
             Name
             <input type="text" value={p.name} onChange={(e) => set("name", e.target.value)} />
           </label>
-          <label className="tl-label">
+          <div className="tl-label">
             Kind
-            <select value={p.kind} onChange={(e) => set("kind", e.target.value as Phase["kind"])}>
-              <option value="conversation">Conversation</option>
-              <option value="mcq">Voice multiple-choice</option>
-              <option value="video" disabled={hasOtherVideo}>
-                Video scenario{hasOtherVideo ? " (one per role)" : ""}
-              </option>
-            </select>
-          </label>
+            <Select
+              label="Kind"
+              fullWidth
+              value={p.kind}
+              onChange={(v) => set("kind", v as Phase["kind"])}
+              options={[
+                { value: "conversation", label: "Conversation" },
+                { value: "mcq", label: "Voice multiple-choice" },
+                { value: "video", label: `Video scenario${hasOtherVideo ? " (one per role)" : ""}`, disabled: hasOtherVideo },
+              ]}
+            />
+          </div>
           <label className="tl-label">
             Competency
             <textarea rows={2} value={p.competency} onChange={(e) => set("competency", e.target.value)} />
           </label>
           <div className="emp-two">
-            <label className="tl-label">
+            <div className="tl-label">
               Live level
-              <select value={p.live_level} onChange={(e) => set("live_level", e.target.value)}>
-                {LEVELS.map((l) => (
-                  <option key={l} value={l}>
-                    {LEVEL_LABEL[l]}
-                  </option>
-                ))}
-              </select>
-            </label>
+              <Select label="Live level" fullWidth value={p.live_level} onChange={(v) => set("live_level", v)} options={LEVELS.map((l) => ({ value: l, label: LEVEL_LABEL[l] }))} />
+            </div>
             <label className="tl-label">
               Questions
               <input type="number" min={1} max={20} value={p.question_count} onChange={(e) => set("question_count", Math.max(1, Number(e.target.value) || 1))} />
@@ -388,16 +382,12 @@ function PhaseDrawer({ index, phase, practice, hasOtherVideo, onClose, onSave }:
             Length (minutes)
             <input type="number" min={1} max={60} value={Math.round(p.duration_sec / 60)} style={{ maxWidth: 160 }} onChange={(e) => set("duration_sec", Math.max(1, Math.min(60, Number(e.target.value) || 1)) * 60)} />
           </label>
-          <label className="tl-label">
+          <div className="tl-label">
             Follow-ups per question
-            <select value={p.follow_ups} style={{ maxWidth: 160 }} onChange={(e) => set("follow_ups", Number(e.target.value))}>
-              {[0, 1, 2, 3].map((n) => (
-                <option key={n} value={n}>
-                  {n}
-                </option>
-              ))}
-            </select>
-          </label>
+            <div style={{ maxWidth: 160 }}>
+              <Select label="Follow-ups per question" value={String(p.follow_ups)} onChange={(v) => set("follow_ups", Number(v))} options={[0, 1, 2, 3].map((n) => ({ value: String(n), label: String(n) }))} />
+            </div>
+          </div>
           <span style={{ fontSize: 12, color: "var(--muted)" }}>Overtime: finish the answer, then move on.</span>
         </div>
       ) : null}

@@ -1,7 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Drawer, Field, Modal, Pager, useConfirm, usePager, useToast } from "@/components/ui";
+import { Drawer, Field, Modal, Pager, Select, useConfirm, usePager, useToast } from "@/components/ui";
 import { setCostAlert, setDailyCap } from "@/app/admin/usage/actions";
 import type { ClientRow, UsageData } from "@/lib/admin/usage";
 import { Pill, usd } from "./bits";
@@ -23,11 +23,16 @@ export function UsageView({ data }: { data: UsageData }) {
     <>
       <div className="au-head">
         <h1 className="tl-h1">Clients and usage</h1>
-        <select aria-label="Period" value={data.period} onChange={(e) => router.push(`${path}?period=${e.target.value}`)}>
-          <option value="this">This month</option>
-          <option value="last">Last month</option>
-          <option value="q">Last 90 days</option>
-        </select>
+        <Select
+          label="Period"
+          value={data.period}
+          onChange={(v) => router.push(`${path}?period=${v}`)}
+          options={[
+            { value: "this", label: "This month" },
+            { value: "last", label: "Last month" },
+            { value: "q", label: "Last 90 days" },
+          ]}
+        />
       </div>
 
       <div className="au-tiles">

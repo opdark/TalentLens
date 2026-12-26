@@ -1,7 +1,7 @@
 "use client";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
-import { Combobox, DOMAINS } from "@/components/ui";
+import { Combobox, DOMAINS, Select } from "@/components/ui";
 import s from "./board.module.css";
 
 export function useParamNav() {
@@ -127,16 +127,9 @@ export function BoardFilters({ counts, toggles = true }: { counts: Record<string
 export function LevelSelect({ levels }: { levels: string[] }) {
   const { params, go } = useParamNav();
   return (
-    <label className={s.level}>
+    <div className={s.level}>
       Seniority
-      <select value={params.get("level") ?? ""} onChange={(e) => go({ level: e.target.value || null })}>
-        <option value="">Any level</option>
-        {levels.map((l) => (
-          <option key={l} value={l}>
-            {l}
-          </option>
-        ))}
-      </select>
-    </label>
+      <Select label="Seniority" value={params.get("level") ?? ""} onChange={(v) => go({ level: v || null })} options={[{ value: "", label: "Any level" }, ...levels.map((l) => ({ value: l, label: l }))]} />
+    </div>
   );
 }

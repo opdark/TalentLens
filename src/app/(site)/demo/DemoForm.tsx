@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Modal } from "@/components/ui";
+import { Modal, Select } from "@/components/ui";
 import { requestDemoAction } from "./actions";
 
 const SLOTS = ["09:00", "10:00", "11:30", "14:00", "15:30", "16:30"];
@@ -62,7 +62,7 @@ export function DemoForm() {
       {step !== 3 ? (
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           {step === 2 ? (
-            <button type="button" className="tl-icon-btn" onClick={() => setStep(1)} aria-label="Back to your details" style={{ width: 40, height: 40 }}>
+            <button type="button" className="tl-icon-btn" onClick={() => setStep(1)} aria-label="Back to your details">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                 <path d="M15 6l-6 6 6 6" />
               </svg>
@@ -99,24 +99,28 @@ export function DemoForm() {
                 <input type={type} autoComplete={ac} placeholder={ph} value={f[k]} onChange={set(k)} style={{ width: "100%" }} />
               </label>
             ))}
-            <label className="tl-label" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <div className="tl-label" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               Team size
-              <select value={f.company_size} onChange={set("company_size")} style={{ width: "100%" }}>
-                <option value="">Choose</option>
-                {["1–10", "11–50", "51–200", "201–1,000", "1,000+"].map((o) => (
-                  <option key={o}>{o}</option>
-                ))}
-              </select>
-            </label>
-            <label className="tl-label" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <Select
+                label="Team size"
+                fullWidth
+                value={f.company_size}
+                onChange={(v) => setF({ ...f, company_size: v })}
+                placeholder="Choose"
+                options={[{ value: "", label: "Choose" }, ...["1–10", "11–50", "51–200", "201–1,000", "1,000+"].map((o) => ({ value: o, label: o }))]}
+              />
+            </div>
+            <div className="tl-label" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               Hires per month
-              <select value={f.hires} onChange={set("hires")} style={{ width: "100%" }}>
-                <option value="">Choose</option>
-                {["1–2", "3–5", "6–20", "20+"].map((o) => (
-                  <option key={o}>{o}</option>
-                ))}
-              </select>
-            </label>
+              <Select
+                label="Hires per month"
+                fullWidth
+                value={f.hires}
+                onChange={(v) => setF({ ...f, hires: v })}
+                placeholder="Choose"
+                options={[{ value: "", label: "Choose" }, ...["1–2", "3–5", "6–20", "20+"].map((o) => ({ value: o, label: o }))]}
+              />
+            </div>
             <label className="tl-label" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <span>
                 What role are you hiring for? <span className="tl-help">Optional</span>
@@ -171,7 +175,7 @@ export function DemoForm() {
               </div>
               <div role="group" aria-label="Available times" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(96px, 1fr))", gap: 8 }}>
                 {SLOTS.map((t) => (
-                  <button key={t} type="button" className="tl-chip" aria-pressed={slot === t} onClick={() => setSlot(t)} style={{ justifyContent: "center", minHeight: 44, fontWeight: 600, ...(slot === t ? chipOn : {}) }}>
+                  <button key={t} type="button" className="tl-chip" aria-pressed={slot === t} onClick={() => setSlot(t)} style={{ justifyContent: "center", minHeight: 40, fontWeight: 600, ...(slot === t ? chipOn : {}) }}>
                     {t}
                   </button>
                 ))}

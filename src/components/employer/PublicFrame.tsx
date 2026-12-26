@@ -2,7 +2,7 @@
 import "./employer.css";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Combobox, DOMAINS, LogoMark, ThemeToggle } from "@/components/ui";
+import { Combobox, DOMAINS, LogoMark, Select, ThemeToggle } from "@/components/ui";
 
 export function PublicFrame({ children, signIn = true }: { children: ReactNode; signIn?: boolean }) {
   return (
@@ -49,22 +49,14 @@ export function CompanyFields({ f, set }: { f: CompanyForm; set: <K extends keyo
         <input type="url" placeholder="https://" value={f.website} onChange={(e) => set("website", e.target.value)} />
       </label>
       <div className="emp-two">
-        <label className="tl-label">
+        <div className="tl-label">
           Company size
-          <select value={f.size} onChange={(e) => set("size", e.target.value)}>
-            {SIZES.map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-        </label>
-        <label className="tl-label">
+          <Select label="Company size" fullWidth value={f.size} onChange={(v) => set("size", v)} options={SIZES.map((s) => ({ value: s, label: s }))} />
+        </div>
+        <div className="tl-label">
           Country
-          <select value={f.country} onChange={(e) => set("country", e.target.value)}>
-            {COUNTRIES.map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-        </label>
+          <Select label="Country" fullWidth value={f.country} onChange={(v) => set("country", v)} options={COUNTRIES.map((s) => ({ value: s, label: s }))} />
+        </div>
       </div>
       <label className="tl-label">
         Registration number (optional)

@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Drawer, Field, useConfirm, useToast } from "@/components/ui";
+import { Drawer, Field, Select, useConfirm, useToast } from "@/components/ui";
 import { disconnectIntegration, makeActive, saveIntegration, testIntegration } from "@/app/admin/integrations/actions";
 import { CATEGORY_LABEL } from "@/lib/admin/constants";
 import { modelsFor, specFor, type FieldSpec } from "@/lib/admin/integration-specs";
@@ -49,14 +49,7 @@ export function IntegrationsView({ items, appUrl, mocks = false }: { items: Inte
 
       <div className="ai-filter">
         <input type="search" aria-label="Search integrations" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select aria-label="Category" value={cat} onChange={(e) => setCat(e.target.value)}>
-          <option value="all">All categories</option>
-          {CATS.map((c) => (
-            <option key={c} value={c}>
-              {CATEGORY_LABEL[c]}
-            </option>
-          ))}
-        </select>
+        <Select label="Category" value={cat} onChange={setCat} options={[{ value: "all", label: "All categories" }, ...CATS.map((c) => ({ value: c, label: CATEGORY_LABEL[c] }))]} />
       </div>
 
       <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "var(--muted)", flexWrap: "wrap" }}>
@@ -227,15 +220,15 @@ function IntegrationDrawer({ it, appUrl, mocks, activePayName, onClose }: { it: 
     if (f.kind === "select") {
       const opts = f.key === "default_model" ? modelsFor(it.id, [v as string, ...Object.keys((it.config.prices as object) ?? {})]) : f.options ?? [];
       return (
-        <Field key={f.key} label={f.label}>
-          <select value={v as string} onChange={(e) => setConfig({ ...config, [f.key]: e.target.value })}>
-            {f.key !== "mode" && !v ? <option value="">Choose</option> : null}
-            {opts.map((o) => (
-              <option key={o} value={o}>
-                {f.key === "mode" ? o[0].toUpperCase() + o.slice(1) : o}
-              </option>
-            ))}
-          </select>
+        <Field group key={f.key} label={f.label}>
+          <Select
+            label={f.label}
+            fullWidth
+            value={v as string}
+            onChange={(nv) => setConfig({ ...config, [f.key]: nv })}
+            placeholder="Choose"
+            options={[...(f.key !== "mode" && !v ? [{ value: "", label: "Choose" }] : []), ...opts.map((o) => ({ value: o, label: f.key === "mode" ? o[0].toUpperCase() + o.slice(1) : o }))]}
+          />
         </Field>
       );
     }

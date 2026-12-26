@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { Combobox, DOMAINS, useToast } from "@/components/ui";
+import { Combobox, DOMAINS, Select, useToast } from "@/components/ui";
 import { analyseJd, saveJobDraft, type AnalyseResult } from "@/lib/employer/actions/jobs";
 import { dateInput } from "@/lib/employer/format";
 import { DriveIcon, FileIcon, UploadIcon } from "./icons";
@@ -190,28 +190,30 @@ export function NewJob({ driveConnected }: { driveConnected: boolean }) {
               Job title
               <input type="text" value={d.title} onChange={(e) => set("title", e.target.value)} />
             </label>
-            <label className="tl-label">
+            <div className="tl-label">
               Seniority
-              <select value={d.seniority} onChange={(e) => set("seniority", e.target.value as Draft["seniority"])}>
-                {SENIORITY.map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-            </label>
+              <Select label="Seniority" fullWidth value={d.seniority} onChange={(v) => set("seniority", v as Draft["seniority"])} options={SENIORITY.map((s) => ({ value: s, label: s }))} />
+            </div>
           </div>
           <div className="emp-grid">
             <label className="tl-label">
               Location
               <input type="text" value={d.location ?? ""} placeholder="City or region" onChange={(e) => set("location", e.target.value)} />
             </label>
-            <label className="tl-label">
+            <div className="tl-label">
               Work mode
-              <select value={d.work_mode} onChange={(e) => set("work_mode", e.target.value as Draft["work_mode"])}>
-                <option value="onsite">On-site</option>
-                <option value="hybrid">Hybrid</option>
-                <option value="remote">Remote</option>
-              </select>
-            </label>
+              <Select
+                label="Work mode"
+                fullWidth
+                value={d.work_mode}
+                onChange={(v) => set("work_mode", v as Draft["work_mode"])}
+                options={[
+                  { value: "onsite", label: "On-site" },
+                  { value: "hybrid", label: "Hybrid" },
+                  { value: "remote", label: "Remote" },
+                ]}
+              />
+            </div>
           </div>
           <label className="tl-label">
             Summary

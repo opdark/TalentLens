@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Drawer, Field, Modal, Pager, Spinner, useConfirm, usePager, useToast } from "@/components/ui";
+import { Drawer, Field, Modal, Pager, Select, Spinner, useConfirm, usePager, useToast } from "@/components/ui";
 import { approveOrg, checkWebsite, createWorkspace, rejectOrg, requestInfo, saveOrgNote, setLeadStatus } from "@/app/admin/actions";
 import { REJECT_REASONS } from "@/lib/admin/constants";
 import type { LeadRow, OrgRow, OrgStatus } from "@/lib/admin/approvals";
@@ -183,12 +183,19 @@ function LeadRowView({ lead: l, onCreate, onDone, toast }: { lead: LeadRow; onCr
         {converted ? (
           <Pill tone={tone}>{label}</Pill>
         ) : (
-          <select className="ad-select-sm" aria-label={`Status for ${l.name}`} value={l.status} disabled={pending} onChange={(e) => change(e.target.value as "new" | "booked" | "done" | "lost")}>
-            <option value="new">New</option>
-            <option value="booked">Booked</option>
-            <option value="done">Demo done</option>
-            <option value="lost">Lost</option>
-          </select>
+          <Select
+            size="sm"
+            label={`Status for ${l.name}`}
+            value={l.status}
+            disabled={pending}
+            onChange={(v) => change(v as "new" | "booked" | "done" | "lost")}
+            options={[
+              { value: "new", label: "New" },
+              { value: "booked", label: "Booked" },
+              { value: "done", label: "Demo done" },
+              { value: "lost", label: "Lost" },
+            ]}
+          />
         )}
       </td>
       <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
@@ -367,15 +374,8 @@ function ReviewDrawer({ org, onClose }: { org: OrgRow; onClose: () => void }) {
         }
       >
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          <Field label="Reason">
-            <select value={reason} required onChange={(e) => setReason(e.target.value)}>
-              <option value="">Choose a reason</option>
-              {REJECT_REASONS.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
+          <Field group label="Reason">
+            <Select label="Reason" fullWidth value={reason} required onChange={setReason} placeholder="Choose a reason" options={[{ value: "", label: "Choose a reason" }, ...REJECT_REASONS.map((r) => ({ value: r, label: r }))]} />
           </Field>
           <Field label="Note" help="Sent to the applicant">
             <textarea rows={3} value={rejNote} onChange={(e) => setRejNote(e.target.value)} />
@@ -457,14 +457,8 @@ function WorkspaceDrawer({ lead, plans, onClose }: { lead: LeadRow; plans: { id:
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         </Field>
         <div className="ad-grid">
-          <Field label="Plan">
-            <select value={planId} onChange={(e) => setPlanId(e.target.value)}>
-              {plans.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
+          <Field group label="Plan">
+            <Select label="Plan" fullWidth value={planId} onChange={setPlanId} options={plans.map((p) => ({ value: p.id, label: p.name }))} />
           </Field>
           <Field label="Trial ends" help="Optional">
             <input type="date" value={trial} onChange={(e) => setTrial(e.target.value)} />

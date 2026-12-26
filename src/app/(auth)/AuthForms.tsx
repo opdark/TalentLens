@@ -129,7 +129,6 @@ export function SignInForm({ next, demoLogins, initialError }: { next: string; d
               type="button"
               className="tl-btn tl-btn-ghost tl-btn-sm"
               aria-pressed={demo === label}
-              style={{ minHeight: 40 }}
               onClick={() => {
                 setDemo(label);
                 setEmail(em);

@@ -75,7 +75,8 @@ export function ThemeToggle() {
 function useEscape(open: boolean, onClose: () => void) {
   useEffect(() => {
     if (!open) return;
-    const h = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    // An open dropdown handles (and preventDefaults) its own Escape first, so it does not close the modal too.
+    const h = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && onClose();
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
   }, [open, onClose]);
@@ -291,16 +292,10 @@ export function Pager({ page, pages, size, total, setPage, setSize }: Omit<Retur
   const nums = Array.from({ length: pages }, (_, i) => i + 1).filter((n) => n === 1 || n === pages || Math.abs(n - page) <= 1);
   return (
     <div className="tl-pager">
-      <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, color: "var(--muted)" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, color: "var(--muted)" }}>
         <span className="tl-pager-label">Rows per page</span>
-        <select value={size} onChange={(e) => setSize(Number(e.target.value))} style={{ width: 76 }}>
-          {PAGE_SIZES.map((n) => (
-            <option key={n} value={n}>
-              {n}
-            </option>
-          ))}
-        </select>
-      </label>
+        <Select size="sm" label="Rows per page" value={String(size)} onChange={(v) => setSize(Number(v))} options={PAGE_SIZES.map((n) => ({ value: String(n), label: String(n) }))} />
+      </div>
       <span style={{ fontSize: 14, color: "var(--muted)" }}>
         {from}–{to} of {total}
       </span>
@@ -324,6 +319,228 @@ export function Pager({ page, pages, size, total, setPage, setSize }: Omit<Retur
 }
 
 /* ---------- Searchable combobox ---------- */
+const Chevron = () => (
+  <svg className="tl-dd-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M6 9l6 6 6-6" />
+  </svg>
+);
+const Check = () => (
+  <svg className="tl-dd-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </svg>
+);
+
+/** True when the popover should open upward (not enough room below the trigger). */
+function opensUp(el: HTMLElement | null, height = 300) {
+  if (!el) return false;
+  const r = el.getBoundingClientRect();
+  const below = window.innerHeight - r.bottom;
+  return below < height && r.top > below;
+}
+
+function useOutside(open: boolean, wrap: React.RefObject<HTMLElement | null>, close: () => void) {
+  useEffect(() => {
+    if (!open) return;
+    const h = (e: MouseEvent | TouchEvent) => wrap.current && !wrap.current.contains(e.target as Node) && close();
+    document.addEventListener("mousedown", h);
+    document.addEventListener("touchstart", h);
+    return () => {
+      document.removeEventListener("mousedown", h);
+      document.removeEventListener("touchstart", h);
+    };
+  }, [open, wrap, close]);
+}
+
+export type SelectOption = { value: string; label: string; hint?: string; disabled?: boolean };
+
+/**
+ * Single-choice dropdown that replaces the native select element. Same look as Combobox.
+ * Keyboard: Enter/Space/↓ open; ↑↓ Home End move; letters jump; Enter picks; Esc closes.
+ * Pass `name` to submit the value with a form (hidden input). A search box appears for long lists.
+ */
+export function Select({
+  value,
+  onChange,
+  options,
+  label,
+  placeholder = "Select",
+  name,
+  required,
+  disabled,
+  size,
+  fullWidth,
+  id,
+  className,
+  invalid,
+}: {
+  value: string;
+  onChange?: (v: string) => void;
+  options: SelectOption[];
+  /** Accessible name when there is no visible <label> around the control. */
+  label?: string;
+  placeholder?: string;
+  name?: string;
+  required?: boolean;
+  disabled?: boolean;
+  size?: "sm";
+  fullWidth?: boolean;
+  id?: string;
+  className?: string;
+  invalid?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const [active, setActive] = useState(-1);
+  const wrap = useRef<HTMLDivElement>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const typed = useRef({ s: "", t: 0 });
+  const uid = useId();
+  const listId = `${uid}-list`;
+  const searchable = options.length > 8;
+  const shown = searchable && q ? options.filter((o) => o.label.toLowerCase().includes(q.trim().toLowerCase())) : options;
+  const current = options.find((o) => o.value === value);
+  const close = useCallback(() => {
+    setOpen(false);
+    setQ("");
+  }, []);
+  useOutside(open, wrap, close);
+  const [up, setUp] = useState(false);
+
+  const openList = () => {
+    if (disabled) return;
+    setUp(opensUp(wrap.current));
+    setActive(Math.max(0, options.findIndex((o) => o.value === value)));
+    setOpen(true);
+  };
+  const pick = (o: SelectOption | undefined) => {
+    if (!o || o.disabled) return;
+    onChange?.(o.value);
+    close();
+    btn.current?.focus();
+  };
+  const move = (d: number) => {
+    if (!shown.length) return;
+    let i = active;
+    for (let n = 0; n < shown.length; n++) {
+      i = (i + d + shown.length) % shown.length;
+      if (!shown[i].disabled) break;
+    }
+    setActive(i);
+  };
+  useEffect(() => {
+    if (open && active >= 0) listRef.current?.children[active]?.scrollIntoView({ block: "nearest" });
+  }, [open, active]);
+
+  const onKey = (e: React.KeyboardEvent) => {
+    if (!open) {
+      if (["Enter", " ", "ArrowDown", "ArrowUp"].includes(e.key)) {
+        e.preventDefault();
+        openList();
+      }
+      return;
+    }
+    const nav: Record<string, () => void> = {
+      ArrowDown: () => move(1),
+      ArrowUp: () => move(-1),
+      Home: () => setActive(0),
+      End: () => setActive(shown.length - 1),
+      Enter: () => pick(shown[active]),
+      Escape: () => {
+        close();
+        btn.current?.focus();
+      },
+    };
+    if (!searchable) nav[" "] = nav.Enter;
+    if (nav[e.key]) {
+      e.preventDefault();
+      nav[e.key]();
+    } else if (e.key === "Tab") close();
+    else if (!searchable && e.key.length === 1 && /\S/.test(e.key)) {
+      const now = Date.now();
+      typed.current = { s: (now - typed.current.t < 600 ? typed.current.s : "") + e.key.toLowerCase(), t: now };
+      const i = shown.findIndex((o) => o.label.toLowerCase().startsWith(typed.current.s));
+      if (i >= 0) setActive(i);
+    }
+  };
+
+  return (
+    <div className={`tl-dd${fullWidth ? " tl-dd-full" : ""}${className ? ` ${className}` : ""}`} ref={wrap}>
+      {name ? <input type="hidden" name={name} value={value} required={required} /> : null}
+      <button
+        ref={btn}
+        id={id}
+        type="button"
+        className={`tl-dd-btn${size === "sm" ? " tl-dd-sm" : ""}`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        aria-label={label ? `${label}: ${current?.label ?? placeholder}` : undefined}
+        data-invalid={invalid || undefined}
+        aria-activedescendant={open && !searchable && active >= 0 ? `${uid}-${active}` : undefined}
+        disabled={disabled}
+        onClick={() => (open ? close() : openList())}
+        onKeyDown={onKey}
+      >
+        <span className={current ? "tl-dd-value" : "tl-dd-value tl-dd-placeholder"}>{current?.label ?? placeholder}</span>
+        <Chevron />
+      </button>
+      {open ? (
+        <div className={`tl-dd-pop${up ? " tl-dd-up" : ""}`}>
+          {searchable ? (
+            <div className="tl-combo-search">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="M20 20l-3.5-3.5" />
+              </svg>
+              <input
+                type="search"
+                autoFocus
+                value={q}
+                placeholder="Search"
+                aria-label={`Search ${label ?? "options"}`}
+                aria-controls={listId}
+                aria-activedescendant={active >= 0 ? `${uid}-${active}` : undefined}
+                onChange={(e) => {
+                  setQ(e.target.value);
+                  setActive(0);
+                }}
+                onKeyDown={onKey}
+              />
+            </div>
+          ) : null}
+          <ul className="tl-dd-list" role="listbox" id={listId} ref={listRef} aria-label={label}>
+            {shown.map((o, i) => {
+              const sel = o.value === value;
+              return (
+                <li
+                  key={o.value}
+                  id={`${uid}-${i}`}
+                  role="option"
+                  aria-selected={sel}
+                  aria-disabled={o.disabled || undefined}
+                  data-active={i === active}
+                  className="tl-dd-opt"
+                  onMouseEnter={() => setActive(i)}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => pick(o)}
+                >
+                  <span className="tl-dd-text">
+                    <span>{o.label}</span>
+                    {o.hint ? <span className="tl-dd-hint">{o.hint}</span> : null}
+                  </span>
+                  {sel ? <Check /> : null}
+                </li>
+              );
+            })}
+          </ul>
+          {shown.length === 0 ? <div className="tl-combo-empty">No matches</div> : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export type ComboOption = { value: string; label: string; count?: number };
 
 export function Combobox({
@@ -349,13 +566,9 @@ export function Combobox({
   const wrap = useRef<HTMLDivElement>(null);
   const listId = useId();
   const shown = options.filter((o) => o.label.toLowerCase().includes(q.trim().toLowerCase()));
-
-  useEffect(() => {
-    if (!open) return;
-    const h = (e: MouseEvent) => wrap.current && !wrap.current.contains(e.target as Node) && setOpen(false);
-    document.addEventListener("mousedown", h);
-    return () => document.removeEventListener("mousedown", h);
-  }, [open]);
+  const closeCombo = useCallback(() => setOpen(false), []);
+  useOutside(open, wrap, closeCombo);
+  const [up, setUp] = useState(false);
 
   const toggle = (v: string) => {
     if (multiple) onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
@@ -374,16 +587,17 @@ export function Combobox({
         aria-haspopup="listbox"
         aria-expanded={open}
         style={fullWidth ? { width: "100%", justifyContent: "space-between" } : undefined}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          if (!open) setUp(opensUp(wrap.current, 360));
+          setOpen((o) => !o);
+        }}
       >
         <span>{selectedLabel ?? label}</span>
         {multiple && value.length ? <span className="tl-combo-count">{value.length}</span> : null}
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-          <path d="M6 9l6 6 6-6" />
-        </svg>
+        <Chevron />
       </button>
       {open ? (
-        <div className="tl-combo-pop" style={fullWidth ? { width: "100%" } : undefined}>
+        <div className={`tl-combo-pop${up ? " tl-dd-up" : ""}`} style={fullWidth ? { width: "100%" } : undefined}>
           <div className="tl-combo-search">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <circle cx="11" cy="11" r="7" />
@@ -410,7 +624,10 @@ export function Combobox({
                 } else if (e.key === "Enter" && shown[active]) {
                   e.preventDefault();
                   toggle(shown[active].value);
-                } else if (e.key === "Escape") setOpen(false);
+                } else if (e.key === "Escape") {
+                  e.preventDefault();
+                  setOpen(false);
+                }
               }}
             />
           </div>
@@ -425,11 +642,16 @@ export function Combobox({
                   data-active={i === active}
                   className="tl-combo-opt"
                   onMouseEnter={() => setActive(i)}
+                  onMouseDown={(e) => e.preventDefault()}
                   onClick={() => toggle(o.value)}
                 >
-                  {multiple ? <input type="checkbox" readOnly tabIndex={-1} checked={sel} aria-hidden="true" /> : null}
+                  {multiple ? (
+                    <span className="tl-dd-box" data-on={sel} aria-hidden="true">
+                      {sel ? <Check /> : null}
+                    </span>
+                  ) : null}
                   <span>{o.label}</span>
-                  {!multiple && sel ? <span style={{ marginLeft: "auto", color: "var(--accent-text)" }}>✓</span> : null}
+                  {!multiple && sel ? <Check /> : null}
                   {o.count != null ? <span className="tl-combo-n">{o.count}</span> : null}
                 </li>
               );
@@ -466,14 +688,16 @@ export function Signal({ level }: { level: 0 | 1 | 2 | 3 | 4 }) {
   );
 }
 
-export function Field({ label, help, error, children }: { label: string; help?: string; error?: string; children: ReactNode }) {
+/** `group` renders a div instead of a <label>: use it around Select/Combobox, which name themselves via `label` (a wrapping <label> would re-open them on pick). */
+export function Field({ label, help, error, children, group }: { label: string; help?: string; error?: string; children: ReactNode; group?: boolean }) {
+  const Tag = group ? "div" : "label";
   return (
-    <label className="tl-label" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+    <Tag className="tl-label" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
       <span>{label}</span>
       {children}
       {help ? <span className="tl-help">{help}</span> : null}
       {error ? <span className="tl-error">{error}</span> : null}
-    </label>
+    </Tag>
   );
 }
 

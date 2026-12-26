@@ -104,7 +104,7 @@ export function CvsTab({ cvs }: { cvs: CvRow[] }) {
                           type="button"
                           className="tl-icon-btn"
                           aria-label={`Delete ${c.file_name}`}
-                          style={{ width: 40, height: 40 }}
+                          style={{ width: 36, height: 36 }}
                           onClick={async () => {
                             if (!(await ask({ title: `Delete ${c.file_name}?`, body: "It is removed from your account, with its CV checks.", confirmLabel: "Delete", danger: true }))) return;
                             const r = await deleteCvAction(c.id);

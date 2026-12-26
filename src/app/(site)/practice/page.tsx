@@ -11,16 +11,19 @@ import { UrlPager } from "@/components/site/UrlPager";
 import { BoardFilters } from "../(board)/BoardControls";
 import { PracticeSearch } from "./PracticeSearch";
 import { PracticeArt } from "./PracticeArt";
+import { AssistantPromises, FeedbackInfographic, FormatsInfographic, PointsInfographic } from "./PracticeStory";
 import s from "./practice.module.css";
 
 export const metadata = { title: "Practice interviews" };
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 
-const STEPS = [
-  ["Pick a role", "Choose a job below. The Assistant becomes an expert in that field."],
-  ["Check your mic", "A quick sound check. You can also type your answers."],
-  ["Talk it through", "Short, clear questions, one at a time. Feedback after each phase."],
+// Hero flow: icon + 2–3 words each (no paragraphs).
+const STEPS: [string, string][] = [
+  ["Pick a role", "M4 8h16v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M4 13h16"],
+  ["Check your mic", "M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"],
+  ["Talk it through", "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12zM8.5 12h.01M12 12h.01M15.5 12h.01"],
+  ["Get feedback", "M4 20V10M10 20V4M16 20v-7M22 20H2"],
 ];
 
 const STATUS: Record<string, string> = {
@@ -41,7 +44,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
   const profile = await getProfile();
   const candidate = profile?.role === "candidate" ? profile : null;
 
-  const [{ jobs, total }, counts, settings, rate, balance, recent, attempts, applied] = await Promise.all([
+  const [{ jobs, total }, counts, settings, rate, cvRate, balance, recent, attempts, applied] = await Promise.all([
     listBoardJobs({
       q,
       sectors: sector ? sector.split(",") : [],
@@ -52,6 +55,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
     sectorCounts(),
     getSettings(),
     getPointRate("practice_interview"),
+    getPointRate("cv_review"),
     candidate ? getBalance(candidate.id) : null,
     candidate ? listPractice(candidate.id) : [],
     candidate
@@ -88,16 +92,16 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
             </div>
             <h1 className={s.h1}>Rehearse the real interview.</h1>
             <p className={s.lead}>Practise with an Assistant who knows your field, then see how you did.</p>
-            <ol className={s.steps}>
-              {STEPS.map(([title, text], i) => (
-                <li key={title} className={s.step}>
-                  <span className={s.num} aria-hidden="true">
-                    {i + 1}
+            <ol className={s.flow} aria-label="How practice works">
+              {STEPS.map(([title, path], i) => (
+                <li key={title} className={s.flowStep}>
+                  <span className={s.flowIcon} aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d={path} />
+                    </svg>
+                    <span className={s.flowNum}>{i + 1}</span>
                   </span>
-                  <div>
-                    <p className={s.stepTitle}>{title}</p>
-                    <p className={s.stepText}>{text}</p>
-                  </div>
+                  <span className={s.flowLabel}>{title}</span>
                 </li>
               ))}
             </ol>
@@ -178,6 +182,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
             </div>
           </section>
         ) : null}
+        <FormatsInfographic pause={settings.phase_pause_seconds} />
 
         <section aria-labelledby="roles" className={s.roles}>
           <div className={s.rolesHead}>
@@ -262,6 +267,9 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
             </Suspense>
           ) : null}
         </section>
+        <FeedbackInfographic />
+        <PointsInfographic free={settings.candidate_free_points} practice={rate} cv={cvRate} attempts={allowed} cooldown={settings.practice_cooldown_hours} />
+        <AssistantPromises />
       </main>
     </>
   );

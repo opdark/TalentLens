@@ -52,7 +52,7 @@
 .emp-phase{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .emp-phase h3{margin:0;font-size:15px;font-weight:600}
 .emp-phase-lv{display:flex;flex-direction:column;gap:4px}
-.emp-phase-lv label{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--muted)}
+.emp-phase-lv label,.emp-phase-lv>div{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--muted)}
 .emp-phase-lv select{min-height:40px;padding-top:8px;padding-bottom:8px;font-size:14px}
 .emp-ai{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--accent-ink)}
 .emp-setrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 20px;border-top:1px solid var(--line)}
@@ -123,6 +123,6 @@
 /* The global .tl-page container rule also matches the pager's page buttons: reset it inside pagers. */
 .tl-pager .tl-page{max-width:none;margin:0;padding:0 8px}
 /* Form comboboxes match the 44px inputs they sit beside */
-.emp-page .tl-label .tl-combo-btn,.emp-public-main .tl-label .tl-combo-btn,.tl-modal .tl-label .tl-combo-btn{min-height:44px;font-size:15px;font-weight:400}
+.emp-page .tl-label .tl-combo-btn,.emp-public-main .tl-label .tl-combo-btn,.tl-modal .tl-label .tl-combo-btn{min-height:40px;font-size:15px;font-weight:400}
 .emp-page .tl-label .tl-combo,.emp-public-main .tl-label .tl-combo,.tl-modal .tl-label .tl-combo{display:flex}
 .emp-stages li{border-bottom:1px solid var(--line);margin-bottom:-1px}

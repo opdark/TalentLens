@@ -41,7 +41,7 @@
 .menuBtn {
   display: none !important;
   width: 40px;
-  height: 40px;
+  height: 36px;
 }
 .drawerNav {
   display: flex;
@@ -57,8 +57,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   border: 0;
   background: var(--accent-tint);
@@ -91,7 +91,7 @@
 .menu button {
   display: flex;
   align-items: center;
-  min-height: 40px;
+  min-height: 36px;
   padding: 0 12px;
   border-radius: 8px;
   border: 0;

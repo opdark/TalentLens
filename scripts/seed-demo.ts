@@ -5,7 +5,88 @@
  * Demo password for every account: TalentLens!2026
  */
 import { createClient } from "@supabase/supabase-js";
-import { defaultPhases } from "../src/lib/phases";
+import { defaultPhases, type Level, type PhasePlan } from "../src/lib/phases";
+
+// Role-specific interview plans, so demo jobs differ like real employer designs do.
+// [kind, name, competency, minutes, live level, questions]
+type Row = [PhasePlan["kind"], string, string, number, Level, number];
+const PLANS: Record<string, Row[]> = {
+  "Registered Nurse, ICU": [
+    ["conversation", "Background", "ICU experience and motivation", 4, "intermediate", 2],
+    ["conversation", "Clinical judgement", "Recognising and acting on deterioration", 8, "advanced", 3],
+    ["mcq", "Patient safety", "Medication and infection safety facts", 4, "intermediate", 6],
+    ["video", "Bedside scenario", "Handling a crashing patient", 6, "advanced", 2],
+    ["conversation", "Wrap-up", "Questions and closing", 2, "foundation", 1],
+  ],
+  "Medical Laboratory Scientist": [
+    ["conversation", "Lab background", "Bench experience", 4, "intermediate", 2],
+    ["mcq", "Quality control", "QC rules and test accuracy", 6, "intermediate", 8],
+    ["conversation", "Problem solving", "Handling a failed run", 7, "advanced", 3],
+    ["conversation", "Wrap-up", "Questions and closing", 2, "foundation", 1],
+  ],
+  "Senior Backend Engineer": [
+    ["conversation", "Background", "Systems you have owned", 5, "intermediate", 2],
+    ["conversation", "System design", "Designing an idempotent payment ledger", 12, "expert", 3],
+    ["mcq", "Databases", "PostgreSQL and consistency", 5, "advanced", 6],
+    ["video", "Incident scenario", "Leading through a production outage", 6, "advanced", 2],
+    ["conversation", "Leadership", "Mentoring and code review", 5, "advanced", 2],
+    ["conversation", "Wrap-up", "Questions and closing", 2, "foundation", 1],
+  ],
+  "Customer Success Lead": [
+    ["conversation", "Background", "Accounts you have grown", 4, "intermediate", 2],
+    ["video", "Unhappy client", "Saving an account at risk", 6, "advanced", 2],
+    ["conversation", "Team leadership", "Coaching a success team", 6, "advanced", 2],
+    ["conversation", "Wrap-up", "Questions and closing", 2, "foundation", 1],
+  ],
+  "Data Analyst": [
+    ["conversation", "Background", "Analysis you have done", 4, "foundation", 2],
+    ["mcq", "SQL basics", "Joins, grouping and filters", 6, "intermediate", 8],
+    ["conversation", "Telling the story", "Turning numbers into a decision", 6, "intermediate", 2],
+    ["conversation", "Wrap-up", "Questions and closing", 2, "foundation", 1],
+  ],
+  "Logistics Coordinator": [
+    ["conversation", "Background", "Port and shipping experience", 4, "intermediate", 2],
+    ["mcq", "Shipping documents", "Bills of lading and customs steps", 5, "intermediate", 6],
+    ["video", "Delayed container", "Handling demurrage and a late vessel", 6, "advanced", 2],
+    ["conversation", "Wrap-up", "Questions and closing", 2, "foundation", 1],
+  ],
+  "Farm Operations Manager": [
+    ["conversation", "Background", "Farms you have run", 5, "intermediate", 2],
+    ["conversation", "Crop planning", "Planning a season for yield", 8, "advanced", 3],
+    ["video", "Dry season", "Protecting the crop when rain is late", 6, "advanced", 2],
+    ["conversation", "Leading people", "Managing 80 farm staff", 6, "advanced", 2],
+    ["conversation", "Wrap-up", "Questions and closing", 2, "foundation", 1],
+  ],
+  Agronomist: [
+    ["conversation", "Background", "Field experience", 4, "intermediate", 2],
+    ["mcq", "Soil and crops", "Soil tests and fertiliser use", 5, "intermediate", 6],
+    ["conversation", "Advising farmers", "Explaining advice to outgrowers", 6, "intermediate", 2],
+    ["conversation", "Wrap-up", "Questions and closing", 2, "foundation", 1],
+  ],
+  "Regional Sales Manager (FMCG)": [
+    ["conversation", "Track record", "Targets you have hit", 5, "intermediate", 2],
+    ["video", "Price objection", "Holding price with a big distributor", 6, "advanced", 2],
+    ["conversation", "Route to market", "Growing distributor coverage", 7, "advanced", 3],
+    ["conversation", "Wrap-up", "Questions and closing", 2, "foundation", 1],
+  ],
+};
+const planFor = (title: string): PhasePlan[] | null =>
+  PLANS[title]?.map(([kind, name, competency, min, live_level, question_count], position) => ({
+    position,
+    kind,
+    name,
+    competency,
+    duration_sec: min * 60,
+    live_level,
+    follow_ups: kind === "mcq" ? 0 : name === "Wrap-up" ? 0 : 2,
+    question_count,
+    rubric: [
+      { score: 1, label: "Limited", descriptor: `Little evidence of ${competency.toLowerCase()}.` },
+      { score: 2, label: "Developing", descriptor: `Some evidence of ${competency.toLowerCase()}, with gaps.` },
+      { score: 3, label: "Strong", descriptor: `Clear, specific evidence of ${competency.toLowerCase()}.` },
+      { score: 4, label: "Exceptional", descriptor: `Deep, well-reasoned evidence of ${competency.toLowerCase()}, with results.` },
+    ],
+  })) ?? null;
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -117,7 +198,7 @@ async function main() {
         })
         .select("id")
         .single();
-      const phases = defaultPhases({ domain: j.domain, title: j.title, seniority: j.seniority }).map((p) => ({ ...p, job_id: job!.id }));
+      const phases = (planFor(j.title) ?? defaultPhases({ domain: j.domain, title: j.title, seniority: j.seniority })).map((p) => ({ ...p, job_id: job!.id }));
       await sb.from("phases").insert(phases);
     }
     if (i === 0) continue;

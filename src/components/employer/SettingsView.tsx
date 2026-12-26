@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { Combobox, DOMAINS, Modal, Pager, useConfirm, usePager } from "@/components/ui";
+import { Combobox, DOMAINS, Modal, Pager, Select, useConfirm, usePager } from "@/components/ui";
 import {
   cancelInvite,
   connectCalcom,
@@ -102,15 +102,17 @@ function CompanyTab({ company, canManage, approved }: Props) {
             <span>Industry</span>
             <Combobox label="Industry" fullWidth placeholder="Search industries" options={DOMAINS.map((d) => ({ value: d, label: d }))} value={[c.industry]} onChange={(v) => canManage && v[0] && set("industry", v[0])} />
           </div>
-          <label className="tl-label" style={{ flex: "1 1 200px" }}>
+          <div className="tl-label" style={{ flex: "1 1 200px" }}>
             Company size
-            <select value={c.size} onChange={(e) => set("size", e.target.value)} disabled={!canManage}>
-              <option value="">Not set</option>
-              {[...new Set([...SIZES, ...(c.size && !SIZES.includes(c.size) ? [c.size] : [])])].map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
-          </label>
+            <Select
+              label="Company size"
+              fullWidth
+              value={c.size}
+              onChange={(v) => set("size", v)}
+              disabled={!canManage}
+              options={[{ value: "", label: "Not set" }, ...[...new Set([...SIZES, ...(c.size && !SIZES.includes(c.size) ? [c.size] : [])])].map((s) => ({ value: s, label: s }))]}
+            />
+          </div>
         </div>
         <label className="tl-label">
           What your business does
@@ -121,14 +123,21 @@ function CompanyTab({ company, canManage, approved }: Props) {
       <div style={{ display: "flex", flexDirection: "column", gap: 12, paddingTop: 18, borderTop: "1px solid var(--line)" }}>
         <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>Data and privacy</h3>
         <div style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "flex-end" }}>
-          <label className="tl-label" style={{ flex: "1 1 220px", maxWidth: 320 }}>
+          <div className="tl-label" style={{ flex: "1 1 220px", maxWidth: 320 }}>
             Keep candidate data for
-            <select value={c.data_retention_days} onChange={(e) => set("data_retention_days", Number(e.target.value))} disabled={!canManage}>
-              <option value={90}>90 days</option>
-              <option value={180}>6 months</option>
-              <option value={365}>1 year</option>
-            </select>
-          </label>
+            <Select
+              label="Keep candidate data for"
+              fullWidth
+              value={String(c.data_retention_days)}
+              onChange={(v) => set("data_retention_days", Number(v))}
+              disabled={!canManage}
+              options={[
+                { value: "90", label: "90 days" },
+                { value: "180", label: "6 months" },
+                { value: "365", label: "1 year" },
+              ]}
+            />
+          </div>
           <button type="button" className="tl-btn tl-btn-danger-outline" disabled={!canManage || !approved} onClick={() => setDelOpen(true)}>
             Delete a candidate&apos;s data
           </button>
@@ -270,19 +279,20 @@ function TeamTab({ members, invites, canManage, me }: Props) {
                     ) : m.role === "owner" || !canManage || m.id === me ? (
                       ROLE_LABEL[m.role]
                     ) : (
-                      <select
-                        aria-label={`Role for ${m.name}`}
+                      <Select
+                        size="sm"
+                        label={`Role for ${m.name}`}
                         value={m.role}
-                        style={{ minHeight: 40, paddingTop: 6, paddingBottom: 6, fontSize: 14 }}
-                        onChange={async (e) => {
-                          const v = e.target.value as "admin" | "recruiter" | "hiring_manager";
+                        onChange={async (nv) => {
+                          const v = nv as "admin" | "recruiter" | "hiring_manager";
                           if (await ask({ title: `Make ${m.name} ${ROLE_LABEL[v]}?`, body: "Their access changes right away.", confirmLabel: "Change role" })) await act.run(() => setMemberRole(m.id, v));
                         }}
-                      >
-                        <option value="admin">Admin</option>
-                        <option value="recruiter">Recruiter</option>
-                        <option value="hiring_manager">Hiring manager</option>
-                      </select>
+                        options={[
+                          { value: "admin", label: "Admin" },
+                          { value: "recruiter", label: "Recruiter" },
+                          { value: "hiring_manager", label: "Hiring manager" },
+                        ]}
+                      />
                     )}
                   </td>
                   <td style={{ textAlign: "right" }}>
@@ -352,14 +362,20 @@ function InviteModal({ onClose }: { onClose: () => void }) {
           Work email
           <input type="email" autoComplete="off" placeholder="name@company.com" value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
-        <label className="tl-label">
+        <div className="tl-label">
           Role
-          <select value={role} onChange={(e) => setRole(e.target.value as typeof role)}>
-            <option value="recruiter">Recruiter</option>
-            <option value="hiring_manager">Hiring manager</option>
-            <option value="admin">Admin</option>
-          </select>
-        </label>
+          <Select
+            label="Role"
+            fullWidth
+            value={role}
+            onChange={(v) => setRole(v as typeof role)}
+            options={[
+              { value: "recruiter", label: "Recruiter" },
+              { value: "hiring_manager", label: "Hiring manager" },
+              { value: "admin", label: "Admin" },
+            ]}
+          />
+        </div>
       </Modal>
       {act.element}
     </>

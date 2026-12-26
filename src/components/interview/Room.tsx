@@ -542,7 +542,7 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
           <div className="tl-card" style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", padding: "14px 16px" }}>
             <TickIcon size={20} />
             <span style={{ fontSize: 15, fontWeight: 600, flex: "1 1 200px" }}>You chose {LETTERS[pick]}</span>
-            <button type="button" onClick={() => setPick(null)} style={{ border: 0, background: "transparent", color: "var(--accent-text)", fontWeight: 600, fontSize: 14, padding: 10, cursor: "pointer", minHeight: 44, fontFamily: "inherit" }}>
+            <button type="button" onClick={() => setPick(null)} style={{ border: 0, background: "transparent", color: "var(--accent-text)", fontWeight: 600, fontSize: 14, padding: 10, cursor: "pointer", minHeight: 40, fontFamily: "inherit" }}>
               Change
             </button>
             <button type="button" className="tl-btn tl-btn-primary" onClick={() => submitMcq(pick)} aria-busy={busy} disabled={busy} data-testid="mcq-next">

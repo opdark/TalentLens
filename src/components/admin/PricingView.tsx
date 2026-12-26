@@ -1,7 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Drawer, Field, Modal, Pager, useConfirm, usePager, useToast } from "@/components/ui";
+import { Drawer, Field, Modal, Pager, Select, useConfirm, usePager, useToast } from "@/components/ui";
 import { deletePack, savePack, savePlan, savePracticeSettings, setPointRate } from "@/app/admin/pricing/actions";
 import { Icon, Pill } from "./bits";
 
@@ -423,12 +423,8 @@ function PlanDrawer({ plan, onClose }: { plan: PlanRow | null; onClose: () => vo
         <section className="ap-sec">
           <h3 className="ad-sec">Price</h3>
           <div className="ap-grid3">
-            <Field label="Currency">
-              <select value={currency} onChange={(e) => setCurrency(e.target.value as Cur)}>
-                {CURRENCIES.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </select>
+            <Field group label="Currency">
+              <Select label="Currency" fullWidth value={currency} onChange={(v) => setCurrency(v as Cur)} options={CURRENCIES.map((c) => ({ value: c, label: c }))} />
             </Field>
             <Field label="Monthly">
               <input type="number" min={0} step="0.01" value={monthly} placeholder="Custom" onChange={(e) => setMonthly(e.target.value)} />
@@ -469,11 +465,17 @@ function PlanDrawer({ plan, onClose }: { plan: PlanRow | null; onClose: () => vo
           </div>
         </section>
         <section style={{ borderTop: "1px solid var(--line)", paddingTop: 8, display: "flex", flexDirection: "column", gap: 4 }}>
-          <Field label="Status">
-            <select value={status} onChange={(e) => setStatus(e.target.value as "live" | "draft")}>
-              <option value="live">Live</option>
-              <option value="draft">Draft</option>
-            </select>
+          <Field group label="Status">
+            <Select
+              label="Status"
+              fullWidth
+              value={status}
+              onChange={(v) => setStatus(v as "live" | "draft")}
+              options={[
+                { value: "live", label: "Live" },
+                { value: "draft", label: "Draft" },
+              ]}
+            />
           </Field>
           <label className="ad-sw">
             Show on pricing page
@@ -550,12 +552,8 @@ function PackDrawer({ pack, onClose }: { pack: PackRow | null; onClose: () => vo
         <section className="ap-sec">
           <h3 className="ad-sec">Price</h3>
           <div className="ap-grid">
-            <Field label="Currency">
-              <select value={currency} onChange={(e) => setCurrency(e.target.value as Cur)}>
-                {CURRENCIES.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </select>
+            <Field group label="Currency">
+              <Select label="Currency" fullWidth value={currency} onChange={(v) => setCurrency(v as Cur)} options={CURRENCIES.map((c) => ({ value: c, label: c }))} />
             </Field>
             <Field label="Price">
               <input type="number" min={0} step="0.01" value={priceV} onChange={(e) => (setPrice(e.target.value), setErr(""))} />

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { Modal, useConfirm, useToast } from "@/components/ui";
+import { Modal, Select, useConfirm, useToast } from "@/components/ui";
 import { markHired, rejectApplication } from "@/lib/employer/actions/pipeline";
 import { createShare, revokeShare, type ShareInfo } from "@/lib/employer/actions/reports";
 import { BAND_PILL, bandOf, initials, longDate, shortDate } from "@/lib/employer/format";
@@ -424,14 +424,20 @@ function ShareModal({ reportId, candidateName, share, setShare, onClose }: { rep
                 </ul>
               </div>
             </div>
-            <label className="tl-label" style={{ paddingTop: 12, borderTop: "1px solid var(--line)" }}>
+            <div className="tl-label" style={{ paddingTop: 12, borderTop: "1px solid var(--line)" }}>
               Link expires
-              <select value={days} onChange={(e) => setDays(Number(e.target.value) as 7 | 14 | 30)}>
-                <option value={7}>7 days</option>
-                <option value={14}>14 days</option>
-                <option value={30}>30 days</option>
-              </select>
-            </label>
+              <Select
+                label="Link expires"
+                fullWidth
+                value={String(days)}
+                onChange={(v) => setDays(Number(v) as 7 | 14 | 30)}
+                options={[
+                  { value: "7", label: "7 days" },
+                  { value: "14", label: "14 days" },
+                  { value: "30", label: "30 days" },
+                ]}
+              />
+            </div>
             <label className="tl-label">
               Add a personal note (optional)
               <textarea rows={2} value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} style={{ minHeight: 64 }} />

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Drawer, Field, useConfirm, useToast } from "@/components/ui";
+import { Drawer, Field, Select, useConfirm, useToast } from "@/components/ui";
 import { saveAgent } from "@/app/admin/agents/actions";
 import { CONTEXT_LAYERS } from "@/lib/admin/constants";
 import { Icon, Pill } from "./bits";
@@ -192,34 +192,26 @@ function AgentDrawer({ a, providers, onClose }: { a: AgentRow; providers: Provid
           <section role="tabpanel" aria-label="Behaviour" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
               <div style={{ flex: "1 1 160px" }}>
-                <Field label="Provider">
-                  <select
+                <Field group label="Provider">
+                  <Select
+                    label="Provider"
+                    fullWidth
                     value={provider}
-                    onChange={(e) => {
-                      const p = providers.find((x) => x.id === e.target.value);
-                      setProvider(e.target.value);
+                    onChange={(v) => {
+                      const p = providers.find((x) => x.id === v);
+                      setProvider(v);
                       if (p?.models[0]) {
                         setModel(p.models[0]);
                         if (practiceModel) setPracticeModel(p.models[0]);
                       }
                     }}
-                  >
-                    {choices.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                        {p.connected ? "" : " (needs key)"}
-                      </option>
-                    ))}
-                  </select>
+                    options={choices.map((p) => ({ value: p.id, label: `${p.name}${p.connected ? "" : " (needs key)"}` }))}
+                  />
                 </Field>
               </div>
               <div style={{ flex: "1 1 160px" }}>
-                <Field label="Model">
-                  <select value={model} onChange={(e) => setModel(e.target.value)}>
-                    {models.map((m) => (
-                      <option key={m}>{m}</option>
-                    ))}
-                  </select>
+                <Field group label="Model">
+                  <Select label="Model" fullWidth value={model} onChange={setModel} options={models.map((m) => ({ value: m, label: m }))} />
                 </Field>
               </div>
             </div>
@@ -229,13 +221,8 @@ function AgentDrawer({ a, providers, onClose }: { a: AgentRow; providers: Provid
               </span>
             ) : null}
             {a.agent === "interviewer" ? (
-              <Field label="Practice model" help="Used for candidate practice to keep its cost down">
-                <select value={practiceModel} onChange={(e) => setPracticeModel(e.target.value)}>
-                  <option value="">Same as live</option>
-                  {models.map((m) => (
-                    <option key={m}>{m}</option>
-                  ))}
-                </select>
+              <Field group label="Practice model" help="Used for candidate practice to keep its cost down">
+                <Select label="Practice model" fullWidth value={practiceModel} onChange={setPracticeModel} options={[{ value: "", label: "Same as live" }, ...models.map((m) => ({ value: m, label: m }))]} />
               </Field>
             ) : null}
             <Seg label="Tone" value={tone} onChange={setTone} options={[["friendly", "Friendly"], ["neutral", "Neutral"], ["formal", "Formal"]]} />
