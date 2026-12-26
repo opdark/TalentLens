@@ -3,7 +3,7 @@
 -- Next.js server code that checks the signed-in user's role, then uses the service-role client.
 -- RLS is enabled on every table with no policies, so the anon/authenticated keys can read nothing.
 
-create extension if not exists pgcrypto;
+create extension if not exists pgcrypto with schema extensions;
 
 -- ---------- enums ----------
 create type user_role as enum ('candidate', 'employer', 'platform_admin');
@@ -96,7 +96,7 @@ create table org_invites (
   org_id uuid not null references organizations (id) on delete cascade,
   email text not null,
   role member_role not null default 'recruiter',
-  token text unique not null default encode(gen_random_bytes(24), 'hex'),
+  token text unique not null default encode(extensions.gen_random_bytes(24), 'hex'),
   pre_approved boolean not null default false,
   expires_at timestamptz not null default now() + interval '14 days',
   accepted_at timestamptz,
@@ -293,7 +293,7 @@ create table reports (
 create table report_shares (
   id uuid primary key default gen_random_uuid(),
   report_id uuid not null references reports (id) on delete cascade,
-  token text unique not null default encode(gen_random_bytes(18), 'hex'),
+  token text unique not null default encode(extensions.gen_random_bytes(18), 'hex'),
   note text,
   expires_at timestamptz not null,
   revoked_at timestamptz,
