@@ -303,3 +303,42 @@
   flex-wrap: wrap;
   padding-top: 4px;
 }
+.cvTop {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: end;
+}
+.cvField {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.cvTop :global(.tl-combo-btn) {
+  min-height: 40px;
+}
+@media (max-width: 560px) {
+  .cvTop {
+    grid-template-columns: 1fr;
+  }
+}
+.dropCompact .dropZone,
+.dropCompact .dropRow {
+  min-height: 40px;
+  padding: 4px 10px;
+  gap: 8px;
+  border-radius: 10px;
+}
+.dropCompact .dropZone {
+  border-width: 1px;
+}
+.dropCompact .dropIcon {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+}
+.dropCompact .dropName {
+  font-size: 14px;
+  font-weight: 500;
+}

@@ -20,7 +20,7 @@ function check(f: File): string | null {
 }
 
 /** Drop or choose a CV; it uploads straight away (a compact file row shows while uploading). */
-export function CvDrop({ onDone }: { onDone?: (cv: { id: string; file_name: string }) => void }) {
+export function CvDrop({ onDone, compact = false }: { onDone?: (cv: { id: string; file_name: string }) => void; compact?: boolean }) {
   const toast = useToast();
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -76,7 +76,7 @@ export function CvDrop({ onDone }: { onDone?: (cv: { id: string; file_name: stri
   };
 
   return (
-    <div className={s.drop}>
+    <div className={`${s.drop} ${compact ? s.dropCompact : ""}`}>
       <input
         ref={input}
         type="file"
@@ -136,13 +136,16 @@ export function CvDrop({ onDone }: { onDone?: (cv: { id: string; file_name: stri
           </span>
           <span className={s.dropMeta}>
             <span className={s.dropName}>
-              {over ? "Drop to upload" : (
+              {over ? (
+                "Drop to upload"
+              ) : (
                 <>
-                  Drop your CV here or <span className={s.dropLink}>choose a file</span>
+                  {compact ? "Drop it here or " : "Drop your CV here or "}
+                  <span className={s.dropLink}>choose a file</span>
                 </>
               )}
             </span>
-            <span className={s.dropSub}>PDF, Word or text · up to 8 MB</span>
+            {compact ? null : <span className={s.dropSub}>PDF, Word or text · up to 8 MB</span>}
           </span>
         </button>
       )}

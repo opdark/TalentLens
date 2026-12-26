@@ -96,20 +96,26 @@ export function CvCheckForm({
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <div className={`tl-card ${s.cvPanel}`}>
         <div className={s.cvStep}>
-          <h2 className={s.cvLabel}>Job (optional)</h2>
-          <Combobox
-            label={job ? `${job.title} · ${job.org}` : "No job · general check"}
-            placeholder="Search open jobs"
-            options={[{ value: "", label: "No job · general check" }, ...jobs.map((j) => ({ value: j.id, label: `${j.title} · ${j.org}` }))]}
-            value={[jobId]}
-            onChange={(v) => setJobId(v[0] ?? "")}
-            fullWidth
-          />
-          <span className="tl-help">Pick a job to see how well you match it, or leave it empty for a general review.</span>
-        </div>
-
-        <div className={s.cvStep}>
-          <h2 className={s.cvLabel}>Your CV</h2>
+          <div className={s.cvTop}>
+            <div className={s.cvField}>
+              <h2 className={s.cvLabel} id="cv-job-label">
+                Job (optional)
+              </h2>
+              <Combobox
+                label={job ? `${job.title} · ${job.org}` : "General check"}
+                placeholder="Search open jobs"
+                options={[{ value: "", label: "General check" }, ...jobs.map((j) => ({ value: j.id, label: `${j.title} · ${j.org}` }))]}
+                value={[jobId]}
+                onChange={(v) => setJobId(v[0] ?? "")}
+                fullWidth
+              />
+            </div>
+            <div className={s.cvField}>
+              <h2 className={s.cvLabel}>Your CV</h2>
+              <CvDrop compact onDone={(c) => setCvId(c.id)} />
+            </div>
+          </div>
+          <span className="tl-help">Pick a job to see your fit, or leave it for a general review. CV as PDF, Word or text, up to 8 MB.</span>
           {cvs.length ? (
             <div role="radiogroup" aria-label="Your CVs" className={s.cvList}>
               {cvs.map((c) => (
@@ -126,7 +132,6 @@ export function CvCheckForm({
               ))}
             </div>
           ) : null}
-          <CvDrop onDone={(c) => setCvId(c.id)} />
           <div className={s.cvFoot}>
             {short ? (
               <div role="status" style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", flex: 1 }}>
