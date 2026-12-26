@@ -1,28 +1,12 @@
 import Link from "next/link";
 import { LogoMark } from "@/components/ui";
+import { FooterCta } from "./FooterCta";
 import s from "./site.module.css";
 
 export function SiteFooter({ cta = true }: { cta?: boolean }) {
   return (
     <footer>
-      {cta ? (
-        <section className={s.band}>
-          <div className={s.bandIn}>
-            <div className={s.bandText}>
-              <h2>Practise the interview before the interview.</h2>
-              <p>Check your CV against a real job, then rehearse with an Assistant that asks follow-ups the way people do.</p>
-            </div>
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-              <Link className="tl-btn tl-btn-secondary tl-btn-lg" href="/cv-check">
-                Check my CV
-              </Link>
-              <Link className={`tl-btn tl-btn-lg ${s.ghostOnBand}`} href="/for-employers">
-                For employers
-              </Link>
-            </div>
-          </div>
-        </section>
-      ) : null}
+      {cta ? <FooterCta /> : null}
       <section className={s.foot}>
         <div className={s.footIn}>
           <div className={s.footAbout}>

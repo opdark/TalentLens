@@ -41,8 +41,8 @@ export default function ForEmployers() {
             </h1>
             <p className={s.lead}>AI screens every CV and runs the first interview. You make the call.</p>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-              <Link className="tl-btn tl-btn-primary tl-btn-lg" href="/demo">
-                Book a demo
+              <Link className="tl-btn tl-btn-primary tl-btn-lg" href="/employer/sign-up">
+                Start free trial
               </Link>
               <Link className="tl-btn tl-btn-secondary tl-btn-lg" href="/pricing">
                 See pricing
@@ -158,9 +158,6 @@ export default function ForEmployers() {
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <Link className="tl-btn tl-btn-primary tl-btn-lg" href="/demo">
               Book a demo
-            </Link>
-            <Link className="tl-btn tl-btn-secondary tl-btn-lg" href="/employer/sign-up">
-              Start free trial
             </Link>
           </div>
         </div>
