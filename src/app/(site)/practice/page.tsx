@@ -50,7 +50,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
   const profile = await getProfile();
   const candidate = profile?.role === "candidate" ? profile : null;
 
-  const [{ jobs, total }, counts, settings, rate, cvRate, balance, recent, attempts, applied, pasted] = await Promise.all([
+  const [{ jobs, total }, counts, settings, rate, outsideRate, cvRate, balance, recent, attempts, applied, pasted] = await Promise.all([
     listBoardJobs({
       q,
       sectors: sector ? sector.split(",") : [],
@@ -61,6 +61,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
     sectorCounts(),
     getSettings(),
     getPointRate("practice_interview"),
+    getPointRate("practice_interview_external"),
     getPointRate("cv_review"),
     candidate ? getBalance(candidate.id) : null,
     candidate ? listPractice(candidate.id) : [],
@@ -126,8 +127,8 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
               </ol>
             </div>
             <p className={s.cost}>
-              <strong>{rate} pts</strong> per practice · <strong>Free</strong> when you&apos;ve applied and the employer covers it · {allowed} {allowed === 1 ? "try" : "tries"} per
-              role
+              <strong>{rate} pts</strong> per practice ({outsideRate} for jobs from elsewhere) · <strong>Free</strong> when you&apos;ve applied and the employer covers it ·{" "}
+              {allowed} {allowed === 1 ? "try" : "tries"} per role
             </p>
           </div>
           <PracticeArt />
@@ -190,7 +191,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
           <section className={`tl-card ${s.signin}`} aria-label="Sign in">
             <div>
               <h2 className={s.h2}>Sign in to start</h2>
-              <p className={s.small}>New accounts get 80 free points each month after verifying email and phone.</p>
+              <p className={s.small}>New accounts get {settings.candidate_free_points} free points after verifying email and phone.</p>
             </div>
             <div className={s.signinBtns}>
               <Link href={signInHref} className="tl-btn tl-btn-primary">
@@ -301,7 +302,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
           ) : null}
         </section>
         <FeedbackInfographic />
-        <PointsInfographic free={settings.candidate_free_points} practice={rate} cv={cvRate} attempts={allowed} cooldown={settings.practice_cooldown_hours} />
+        <PointsInfographic free={settings.candidate_free_points} practice={rate} outside={outsideRate} cv={cvRate} attempts={allowed} cooldown={settings.practice_cooldown_hours} />
         <AssistantPromises />
       </main>
     </>

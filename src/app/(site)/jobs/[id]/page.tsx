@@ -31,9 +31,15 @@ export default async function JobPage({ params }: Props) {
   const [cvs, app, practice, cvRate] = await Promise.all([
     candidate ? listCvs(candidate.id) : Promise.resolve([]),
     candidate
-      ? db().from("applications").select("id, status").eq("job_id", job.id).eq("candidate_id", candidate.id).maybeSingle().then((r) => r.data)
+      ? db()
+          .from("applications")
+          .select("id, status")
+          .eq("job_id", job.id)
+          .eq("candidate_id", candidate.id)
+          .maybeSingle()
+          .then((r) => r.data)
       : Promise.resolve(null),
-    practiceCost(job.id, candidate?.id ?? null),
+    practiceCost(job, candidate?.id ?? null),
     getPointRate("cv_review"),
   ]);
   const canPractise = job.practice_enabled && !c.closed;

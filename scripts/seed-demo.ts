@@ -213,8 +213,8 @@ async function main() {
   }
   await sb.from("demo_leads").insert({ name: "Abena Darko", email: "abena@sankofa.example", company: "Sankofa Retail", company_size: "51-200", job_title: "HR Manager", preferred_at: iso(2), status: "booked" });
 
-  // Ama gets this month's free points
-  await sb.rpc("grant_monthly_free", { p_user: cand, p_amount: 80 });
+  // Ama gets her one-time welcome points
+  await sb.rpc("grant_welcome_points", { p_user: cand, p_amount: 100 });
   console.log("Seeded. Password for all demo accounts:", PASSWORD);
 }
 

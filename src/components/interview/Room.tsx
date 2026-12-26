@@ -6,7 +6,23 @@ import { LogoMark, Signal, ThemeToggle, useConfirm } from "@/components/ui";
 import type { SessionView } from "@/lib/interview/types";
 import { ClockIcon, ListIcon, PlayIcon, ReplayIcon, TickIcon } from "./icons";
 import { measureRtt, signalLevel } from "./media";
-import { Bubble, CompactStepper, fmt, LOOK, MicPill, Notice, Orb, AwayOverlay, ReconnectOverlay, StateLabel, Stepper, TimerRing, TranscriptDrawer, TransitionStage, type OrbMode } from "./parts";
+import {
+  Bubble,
+  CompactStepper,
+  fmt,
+  LOOK,
+  MicPill,
+  Notice,
+  Orb,
+  AwayOverlay,
+  ReconnectOverlay,
+  StateLabel,
+  Stepper,
+  TimerRing,
+  TranscriptDrawer,
+  TransitionStage,
+  type OrbMode,
+} from "./parts";
 import { useFocusLock } from "./useFocusLock";
 import { useLiveProctor } from "./useLiveProctor";
 import { isConfirmWord, parseChoice, speechSupported, useListener, useSpeaker } from "./voice";
@@ -52,6 +68,37 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
     setOffset(v.serverNow - Date.now());
   }, []);
 
+  // Before the start: wait for the prepared questions (started during the room check), polling the state.
+  const preparing = view.status === "ready" && view.prep !== "ready";
+  const [prepTried, setPrepTried] = useState(false);
+  const [prepSince] = useState(() => Date.now());
+  useEffect(() => {
+    if (!preparing) return;
+    let stopped = false;
+    const hit = async (path: string, post = false) => {
+      try {
+        const r = await fetch(`/api/interview/${view.id}/${path}`, {
+          method: post ? "POST" : "GET",
+          headers: post ? { "Content-Type": "application/json" } : undefined,
+          body: post ? "{}" : undefined,
+          cache: "no-store",
+        });
+        const j = (await r.json().catch(() => null)) as SessionView | null;
+        if (!stopped && r.ok && j) apply(j);
+      } catch {
+        /* offline: the poll retries */
+      }
+    };
+    void hit("prepare", true).finally(() => !stopped && setPrepTried(true));
+    const t = setInterval(() => void hit("state"), 2500);
+    return () => {
+      stopped = true;
+      clearInterval(t);
+    };
+  }, [preparing, view.id, apply]);
+  // If preparing failed or takes too long, let them begin anyway (questions are then written live).
+  const prepWaiting = preparing && !(prepTried && view.prep === "none") && now - prepSince < 120_000;
+
   const call = useCallback(
     async (path: string, body?: Record<string, unknown>): Promise<SessionView | null> => {
       setBusy(true);
@@ -91,7 +138,10 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
   const elapsedSinceFetch = Math.max(0, serverNowEst - view.serverNow);
   const usedNow = cur ? cur.used_ms + (cur.running && !net.offline ? elapsedSinceFetch : 0) : 0;
   const leftMs = cur ? cur.duration_sec * 1000 - usedNow : 0;
-  const totalLeft = view.phases.reduce((n, p) => (p.status === "pending" ? n + p.duration_sec * 1000 : p.position === view.current && p.status === "active" ? n + Math.max(0, leftMs) : n), 0);
+  const totalLeft = view.phases.reduce(
+    (n, p) => (p.status === "pending" ? n + p.duration_sec * 1000 : p.position === view.current && p.status === "active" ? n + Math.max(0, leftMs) : n),
+    0,
+  );
 
   // When the phase clock runs out, let the server close it (it allows a short grace for an answer in flight).
   useEffect(() => {
@@ -166,7 +216,17 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
     spokenKey.current = null;
   }, [away, cancelSpeech]);
   const tr = view.transition;
-  const promptKey = !inProgress ? `s:${view.status}` : tr ? `t:${tr.from}` : prompt.type === "question" ? `q:${view.current}:${prompt.text}` : prompt.type === "mcq" ? `m:${view.current}:${prompt.index}` : prompt.type === "video" ? `v:${view.current}` : "none";
+  const promptKey = !inProgress
+    ? `s:${view.status}`
+    : tr
+      ? `t:${tr.from}`
+      : prompt.type === "question"
+        ? `q:${view.current}:${prompt.text}`
+        : prompt.type === "mcq"
+          ? `m:${view.current}:${prompt.index}`
+          : prompt.type === "video"
+            ? `v:${view.current}`
+            : "none";
 
   const readMcq = useCallback(
     async (p: Extract<SessionView["prompt"], { type: "mcq" }>) => {
@@ -286,7 +346,13 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
           stopReading();
           setPick(c);
           setVoiceNote(null);
-        } else if (reading < 0) setVoiceNote(`Say ${prompt.options.map((_, i) => LETTERS[i]).join(", ").replace(/, ([^,]*)$/, " or $1")}.`);
+        } else if (reading < 0)
+          setVoiceNote(
+            `Say ${prompt.options
+              .map((_, i) => LETTERS[i])
+              .join(", ")
+              .replace(/, ([^,]*)$/, " or $1")}.`,
+          );
       }
     },
   });
@@ -297,7 +363,8 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
     }
   }, [listener.status]);
 
-  const mode: OrbMode = net.offline || away ? "paused" : busy && !speaking ? "thinking" : speaking ? "speaking" : muted && !typing ? "paused" : listener.hearing ? "answering" : "listening";
+  const mode: OrbMode =
+    net.offline || away ? "paused" : busy && !speaking ? "thinking" : speaking ? "speaking" : muted && !typing ? "paused" : listener.hearing ? "answering" : "listening";
 
   const begin = async () => {
     // A click unlocks audio playback in the browser.
@@ -324,7 +391,12 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
   };
 
   const endIt = async () => {
-    const ok = await ask({ title: "End the interview?", body: live ? "Your answers so far will be scored. You can't resume. The employer will see that you ended early." : "Your answers so far will be scored. You can't resume.", confirmLabel: "End interview", danger: true });
+    const ok = await ask({
+      title: "End the interview?",
+      body: live ? "Your answers so far will be scored. You can't resume. The employer will see that you ended early." : "Your answers so far will be scored. You can't resume.",
+      confirmLabel: "End interview",
+      danger: true,
+    });
     if (!ok) return;
     readToken.current++;
     cancelSpeech();
@@ -357,7 +429,8 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
   const turnsHere = view.turns;
   const lastTwo = turnsHere.slice(-2);
   const proctorOk = proctorFace === "ok" || proctorFace === "loading";
-  const boxColor = proctorFace === "ok" ? "var(--ok-ink)" : proctorFace === "two" ? "var(--bad-ink)" : proctorFace === "loading" || proctorFace === "off" ? "var(--muted)" : "var(--warn-ink)";
+  const boxColor =
+    proctorFace === "ok" ? "var(--ok-ink)" : proctorFace === "two" ? "var(--bad-ink)" : proctorFace === "loading" || proctorFace === "off" ? "var(--muted)" : "var(--warn-ink)";
   const boxLabel = { ok: "In focus", two: "Two faces", blur: "Blurred", none: "No face", away: "Look at the screen", loading: "Starting camera", off: "Camera off" }[proctorFace];
 
   const header = (
@@ -379,7 +452,20 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
           </span>
         </span>
         {live ? (
-          <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600, color: proctorOk ? "var(--ok-ink)" : "var(--bad-ink)", background: proctorOk ? "var(--ok-tint)" : "var(--bad-tint)", padding: "6px 10px", borderRadius: 999, whiteSpace: "nowrap" }}>
+          <span
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+              fontSize: 13,
+              fontWeight: 600,
+              color: proctorOk ? "var(--ok-ink)" : "var(--bad-ink)",
+              background: proctorOk ? "var(--ok-tint)" : "var(--bad-tint)",
+              padding: "6px 10px",
+              borderRadius: 999,
+              whiteSpace: "nowrap",
+            }}
+          >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
               <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" />
             </svg>
@@ -423,18 +509,46 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
   const notices = (
     <>
       {proctorNotice ? (
-        <Notice tone={proctorNotice.tone} title={proctorNotice.title} action={<button type="button" className="tl-btn tl-btn-ghost tl-btn-sm" onClick={dismissNotice}>OK</button>}>
+        <Notice
+          tone={proctorNotice.tone}
+          title={proctorNotice.title}
+          action={
+            <button type="button" className="tl-btn tl-btn-ghost tl-btn-sm" onClick={dismissNotice}>
+              OK
+            </button>
+          }
+        >
           {proctorNotice.text}
         </Notice>
       ) : null}
       {weak && !typing ? (
-        <Notice tone="warn" title="Your connection is weak" action={<button type="button" className="tl-btn tl-btn-secondary tl-btn-sm" onClick={() => setTyping(true)}>Switch to text</button>}>
+        <Notice
+          tone="warn"
+          title="Your connection is weak"
+          action={
+            <button type="button" className="tl-btn tl-btn-secondary tl-btn-sm" onClick={() => setTyping(true)}>
+              Switch to text
+            </button>
+          }
+        >
           Voice may lag. Typing works on any connection.
         </Notice>
       ) : null}
       {error ? <Notice tone="bad" title={error} /> : null}
     </>
   );
+
+  // Preparing the session: questions, scenarios and checks are written before the start.
+  if (!started && prepWaiting) {
+    return (
+      <div className="tl-iv">
+        {header}
+        <main id="main" className="tl-iv-main">
+          <PreparingStage phases={view.phases} since={prepSince} now={now} />
+        </main>
+      </div>
+    );
+  }
 
   // Not started in this tab yet: one click to begin (also unlocks audio).
   if (!started && (view.status === "ready" || inProgress)) {
@@ -444,9 +558,11 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
         <main id="main" className="tl-iv-main">
           <section className="tl-card tl-iv-stage" style={{ alignItems: "center", justifyContent: "center", textAlign: "center" }} data-stage="begin">
             <Orb mode="listening" size={140} />
-            <h1 className="tl-h1">{view.status === "ready" ? "Ready when you are" : "Welcome back"}</h1>
+            <h1 className="tl-h1">{view.status === "ready" ? (view.prep === "ready" ? "Your session is ready" : "Ready when you are") : "Welcome back"}</h1>
             <p style={{ margin: 0, fontSize: 15, color: "var(--muted)", maxWidth: 460 }}>
-              {view.status === "ready" ? `${view.phases.length} sections. Answer out loud or type. The Assistant waits until you finish.` : "Your answers are saved. Pick up where you left off."}
+              {view.status === "ready"
+                ? `${view.phases.length} sections. Answer out loud or type. The Assistant waits until you finish.`
+                : "Your answers are saved. Pick up where you left off."}
               {lock.supported ? " It opens in full screen. Stay there until the end." : ""}
             </p>
             <button type="button" className="tl-btn tl-btn-primary tl-btn-lg" onClick={begin} aria-busy={busy} disabled={busy} data-testid="begin">
@@ -461,7 +577,10 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
 
   let body: React.ReactNode;
   if (tr && tr.nextName) {
-    const extras = [tr.nextKind === "mcq" ? `${tr.nextQuestions} questions` : tr.nextKind === "video" ? `${tr.nextQuestions} questions follow` : null, `About ${tr.nextMinutes} min`].filter(Boolean) as string[];
+    const extras = [
+      tr.nextKind === "mcq" ? `${tr.nextQuestions} questions` : tr.nextKind === "video" ? `${tr.nextQuestions} questions follow` : null,
+      `About ${tr.nextMinutes} min`,
+    ].filter(Boolean) as string[];
     body = (
       <TransitionStage
         kind={tr.kind}
@@ -482,7 +601,11 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
   } else if (prompt.type === "mcq") {
     const readingNow = reading >= 0 && speaking;
     body = (
-      <main id="main" style={{ maxWidth: 920, width: "100%", margin: "0 auto", padding: "32px 24px 64px", display: "flex", flexDirection: "column", gap: 20, position: "relative" }} data-stage="mcq">
+      <main
+        id="main"
+        style={{ maxWidth: 920, width: "100%", margin: "0 auto", padding: "32px 24px 64px", display: "flex", flexDirection: "column", gap: 20, position: "relative" }}
+        data-stage="mcq"
+      >
         {notices}
         <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }} className="tl-iv-row-self">
           <TimerRing left={ringLeft} total={MCQ_SECONDS * 1000} running={!!ringStart} />
@@ -502,7 +625,15 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
             <span style={{ fontSize: 14, fontWeight: 600 }}>
               Assistant ·{" "}
               <span style={{ color: readingNow ? "var(--accent)" : "var(--ok-ink)" }}>
-                {readingNow ? (reading === 0 ? "Reading the question" : `Reading option ${LETTERS[reading - 1]}`) : muted || typing ? "Waiting" : listener.hearing ? "Hearing you" : "Listening"}
+                {readingNow
+                  ? reading === 0
+                    ? "Reading the question"
+                    : `Reading option ${LETTERS[reading - 1]}`
+                  : muted || typing
+                    ? "Waiting"
+                    : listener.hearing
+                      ? "Hearing you"
+                      : "Listening"}
               </span>
             </span>
             {listener.interim && !typing ? <span style={{ fontSize: 13, color: "var(--muted)" }}>&ldquo;{listener.interim}&rdquo;</span> : null}
@@ -513,7 +644,20 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
             Replay
           </button>
         </div>
-        <h1 style={{ margin: 0, fontSize: 28, lineHeight: 1.3, letterSpacing: "-0.02em", fontWeight: 600, padding: "6px 10px", marginLeft: -10, borderRadius: 10, background: readingNow && reading === 0 ? "var(--accent-tint)" : "transparent" }} className="tl-iv-mcq-q">
+        <h1
+          style={{
+            margin: 0,
+            fontSize: 28,
+            lineHeight: 1.3,
+            letterSpacing: "-0.02em",
+            fontWeight: 600,
+            padding: "6px 10px",
+            marginLeft: -10,
+            borderRadius: 10,
+            background: readingNow && reading === 0 ? "var(--accent-tint)" : "transparent",
+          }}
+          className="tl-iv-mcq-q"
+        >
           {prompt.question}
         </h1>
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }} role="radiogroup" aria-label="Answer options">
@@ -537,9 +681,38 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
                 }}
                 className="tl-card"
                 data-option={LETTERS[i]}
-                style={{ display: "flex", alignItems: "center", gap: 14, textAlign: "left", border: on ? "2px solid var(--accent)" : rd ? "2px solid var(--accent-line)" : "1px solid var(--line)", background: on || rd ? "var(--accent-tint)" : "var(--surface)", padding: "16px 18px", cursor: "pointer", minHeight: 60, width: "100%", font: "inherit", color: "inherit" }}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 14,
+                  textAlign: "left",
+                  border: on ? "2px solid var(--accent)" : rd ? "2px solid var(--accent-line)" : "1px solid var(--line)",
+                  background: on || rd ? "var(--accent-tint)" : "var(--surface)",
+                  padding: "16px 18px",
+                  cursor: "pointer",
+                  minHeight: 60,
+                  width: "100%",
+                  font: "inherit",
+                  color: "inherit",
+                }}
               >
-                <span style={{ width: 34, height: 34, borderRadius: 9, background: on ? "var(--accent)" : "var(--soft-2)", color: on ? "#FFFFFF" : "var(--ink-2)", fontWeight: 700, fontSize: 15, display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>{LETTERS[i]}</span>
+                <span
+                  style={{
+                    width: 34,
+                    height: 34,
+                    borderRadius: 9,
+                    background: on ? "var(--accent)" : "var(--soft-2)",
+                    color: on ? "#FFFFFF" : "var(--ink-2)",
+                    fontWeight: 700,
+                    fontSize: 15,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    flex: "none",
+                  }}
+                >
+                  {LETTERS[i]}
+                </span>
                 <span style={{ fontSize: 16, color: "var(--ink)", fontWeight: 500, flex: 1 }}>{o}</span>
                 {rd ? (
                   <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600, color: "var(--accent-ink)" }}>
@@ -559,7 +732,21 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
           <div className="tl-card" style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", padding: "14px 16px" }}>
             <TickIcon size={20} />
             <span style={{ fontSize: 15, fontWeight: 600, flex: "1 1 200px" }}>You chose {LETTERS[pick]}</span>
-            <button type="button" onClick={() => setPick(null)} style={{ border: 0, background: "transparent", color: "var(--accent-text)", fontWeight: 600, fontSize: 14, padding: 10, cursor: "pointer", minHeight: 40, fontFamily: "inherit" }}>
+            <button
+              type="button"
+              onClick={() => setPick(null)}
+              style={{
+                border: 0,
+                background: "transparent",
+                color: "var(--accent-text)",
+                fontWeight: 600,
+                fontSize: 14,
+                padding: 10,
+                cursor: "pointer",
+                minHeight: 40,
+                fontFamily: "inherit",
+              }}
+            >
               Change
             </button>
             <button type="button" className="tl-btn tl-btn-primary" onClick={() => submitMcq(pick)} aria-busy={busy} disabled={busy} data-testid="mcq-next">
@@ -574,7 +761,11 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
           </svg>
           {voiceNote ?? (typing ? "Click your answer" : "Click or say your answer")}
           <span style={{ flex: 1 }} />
-          <button type="button" onClick={skip} style={{ border: 0, background: "transparent", color: "var(--muted)", fontSize: 14, fontWeight: 600, cursor: "pointer", padding: 8, fontFamily: "inherit" }}>
+          <button
+            type="button"
+            onClick={skip}
+            style={{ border: 0, background: "transparent", color: "var(--muted)", fontSize: 14, fontWeight: 600, cursor: "pointer", padding: 8, fontFamily: "inherit" }}
+          >
             Skip
           </button>
         </p>
@@ -585,7 +776,11 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
     const progress = videoState.caption < 0 ? 0 : Math.min(100, ((videoState.caption + (videoState.playing ? 0.5 : 0)) / Math.max(1, parts.length)) * 100);
     const caption = videoState.caption >= 0 && videoState.caption < parts.length ? parts[videoState.caption] : null;
     body = (
-      <main id="main" style={{ maxWidth: 960, width: "100%", margin: "0 auto", padding: "28px 24px 48px", display: "flex", flexDirection: "column", gap: 16, position: "relative" }} data-stage="video">
+      <main
+        id="main"
+        style={{ maxWidth: 960, width: "100%", margin: "0 auto", padding: "28px 24px 48px", display: "flex", flexDirection: "column", gap: 16, position: "relative" }}
+        data-stage="video"
+      >
         {notices}
         <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }} className="tl-iv-row-self">
@@ -595,12 +790,47 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
           </div>
           <div style={{ background: "var(--band)", borderRadius: 16, overflow: "hidden", display: "flex", flexDirection: "column" }}>
             {prompt.url ? (
-              <video src={prompt.url} controls playsInline style={{ width: "100%", aspectRatio: "16 / 9", background: "#1D2135", display: "block" }} onPlay={() => setVideoState((v) => ({ ...v, plays: v.plays + 1 }))} />
+              <video
+                src={prompt.url}
+                controls
+                playsInline
+                style={{ width: "100%", aspectRatio: "16 / 9", background: "#1D2135", display: "block" }}
+                onPlay={() => setVideoState((v) => ({ ...v, plays: v.plays + 1 }))}
+              />
             ) : (
               <>
-                <div style={{ position: "relative", width: "100%", aspectRatio: "16 / 9", background: "#252A42", color: "#C7CAD6", display: "flex", alignItems: "center", justifyContent: "center", padding: "24px 48px", textAlign: "center" }}>
+                <div
+                  style={{
+                    position: "relative",
+                    width: "100%",
+                    aspectRatio: "16 / 9",
+                    background: "#252A42",
+                    color: "#C7CAD6",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    padding: "24px 48px",
+                    textAlign: "center",
+                  }}
+                >
                   {!videoState.playing && videoState.plays === 0 ? (
-                    <button type="button" aria-label="Play scenario" onClick={playScenario} style={{ width: 76, height: 76, borderRadius: "50%", border: 0, background: "#FFFFFF", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }} data-testid="play-scenario">
+                    <button
+                      type="button"
+                      aria-label="Play scenario"
+                      onClick={playScenario}
+                      style={{
+                        width: 76,
+                        height: 76,
+                        borderRadius: "50%",
+                        border: 0,
+                        background: "#FFFFFF",
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                      }}
+                      data-testid="play-scenario"
+                    >
                       <PlayIcon color="#0F1222" />
                     </button>
                   ) : !captions || !caption ? (
@@ -608,7 +838,20 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
                   ) : null}
                   {captions && caption ? (
                     <div style={{ position: "absolute", left: 0, right: 0, bottom: 16, display: "flex", justifyContent: "center", padding: "0 24px" }}>
-                      <span style={{ background: "rgba(15,18,34,0.85)", color: "#FFFFFF", fontSize: 16, lineHeight: 1.45, padding: "8px 14px", borderRadius: 8, maxWidth: 760, textAlign: "center" }}>{caption}</span>
+                      <span
+                        style={{
+                          background: "rgba(15,18,34,0.85)",
+                          color: "#FFFFFF",
+                          fontSize: 16,
+                          lineHeight: 1.45,
+                          padding: "8px 14px",
+                          borderRadius: 8,
+                          maxWidth: 760,
+                          textAlign: "center",
+                        }}
+                      >
+                        {caption}
+                      </span>
                     </div>
                   ) : null}
                 </div>
@@ -625,7 +868,12 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
                   <button type="button" onClick={() => setCaptions((c) => !c)} aria-pressed={captions} className="tl-btn tl-btn-secondary tl-btn-sm">
                     Captions {captions ? "on" : "off"}
                   </button>
-                  <button type="button" className="tl-btn tl-btn-secondary tl-btn-sm" onClick={playScenario} disabled={videoState.playing || videoState.plays === 0 || videoState.plays >= 2}>
+                  <button
+                    type="button"
+                    className="tl-btn tl-btn-secondary tl-btn-sm"
+                    onClick={playScenario}
+                    disabled={videoState.playing || videoState.plays === 0 || videoState.plays >= 2}
+                  >
                     Replay ({Math.max(0, 2 - Math.max(1, videoState.plays))} left)
                   </button>
                 </div>
@@ -654,7 +902,8 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
     );
   } else {
     const q = prompt.type === "question" ? prompt : null;
-    const sub = q ? (q.followUp > 0 ? `Follow-up ${q.followUp} of ${q.followUpTotal}` : q.qTotal > 1 ? `Question ${q.q + 1} of ${q.qTotal}` : null) : null;
+    // The interviewer may stop a section early once it has enough evidence, so no "of N".
+    const sub = q ? (q.followUp > 0 ? "Follow-up" : `Question ${q.q + 1}`) : null;
     body = (
       <main id="main" className="tl-iv-main" data-stage="conversation">
         {notices}
@@ -692,7 +941,15 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
               <label htmlFor="tl-answer" style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-2)" }}>
                 Your answer
               </label>
-              <textarea id="tl-answer" rows={4} placeholder="Type your answer" value={draft} onChange={(e) => setDraft(e.target.value)} onFocus={() => speaking && cancelSpeech()} data-testid="answer" />
+              <textarea
+                id="tl-answer"
+                rows={4}
+                placeholder="Type your answer"
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onFocus={() => speaking && cancelSpeech()}
+                data-testid="answer"
+              />
               <button type="submit" className="tl-btn tl-btn-primary" style={{ alignSelf: "flex-end" }} aria-busy={busy} disabled={busy || !draft.trim()} data-testid="send">
                 Send answer
               </button>
@@ -733,7 +990,9 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
               Skip
             </button>
           </div>
-          {hint ? <p style={{ margin: 0, textAlign: "center", fontSize: 14, color: "var(--ink-2)" }}>Pick one real example. Say the situation, what you did, and the result.</p> : null}
+          {hint ? (
+            <p style={{ margin: 0, textAlign: "center", fontSize: 14, color: "var(--ink-2)" }}>Pick one real example. Say the situation, what you did, and the result.</p>
+          ) : null}
         </section>
       </main>
     );
@@ -742,13 +1001,81 @@ export function Room({ initial, textMode }: { initial: SessionView; textMode: bo
   return (
     <div className="tl-iv" style={{ position: "relative" }}>
       {header}
-      <div style={{ position: "relative", flex: 1, display: "flex", flexDirection: "column" }}>
-        {body}
-      </div>
+      <div style={{ position: "relative", flex: 1, display: "flex", flexDirection: "column" }}>{body}</div>
       <TranscriptDrawer open={showTranscript} onClose={() => setShowTranscript(false)} turns={turnsHere} name={view.candidateName} />
       {net.offline && inProgress ? <ReconnectOverlay /> : null}
       {away && !net.offline && inProgress ? <AwayOverlay reason={away} live={live} canFullscreen={lock.supported} onReturn={() => void lock.enter()} /> : null}
       {ask.element}
     </div>
+  );
+}
+
+const PREP_STEPS = ["Reading the job", "Studying the company", "Writing your questions", "Setting up the knowledge check", "Preparing the scenario"];
+
+/** "Preparing your session": an animated checklist while the questions are written. */
+function PreparingStage({ phases, since, now }: { phases: SessionView["phases"]; since: number; now: number }) {
+  const steps = PREP_STEPS.filter((st) =>
+    st.includes("knowledge") ? phases.some((p) => p.kind === "mcq") : st.includes("scenario") ? phases.some((p) => p.kind === "video") : true,
+  );
+  // Steps tick on a gentle clock; the last one stays active until the work is done.
+  const at = Math.min(steps.length - 1, Math.floor((now - since) / 3500));
+  return (
+    <section
+      className="tl-card tl-iv-stage"
+      style={{ alignItems: "center", justifyContent: "center", textAlign: "center" }}
+      data-stage="preparing"
+      role="status"
+      aria-live="polite"
+    >
+      <Orb mode="thinking" size={140} />
+      <h1 className="tl-h1">Preparing your session</h1>
+      <p style={{ margin: 0, fontSize: 15, color: "var(--muted)", maxWidth: 460 }}>
+        The Assistant is getting your interview ready, so it runs without waiting. This usually takes under a minute.
+      </p>
+      <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 10, textAlign: "left", minWidth: 240 }}>
+        {steps.map((label, i) => {
+          const state = i < at ? "done" : i === at ? "active" : "todo";
+          return (
+            <li
+              key={label}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                fontSize: 15,
+                color: state === "todo" ? "var(--muted)" : "var(--ink)",
+                fontWeight: state === "active" ? 600 : 400,
+              }}
+            >
+              <span
+                aria-hidden="true"
+                style={{
+                  width: 20,
+                  height: 20,
+                  borderRadius: 10,
+                  flex: "none",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  background: state === "done" ? "var(--ok-tint)" : "transparent",
+                  color: "var(--ok-ink)",
+                  border: state === "done" ? "0" : `2px solid ${state === "active" ? "var(--accent)" : "var(--line-strong)"}`,
+                  borderTopColor: state === "active" ? "transparent" : undefined,
+                  animation: state === "active" ? "tl-spin 0.9s linear infinite" : undefined,
+                }}
+              >
+                {state === "done" ? (
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M5 12l5 5L20 7" />
+                  </svg>
+                ) : null}
+              </span>
+              {label}
+              <span className="tl-sr-only">{state === "done" ? " (done)" : state === "active" ? " (in progress)" : ""}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
   );
 }

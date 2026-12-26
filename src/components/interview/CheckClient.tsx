@@ -20,7 +20,26 @@ type Row = { key: string; name: string; tone: Tone; status: string; detail: stri
 
 type Face = { state: "loading" | "ok" | "none" | "many" | "blur" | "error" | "off"; faces: number };
 
-export function CheckClient({ sessionId, live, verifiedAt, mode, resuming }: { sessionId: string; live: boolean; verifiedAt: string | null; mode: "voice" | "text"; resuming: boolean }) {
+export function CheckClient({
+  sessionId,
+  live,
+  verifiedAt,
+  mode,
+  resuming,
+}: {
+  sessionId: string;
+  live: boolean;
+  verifiedAt: string | null;
+  mode: "voice" | "text";
+  resuming: boolean;
+}) {
+  // Start preparing the interview (questions, scenarios) while the candidate does the checks.
+  useEffect(() => {
+    if (resuming) return;
+    void fetch(`/api/interview/${sessionId}/prepare`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}", cache: "no-store", keepalive: true }).catch(
+      () => {},
+    );
+  }, [sessionId, resuming]);
   const router = useRouter();
   const mic = useMicMeter();
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -120,7 +139,15 @@ export function CheckClient({ sessionId, live, verifiedAt, mode, resuming }: { s
     rows.push(
       screen === "extended"
         ? { key: "screen", name: "Single screen", tone: "bad", status: "Failed", detail: "Disconnect the extra screen to continue", retry: true, required: true }
-        : { key: "screen", name: "Single screen", tone: screen === "single" ? "ok" : "info", status: screen === "single" ? "Passed" : "Checking", detail: "One display", retry: true, required: true },
+        : {
+            key: "screen",
+            name: "Single screen",
+            tone: screen === "single" ? "ok" : "info",
+            status: screen === "single" ? "Passed" : "Checking",
+            detail: "One display",
+            retry: true,
+            required: true,
+          },
       { key: "fs", name: "Fullscreen", tone: "info", status: "On start", detail: "Turns on when you start.", required: false },
     );
   }
@@ -137,7 +164,16 @@ export function CheckClient({ sessionId, live, verifiedAt, mode, resuming }: { s
     const [tone, status, detail] = faceRow[face.state];
     rows.push({ key: "face", name: "Face check", tone, status, detail, camera: true, retry: true, required: true });
   } else {
-    rows.push({ key: "cam", name: "Camera", tone: cam === "on" ? "ok" : cam === "asking" ? "info" : "info", status: cam === "on" ? "Working" : cam === "asking" ? "Checking" : "Off", detail: cam === "on" ? "Shows your video and a nudge if you look away. Never recorded." : "Optional for practice.", camera: true, retry: true, required: false });
+    rows.push({
+      key: "cam",
+      name: "Camera",
+      tone: cam === "on" ? "ok" : cam === "asking" ? "info" : "info",
+      status: cam === "on" ? "Working" : cam === "asking" ? "Checking" : "Off",
+      detail: cam === "on" ? "Shows your video and a nudge if you look away. Never recorded." : "Optional for practice.",
+      camera: true,
+      retry: true,
+      required: false,
+    });
   }
   rows.push({
     key: "mic",
@@ -174,7 +210,11 @@ export function CheckClient({ sessionId, live, verifiedAt, mode, resuming }: { s
       name: "Browser",
       tone: ok ? "ok" : browser.media ? "warn" : "bad",
       status: ok ? "Passed" : browser.media ? "Text only" : "Failed",
-      detail: ok ? `${browser.name} · ${browser.device}` : browser.media ? "Voice answers need Chrome or Edge. You can type instead." : "Please use a recent Chrome, Edge or Safari.",
+      detail: ok
+        ? `${browser.name} · ${browser.device}`
+        : browser.media
+          ? "Voice answers need Chrome or Edge. You can type instead."
+          : "Please use a recent Chrome, Edge or Safari.",
       retry: true,
       required: !browser.media,
     });
@@ -221,7 +261,15 @@ export function CheckClient({ sessionId, live, verifiedAt, mode, resuming }: { s
   }
 
   const bars = meterBars(mic.level);
-  const readyNote = !passedAll ? (failing.length === 1 ? "Fix the failed check." : "Fix the failed checks.") : live && !consent && !verified ? "Tick the box." : live && verified ? "Fullscreen starts on click." : "";
+  const readyNote = !passedAll
+    ? failing.length === 1
+      ? "Fix the failed check."
+      : "Fix the failed checks."
+    : live && !consent && !verified
+      ? "Tick the box."
+      : live && verified
+        ? "Fullscreen starts on click."
+        : "";
 
   return (
     <>
@@ -232,7 +280,11 @@ export function CheckClient({ sessionId, live, verifiedAt, mode, resuming }: { s
           {live ? (
             <>
               {" · "}
-              <button type="button" onClick={() => setInfo(true)} style={{ border: 0, background: "transparent", color: "var(--accent-text)", fontWeight: 600, fontSize: 16, cursor: "pointer", padding: 0, fontFamily: "inherit" }}>
+              <button
+                type="button"
+                onClick={() => setInfo(true)}
+                style={{ border: 0, background: "transparent", color: "var(--accent-text)", fontWeight: 600, fontSize: 16, cursor: "pointer", padding: 0, fontFamily: "inherit" }}
+              >
                 What we monitor
               </button>
             </>
@@ -253,7 +305,11 @@ export function CheckClient({ sessionId, live, verifiedAt, mode, resuming }: { s
           {rows.map((c) => {
             const t = TONES[c.tone];
             return (
-              <li key={c.key} data-check={c.key} style={{ display: "flex", gap: 14, alignItems: "flex-start", padding: "16px 20px", borderBottom: "1px solid var(--line)", flexWrap: "wrap" }}>
+              <li
+                key={c.key}
+                data-check={c.key}
+                style={{ display: "flex", gap: 14, alignItems: "flex-start", padding: "16px 20px", borderBottom: "1px solid var(--line)", flexWrap: "wrap" }}
+              >
                 <span style={{ width: 36, height: 36, borderRadius: 10, background: t.tint, display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>
                   <CheckRowIcon path={t.icon} color={t.ink} />
                 </span>
@@ -265,9 +321,38 @@ export function CheckClient({ sessionId, live, verifiedAt, mode, resuming }: { s
                   <span style={{ fontSize: 14, color: "var(--muted)" }}>{c.detail}</span>
                   {c.camera ? (
                     <div style={{ display: "flex", gap: 12, alignItems: "center", marginTop: 6 }}>
-                      <div style={{ position: "relative", width: 96, aspectRatio: "4 / 3", borderRadius: 10, background: "var(--accent-tint)", color: "var(--accent-ink)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 600, overflow: "hidden" }}>
+                      <div
+                        style={{
+                          position: "relative",
+                          width: 96,
+                          aspectRatio: "4 / 3",
+                          borderRadius: 10,
+                          background: "var(--accent-tint)",
+                          color: "var(--accent-ink)",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          fontSize: 12,
+                          fontWeight: 600,
+                          overflow: "hidden",
+                        }}
+                      >
                         {cam !== "on" ? <span>Camera preview</span> : null}
-                        <video ref={videoRef} muted playsInline aria-label="Camera preview" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", transform: "scaleX(-1)", display: cam === "on" ? "block" : "none" }} />
+                        <video
+                          ref={videoRef}
+                          muted
+                          playsInline
+                          aria-label="Camera preview"
+                          style={{
+                            position: "absolute",
+                            inset: 0,
+                            width: "100%",
+                            height: "100%",
+                            objectFit: "cover",
+                            transform: "scaleX(-1)",
+                            display: cam === "on" ? "block" : "none",
+                          }}
+                        />
                       </div>
                     </div>
                   ) : null}
@@ -351,7 +436,10 @@ export function CheckClient({ sessionId, live, verifiedAt, mode, resuming }: { s
           <li>Software installs</li>
         </ul>
         <p style={{ margin: "14px 0 0", fontSize: 13, color: "var(--muted)" }}>
-          Flags go to a person. They never reject you. <Link href="/account" style={{ fontWeight: 600, color: "var(--accent-text)" }}>Need an adjustment?</Link>
+          Flags go to a person. They never reject you.{" "}
+          <Link href="/account" style={{ fontWeight: 600, color: "var(--accent-text)" }}>
+            Need an adjustment?
+          </Link>
         </p>
       </Modal>
     </>

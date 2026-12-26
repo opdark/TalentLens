@@ -144,8 +144,11 @@ export async function listLedger(userId: string): Promise<LedgerRow[]> {
       item = `${r.delta.toLocaleString("en-US")} pts`;
       const p = r.ref_id ? payMap.get(r.ref_id) : null;
       amount = p ? new Intl.NumberFormat("en-US", { style: "currency", currency: p.currency }).format(p.amount_cents / 100) : "Purchased";
+    } else if (r.reason === "welcome_free") {
+      item = "Welcome points";
+      amount = "Free";
     } else if (r.reason === "monthly_free") {
-      item = "Free monthly points";
+      item = "Free points";
       amount = "Free";
     } else if (r.reason === "monthly_reset") {
       item = "Unused free points expired";
@@ -168,9 +171,4 @@ export async function listLedger(userId: string): Promise<LedgerRow[]> {
     out.push(row);
   }
   return out;
-}
-
-/** First day of next month (UTC), when free points reset. */
-export function nextReset(now = new Date()): Date {
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
 }

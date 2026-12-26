@@ -61,7 +61,7 @@ export async function buildContext(l: Loaded, p: PhaseRow, summary: string): Pro
     `Current section: ${p.name} (${p.kind}).`,
     `Competency: ${p.competency}`,
     `Difficulty: ${LEVEL_LABEL[level]}.`,
-    `Plan: ${p.question_count} main question(s), up to ${p.follow_ups} follow-up(s) each.`,
+    `Plan: up to ${p.question_count} main question(s) and up to ${p.follow_ups} follow-up(s) on each. These are limits, not targets: as an expert, ask only what you need to judge the candidate's level for this competency.`,
     p.rubric.length ? `Rubric:\n${p.rubric.map((r) => `${r.score} ${r.label}: ${r.descriptor}`).join("\n")}` : "",
   ]
     .filter(Boolean)
@@ -136,6 +136,151 @@ export async function nextUtterance(o: {
         : mockQuestion({ job: mockJob(l), orgName: l.org.name, phase, q: o.q, firstName: l.candidate.firstName, seed: l.session.id, first: !!o.first, brief: o.brief }),
   });
   return clean(res.text);
+}
+
+/**
+ * The question pool for the whole interview, written before it starts (one call): for each
+ * conversation or video phase, up to question_count main questions, best first. The first question
+ * of the first phase greets the candidate; the first of later phases opens the section in a sentence.
+ */
+export async function planQuestions(l: Loaded, briefs: Record<string, string>): Promise<Record<string, string[]>> {
+  const phases = l.phases.filter((p) => p.kind !== "mcq");
+  if (!phases.length) return {};
+  const first = l.phases[0];
+  const mockPlan = () =>
+    Object.fromEntries(
+      phases.map((p) => [
+        String(p.position),
+        Array.from({ length: Math.max(1, p.question_count) }, (_, q) =>
+          mockQuestion({
+            job: mockJob(l),
+            orgName: l.org.name,
+            phase: p,
+            q,
+            firstName: l.candidate.firstName,
+            seed: l.session.id,
+            first: p.position === first.position && q === 0,
+            brief: briefs[String(p.position)],
+          }),
+        ),
+      ]),
+    );
+  const spec = phases.map((p) => ({
+    position: p.position,
+    section: p.name,
+    kind: p.kind,
+    competency: p.competency,
+    difficulty: LEVEL_LABEL[levelFor(l, p)],
+    max_questions: p.question_count,
+    minutes: Math.round(p.duration_sec / 60),
+    ...(briefs[String(p.position)] ? { scenario_watched: briefs[String(p.position)] } : {}),
+  }));
+  const res = await chat<{ phases: { position: number; questions: string[] }[] }>({
+    agent: "interviewer",
+    purpose: "interviewer.plan",
+    practice: l.session.kind === "practice",
+    ctx: usageCtx(l),
+    json: true,
+    maxTokens: 2600,
+    messages: [
+      ...(await buildContext(l, phases[0], "")).filter((m, i) => i !== 3),
+      {
+        role: "user",
+        content: [
+          "[Instruction] Write the main questions for each section below, before the interview starts. Best and most revealing first; later ones go deeper or cover other parts of the competency, so the interviewer can stop early once the level is clear.",
+          "Each question is what you will say out loud: one question, under 40 words, plain words, specific to this company, role and the candidate's CV where it helps. Match the difficulty.",
+          `The very first question of section ${first.position} starts by greeting ${l.candidate.firstName} by first name and saying you are the TalentLens Assistant for the ${l.job.title} interview at ${l.org.name}. The first question of every other section starts with one short sentence that opens the section.`,
+          "For a video section, questions are about the scenario the candidate just watched.",
+          'Return JSON: {"phases":[{"position":0,"questions":["..."]}]}',
+          `Sections: ${JSON.stringify(spec)}`,
+        ].join("\n"),
+      },
+    ],
+    mock: () => ({ phases: Object.entries(mockPlan()).map(([k, v]) => ({ position: Number(k), questions: v })) }),
+  });
+  const out: Record<string, string[]> = {};
+  const fallback = mockPlan();
+  for (const p of phases) {
+    const got = (res.data?.phases ?? []).find((x) => Number(x?.position) === p.position)?.questions;
+    const list = (Array.isArray(got) ? got : [])
+      .map((q) => clean(String(q ?? "")))
+      .filter((q) => q.length > 8)
+      .slice(0, Math.max(1, p.question_count));
+    out[String(p.position)] = list.length ? list : fallback[String(p.position)];
+  }
+  return out;
+}
+
+export type Decision = { action: "follow_up" | "next" | "end"; say: string };
+
+/**
+ * After each answer, the expert interviewer decides: probe (follow-up), move to another planned
+ * question (adapted to what it heard), or end the section once the level is clear or time is short.
+ * One call; the server enforces the limits.
+ */
+export async function decideNext(o: {
+  l: Loaded;
+  phase: PhaseRow;
+  turns: Turn[];
+  summary: string;
+  lastAnswer: string;
+  asked: number;
+  followUps: number;
+  remaining: string[];
+  secondsLeft: number;
+  brief?: string | null;
+  /** What the server allows: a follow-up (limit not reached) and/or another main question. */
+  canFollow: boolean;
+  moreMain: boolean;
+}): Promise<Decision> {
+  const { l, phase } = o;
+  // Offline/mock: the old fixed rules (probe once on a real answer, then the next planned question).
+  const mockDecision: Decision =
+    o.canFollow && o.followUps === 0 && o.lastAnswer.split(/\s+/).length >= 3
+      ? { action: "follow_up", say: mockFollowUp({ job: mockJob(l), answer: o.lastAnswer, seed: l.session.id, n: o.turns.length }) }
+      : o.moreMain
+        ? {
+            action: "next",
+            say:
+              o.remaining[0] ??
+              mockQuestion({ job: mockJob(l), orgName: l.org.name, phase, q: o.asked, firstName: l.candidate.firstName, seed: l.session.id, first: false, brief: o.brief }),
+          }
+        : { action: "end", say: "Thank you." };
+  const scenario = o.brief ? [{ role: "system" as const, content: `Scenario the candidate watched:\n${o.brief}` }] : [];
+  const res = await chat<Decision>({
+    agent: "interviewer",
+    purpose: "interviewer.next",
+    practice: l.session.kind === "practice",
+    ctx: usageCtx(l),
+    json: true,
+    maxTokens: 260,
+    messages: [
+      ...(await buildContext(l, phase, o.summary)),
+      ...scenario,
+      ...recentTurns(o.turns),
+      {
+        role: "user",
+        content: [
+          "[Instruction] Decide your next move as an expert interviewer whose goal is to judge the candidate's level for this section's competency, not to ask every question.",
+          `So far in this section: ${o.asked} main question(s) asked, ${o.followUps} follow-up(s) on the current one (limit ${phase.follow_ups}). About ${Math.max(0, Math.round(o.secondsLeft))} seconds left in this section.`,
+          o.remaining.length ? `Planned questions not asked yet (use or adapt one for "next"):\n- ${o.remaining.join("\n- ")}` : "No planned questions left.",
+          '- "follow_up": the answer is vague, shallow or claims something worth checking: probe for specifics (what they did, why, the result).',
+          '- "next": you understood this part: briefly acknowledge in a few words, then ask a planned question, harder or easier to match what you heard.',
+          '- "end": you have enough evidence for this section, or there isn\'t time for another full answer: thank them in one short sentence.',
+          'Return JSON {"action":"follow_up"|"next"|"end","say":"what you will say out loud"}',
+        ].join("\n"),
+      },
+    ],
+    mock: () => mockDecision,
+  });
+  const d = res.data;
+  let action = d && ["follow_up", "next", "end"].includes(d.action) ? d.action : mockDecision.action;
+  let say = d && typeof d.say === "string" && d.say.trim() ? clean(d.say) : mockDecision.say;
+  // The limits hold whatever the model chose.
+  if (action === "follow_up" && !o.canFollow) action = o.moreMain ? "next" : "end";
+  if (action === "next" && !o.moreMain) action = "end";
+  if (action === "next" && say === mockDecision.say && mockDecision.action !== "next") say = o.remaining[0] ?? say;
+  return { action, say };
 }
 
 function clean(s: string): string {

@@ -7,11 +7,11 @@ import type { LedgerRow } from "@/lib/candidate/account";
 import { confirmPaymentAction } from "@/app/account/actions";
 import { PhoneVerify } from "./PhoneVerify";
 import { PointsBalance, type CreditView } from "./BuyCredit";
+import { RATE_LABEL } from "@/lib/rates";
 import s from "./candidate.module.css";
 
 export type PointsView = {
   credit: CreditView;
-  resetsOn: string;
   emailVerified: boolean;
   phoneVerified: boolean;
   phone: string;
@@ -20,8 +20,6 @@ export type PointsView = {
   ledger: LedgerRow[];
   paid: string | null;
 };
-
-const RATE_LABEL: Record<string, string> = { cv_review: "CV review", practice_interview: "Practice interview" };
 
 export function PointsTab({ v }: { v: PointsView }) {
   const toast = useToast();
@@ -61,18 +59,14 @@ export function PointsTab({ v }: { v: PointsView }) {
         </div>
         <div style={{ padding: "16px 0", borderBottom: "1px solid var(--line)" }}>
           <PointsBalance v={v.credit}>
-            {v.phoneVerified ? (
-              <span className="tl-help">Free points reset {v.resetsOn}</span>
-            ) : (
-              <span style={{ fontSize: 13, fontWeight: 600, color: "var(--warn-ink)" }}>Verify your phone to get {v.freePoints} free points</span>
-            )}
+            {v.phoneVerified ? null : <span style={{ fontSize: 13, fontWeight: 600, color: "var(--warn-ink)" }}>Verify your phone to get {v.freePoints} free points</span>}
           </PointsBalance>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: "6px 16px", flexWrap: "wrap", paddingTop: 14, fontSize: 13, color: "var(--muted)" }}>
           <span style={{ fontWeight: 600, color: "var(--ink-2)" }}>What things cost</span>
           {v.rates.map((r) => (
             <span key={r.action}>
-              {RATE_LABEL[r.action] ?? r.action} <strong style={{ color: "var(--ink)" }}>{r.points} pts</strong>
+              {RATE_LABEL[r.action as keyof typeof RATE_LABEL] ?? r.action} <strong style={{ color: "var(--ink)" }}>{r.points} pts</strong>
             </span>
           ))}
         </div>

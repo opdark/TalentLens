@@ -4,13 +4,13 @@ import { db } from "@/lib/supabase/server";
 import { HttpError } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
 import { emit } from "@/lib/automation";
-import { generateMcqs, nextUtterance, summarize, type Turn } from "@/lib/ai/agents/interviewer";
+import { decideNext, generateMcqs, nextUtterance, planQuestions, summarize, type Turn } from "@/lib/ai/agents/interviewer";
 import { evaluatePhase, type Evaluation } from "@/lib/ai/agents/evaluator";
 import { writeReport } from "@/lib/ai/agents/reporter";
 import { scenarioFor } from "@/lib/ai/agents/scenario";
 import { loadSession, type Loaded, type PhaseRow } from "./context";
 import { mockClosing, mockTransitionLine } from "./mocks";
-import type { ClientPrompt, PhaseRun, PhaseState, SessionView } from "./types";
+import type { ClientPrompt, PhaseRun, PhaseState, Prep, SessionView } from "./types";
 
 /** Answers that arrive this long after the phase clock ran out are still accepted. */
 const GRACE_MS = 8000;
@@ -38,7 +38,7 @@ export class ConflictError extends HttpError {
 }
 
 const iso = (t = Date.now()) => new Date(t).toISOString();
-const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
 export function usedMs(run: PhaseRun | undefined, at = Date.now()): number {
   if (!run) return 0;
@@ -76,7 +76,9 @@ export async function getTurns(sessionId: string): Promise<(Turn & { id: number 
 }
 
 async function addTurn(l: Loaded, phase: number, role: Turn["role"], content: string, meta: Record<string, unknown> = {}) {
-  await db().from("session_turns").insert({ session_id: l.session.id, phase_position: phase, role, content, meta: meta as never });
+  await db()
+    .from("session_turns")
+    .insert({ session_id: l.session.id, phase_position: phase, role, content, meta: meta as never });
 }
 
 async function summaryText(sessionId: string): Promise<string> {
@@ -85,7 +87,9 @@ async function summaryText(sessionId: string): Promise<string> {
 }
 
 async function proctor(sessionId: string, kind: string, detail: Record<string, unknown>) {
-  await db().from("proctor_events").insert({ session_id: sessionId, kind, detail: detail as never });
+  await db()
+    .from("proctor_events")
+    .insert({ session_id: sessionId, kind, detail: detail as never });
 }
 
 /* ---------- view ---------- */
@@ -96,7 +100,15 @@ export async function viewOf(l: Loaded): Promise<SessionView> {
   const now = Date.now();
   const phases = l.phases.map((p) => {
     const run = st.phases[String(p.position)];
-    return { position: p.position, name: p.name, kind: p.kind, duration_sec: p.duration_sec, status: run?.status ?? "pending", used_ms: usedMs(run, now), running: !!run?.running_since };
+    return {
+      position: p.position,
+      name: p.name,
+      kind: p.kind,
+      duration_sec: p.duration_sec,
+      status: run?.status ?? "pending",
+      used_ms: usedMs(run, now),
+      running: !!run?.running_since,
+    };
   });
   const cur = l.phases.find((p) => p.position === l.session.current_phase);
   const run = cur ? st.phases[String(cur.position)] : undefined;
@@ -143,7 +155,8 @@ export async function viewOf(l: Loaded): Promise<SessionView> {
     serverNow: now,
     proctoringVerified: !!l.session.proctoring_verified_at,
     pauseSeconds: settings.phase_pause_seconds,
-    closing: l.session.status === "completed" ? lastInterviewer?.content ?? null : null,
+    prep: st.prep?.status ?? "none",
+    closing: l.session.status === "completed" ? (lastInterviewer?.content ?? null) : null,
   };
 }
 
@@ -155,18 +168,20 @@ async function beginPhase(l: Loaded, st: PhaseState, p: PhaseRow, first: boolean
   const run: PhaseRun = { status: "active", started_at: iso(), used_ms: 0, running_since: iso(), q: 0, f: 0, answered: 0 };
   const turns = await getTurns(l.session.id);
   const summary = await summaryText(l.session.id);
+  const prep = st.prep?.status === "ready" ? st.prep : null;
+  const key = String(p.position);
   if (p.kind === "mcq") {
-    run.mcq = await generateMcqs(l, p);
+    run.mcq = prep?.mcq[key]?.length ? prep.mcq[key] : await generateMcqs(l, p);
     run.mcq_i = 0;
     run.mcq_answers = [];
     const intro = first ? `Hi ${l.candidate.firstName}, thanks for joining. ` : "";
     await addTurn(l, p.position, "interviewer", `${intro}Question 1 of ${run.mcq.length}. ${run.mcq[0].q}`, { mcq: 0 });
   } else if (p.kind === "video") {
     run.stage = "video";
-    run.brief = await scenarioFor(l, p);
+    run.brief = prep?.briefs[key] || (await scenarioFor(l, p));
     await addTurn(l, p.position, "system", "Scenario shown", {});
   } else {
-    run.prompt = await nextUtterance({ l, phase: p, mode: "open", q: 0, turns, summary, first });
+    run.prompt = prep?.questions[key]?.[0] ?? (await nextUtterance({ l, phase: p, mode: "open", q: 0, turns, summary, first }));
     await addTurn(l, p.position, "interviewer", run.prompt, { q: 0, f: 0 });
   }
   // The clock starts once the first question is ready.
@@ -236,7 +251,13 @@ async function finish(l: Loaded, st: PhaseState, how: "complete" | "ended") {
   }
   st.transition = null;
   const last = l.phases[l.phases.length - 1];
-  await addTurn(l, last?.position ?? 0, "interviewer", how === "ended" ? `Thank you, ${l.candidate.firstName}. The interview has ended. Your answers so far are saved.` : mockClosing(l.candidate.firstName), { closing: true });
+  await addTurn(
+    l,
+    last?.position ?? 0,
+    "interviewer",
+    how === "ended" ? `Thank you, ${l.candidate.firstName}. The interview has ended. Your answers so far are saved.` : mockClosing(l.candidate.firstName),
+    { closing: true },
+  );
   await commit(l, st, { status: "completed", ended_at: iso() });
   after(() => completeSession(l.session.id));
 }
@@ -261,7 +282,16 @@ export async function completeSession(sessionId: string) {
     }
     await emit(
       "interview.completed",
-      { session_id: sessionId, kind: l.session.kind, job_id: l.job.id, job_title: l.job.title, candidate_id: l.candidate.id, application_id: l.session.application_id, report_id: rep.id, overall_score: rep.overall },
+      {
+        session_id: sessionId,
+        kind: l.session.kind,
+        job_id: l.job.id,
+        job_title: l.job.title,
+        candidate_id: l.candidate.id,
+        application_id: l.session.application_id,
+        report_id: rep.id,
+        overall_score: rep.overall,
+      },
       { orgId: l.session.kind === "live" || l.session.sponsored ? l.job.org_id : null },
     );
   } catch (e) {
@@ -300,7 +330,11 @@ export async function sync(l: Loaded, opts: { heartbeat?: boolean } = {}): Promi
   if (!changed) {
     // Heartbeat only: write without bumping the version so in-flight actions are not rejected.
     if (opts.heartbeat === false || !st.v) return;
-    await db().from("interview_sessions").update({ phase_state: st as never }).eq("id", l.session.id).eq("phase_state->>v", String(st.v));
+    await db()
+      .from("interview_sessions")
+      .update({ phase_state: st as never })
+      .eq("id", l.session.id)
+      .eq("phase_state->>v", String(st.v));
     l.session.phase_state = st;
     return;
   }
@@ -327,12 +361,74 @@ function activePhase(l: Loaded, position: number): { p: PhaseRow; run: PhaseRun;
   return { p, run, st };
 }
 
+/** A preparation still "running" after this long is assumed dead and may be redone. */
+const PREP_STALE_MS = 150_000;
+
+/** Questions, MCQs and scenarios for the whole interview, in parallel (scenarios first: video questions use them). */
+async function buildPrep(l: Loaded, startedAt: string): Promise<Prep> {
+  const briefsP = Promise.all(l.phases.filter((p) => p.kind === "video").map(async (p) => [String(p.position), await scenarioFor(l, p)] as const)).then(Object.fromEntries);
+  const mcqP = Promise.all(l.phases.filter((p) => p.kind === "mcq").map(async (p) => [String(p.position), await generateMcqs(l, p)] as const)).then(Object.fromEntries);
+  const questionsP = briefsP.then((b: Record<string, string>) => planQuestions(l, b));
+  const [briefs, mcq, questions] = await Promise.all([briefsP, mcqP, questionsP]);
+  return { status: "ready", started_at: startedAt, done_at: iso(), questions, mcq, briefs };
+}
+
+/**
+ * Prepares the interview before it starts (called when the room check opens and again from the
+ * room). Idempotent: returns at once when ready, or while another request is preparing (callers
+ * poll the state). On failure the preparation is cleared, and phases fall back to live generation.
+ */
+export async function prepare(l: Loaded): Promise<void> {
+  if (l.session.status !== "ready") return;
+  const cur = l.session.phase_state.prep;
+  if (cur?.status === "ready") return;
+  if (cur?.status === "running" && Date.now() - Date.parse(cur.started_at) < PREP_STALE_MS) return;
+  if (!l.phases.length) throw new HttpError(400, "This interview has no sections yet.");
+  const st = clone(l.session.phase_state);
+  const startedAt = iso();
+  st.prep = { status: "running", started_at: startedAt, questions: {}, mcq: {}, briefs: {} };
+  try {
+    await commit(l, st); // claims the work; a concurrent caller gets a conflict
+  } catch (e) {
+    if (e instanceof ConflictError) return;
+    throw e;
+  }
+  let prep: Prep | null = null;
+  try {
+    prep = await buildPrep(l, startedAt);
+  } catch (e) {
+    console.error("prepare failed", e);
+  }
+  // Write onto the latest state (the candidate may have pressed Begin meanwhile).
+  for (let i = 0; i < 3; i++) {
+    const fresh = await loadSession(l.session.id);
+    if (!fresh) return;
+    const nst = clone(fresh.session.phase_state);
+    if (nst.prep?.started_at !== startedAt) return; // someone else took over
+    if (prep) nst.prep = prep;
+    else delete nst.prep;
+    try {
+      await commit(fresh, nst);
+      Object.assign(l, fresh);
+      return;
+    } catch (e) {
+      if (!(e instanceof ConflictError)) throw e;
+    }
+  }
+}
+
 export async function start(l: Loaded) {
   if (l.session.status === "completed" || l.session.status === "abandoned") throw new ConflictError("This interview has finished.");
   if (l.session.status === "in_progress") return;
   if (l.session.kind === "live" && !l.session.proctoring_verified_at) throw new HttpError(403, "Please finish the room check first.");
   const first = l.phases[0];
   if (!first) throw new HttpError(400, "This interview has no sections yet.");
+  // Normally prepared during the room check; if not, prepare now (or fall back to live questions).
+  if (l.session.phase_state.prep?.status !== "ready") {
+    await prepare(l).catch((e) => console.error("prepare at start failed", e));
+    const fresh = await loadSession(l.session.id);
+    if (fresh) Object.assign(l, fresh);
+  }
   const st = clone(l.session.phase_state);
   st.phases = {};
   st.transition = null;
@@ -356,23 +452,44 @@ export async function answer(l: Loaded, o: { position: number; text: string; ski
   run.answered += 1;
   maybeSummarize(l, st, p);
   const s = await getSettings();
-  const moreFollowUps = !o.skip && run.f < p.follow_ups && text.split(/\s+/).length >= 3;
+  const secondsLeft = (p.duration_sec * 1000 - usedMs(run, now)) / 1000;
+  const canFollow = !o.skip && run.f < p.follow_ups;
   const moreMain = run.q + 1 < p.question_count;
-  if (timedOut || (!moreFollowUps && !moreMain)) {
+  // No time for another full answer, or nothing left to ask: close without asking the model.
+  if (timedOut || secondsLeft < 40 || (!canFollow && !moreMain)) {
     const over = closePhase(l, st, p, timedOut ? "timeout" : "complete", s.phase_pause_seconds);
     if (over) return finish(l, st, "complete");
     return commit(l, st);
   }
   const turns = await getTurns(l.session.id);
   const summary = await summaryText(l.session.id);
-  if (moreFollowUps) {
-    run.f += 1;
-    run.prompt = await nextUtterance({ l, phase: p, mode: "follow", q: run.q, turns, summary, lastAnswer: text, brief: run.brief });
-  } else {
+  const pool = st.prep?.questions?.[String(p.position)] ?? [];
+  const d = await decideNext({
+    l,
+    phase: p,
+    turns,
+    summary,
+    lastAnswer: text,
+    asked: run.q + 1,
+    followUps: run.f,
+    remaining: pool.slice(run.q + 1),
+    secondsLeft,
+    brief: run.brief,
+    canFollow,
+    moreMain,
+  });
+  if (d.action === "end") {
+    // The expert has enough evidence for this section: move on and save the time.
+    const over = closePhase(l, st, p, "complete", s.phase_pause_seconds);
+    if (over) return finish(l, st, "complete");
+    return commit(l, st);
+  }
+  if (d.action === "follow_up") run.f += 1;
+  else {
     run.q += 1;
     run.f = 0;
-    run.prompt = await nextUtterance({ l, phase: p, mode: "main", q: run.q, turns, summary, lastAnswer: text, brief: run.brief });
   }
+  run.prompt = d.say;
   await commit(l, st);
   await addTurn(l, p.position, "interviewer", run.prompt, { q: run.q, f: run.f });
 }
@@ -409,7 +526,8 @@ export async function videoDone(l: Loaded, position: number) {
   if (p.kind !== "video" || run.stage !== "video") return;
   run.stage = "questions";
   const turns = await getTurns(l.session.id);
-  run.prompt = await nextUtterance({ l, phase: p, mode: "open", q: 0, turns, summary: await summaryText(l.session.id), brief: run.brief });
+  const planned = st.prep?.status === "ready" ? st.prep.questions[String(p.position)]?.[0] : undefined;
+  run.prompt = planned ?? (await nextUtterance({ l, phase: p, mode: "open", q: 0, turns, summary: await summaryText(l.session.id), brief: run.brief }));
   await commit(l, st);
   await addTurn(l, p.position, "interviewer", run.prompt, { q: 0, f: 0 });
 }

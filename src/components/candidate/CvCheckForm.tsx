@@ -71,7 +71,6 @@ export function CvCheckForm({
   presetCv,
   balance,
   cost,
-  resetsOn,
   phoneVerified,
   freePoints,
 }: {
@@ -81,7 +80,6 @@ export function CvCheckForm({
   presetCv: string | null;
   balance: number;
   cost: number;
-  resetsOn: string;
   phoneVerified: boolean;
   freePoints: number;
 }) {
@@ -153,7 +151,7 @@ export function CvCheckForm({
               <div role="status" style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", flex: 1 }}>
                 <span className="tl-pill tl-pill-warn">Not enough points. You need {cost}.</span>
                 <span style={{ flex: "1 1 140px", fontSize: 13, color: "var(--muted)" }}>
-                  {phoneVerified ? `Free points reset ${resetsOn}` : `Verify your phone to get ${freePoints} free points`}
+                  {phoneVerified ? "Top up to keep going" : `Verify your phone to get ${freePoints} free points`}
                 </span>
                 <Link href="/account?tab=points" className="tl-btn tl-btn-secondary tl-btn-sm">
                   {phoneVerified ? "Top up" : "Verify or top up"}

@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "@/lib/supabase/server";
 import { getPointRate, getSettings } from "@/lib/settings";
 import type { Profile } from "@/lib/auth";
+import type { PointAction } from "@/lib/rates";
 
 export type Balance = { balance: number; free: number; purchased: number };
 
@@ -16,14 +17,16 @@ export function isVerified(p: Profile) {
 }
 
 /**
- * Grants this month's free points if the candidate qualifies (verified when required).
- * Safe to call on every visit: the SQL function grants once per month.
+ * Grants the one-time welcome points if the candidate qualifies (verified when required).
+ * Safe to call on every visit: the SQL function grants at most once per candidate, ever.
+ * Returns true only when this call added the points.
  */
-export async function ensureMonthlyFree(p: Profile) {
-  if (p.role !== "candidate") return;
+export async function ensureWelcomePoints(p: Profile): Promise<boolean> {
+  if (p.role !== "candidate") return false;
   const s = await getSettings();
-  if (s.require_verification && !isVerified(p)) return;
-  await db().rpc("grant_monthly_free", { p_user: p.id, p_amount: s.candidate_free_points });
+  if (s.require_verification && !isVerified(p)) return false;
+  const { data } = await db().rpc("grant_welcome_points", { p_user: p.id, p_amount: s.candidate_free_points });
+  return data === true;
 }
 
 export class InsufficientPointsError extends Error {
@@ -32,10 +35,14 @@ export class InsufficientPointsError extends Error {
   }
 }
 
-/** Spends points atomically. Throws InsufficientPointsError. Returns the new balance. */
-export async function spend(userId: string, action: "cv_review" | "practice_interview", refId: string): Promise<{ spent: number; balance: number }> {
+/**
+ * Spends points atomically at the action's rate. Throws InsufficientPointsError. Returns the new balance.
+ * Both practice rates are recorded as "practice_interview" in the ledger.
+ */
+export async function spend(userId: string, action: PointAction, refId: string): Promise<{ spent: number; balance: number }> {
   const cost = await getPointRate(action);
-  const { data, error } = await db().rpc("spend_points", { p_user: userId, p_amount: cost, p_reason: action, p_ref: refId });
+  const reason = action === "practice_interview_external" ? "practice_interview" : action;
+  const { data, error } = await db().rpc("spend_points", { p_user: userId, p_amount: cost, p_reason: reason, p_ref: refId });
   if (error) {
     if (error.message.includes("insufficient_points")) throw new InsufficientPointsError(cost);
     throw error;

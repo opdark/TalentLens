@@ -1,11 +1,10 @@
 import { requireRole } from "@/lib/auth";
 import { db } from "@/lib/supabase/server";
-import { ensureMonthlyFree, getBalance } from "@/lib/points";
+import { ensureWelcomePoints, getBalance } from "@/lib/points";
 import { getPointRate, getSettings } from "@/lib/settings";
 import type { CreditView } from "@/components/candidate/BuyCredit";
 import { listCvs } from "@/lib/candidate/cvs";
-import { listApplications, listLedger, listPractice, nextReset } from "@/lib/candidate/account";
-import { shortDate } from "@/lib/candidate/format";
+import { listApplications, listLedger, listPractice } from "@/lib/candidate/account";
 import { AccountTabs } from "@/components/candidate/AccountTabs";
 import { ACCOUNT_TABS, type AccountTab } from "@/lib/candidate/tabs";
 import { ApplicationsTab } from "@/components/candidate/ApplicationsTab";
@@ -20,7 +19,7 @@ export const metadata = { title: "My account" };
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ tab?: string; paid?: string }> }) {
   const sp = await searchParams;
   const profile = await requireRole("candidate", "/account");
-  await ensureMonthlyFree(profile);
+  await ensureWelcomePoints(profile);
   const tab: AccountTab = (ACCOUNT_TABS.map((t) => t[0]) as string[]).includes(sp.tab ?? "") ? (sp.tab as AccountTab) : "applications";
   const settings = await getSettings();
 
@@ -63,7 +62,6 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       <PointsTab
         v={{
           credit: cr,
-          resetsOn: shortDate(nextReset()),
           emailVerified: !!profile.email_verified_at,
           phoneVerified: !!profile.phone_verified_at,
           phone: profile.phone ?? "",

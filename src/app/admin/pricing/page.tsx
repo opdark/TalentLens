@@ -1,6 +1,7 @@
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/supabase/server";
 import { getSettings } from "@/lib/settings";
+import { POINT_ACTIONS, RATE_DEFAULTS, type PointAction } from "@/lib/rates";
 import { PricingView, type PlanRow, type PackRow } from "@/components/admin/PricingView";
 
 export const metadata = { title: "Pricing" };
@@ -15,13 +16,13 @@ export default async function AdminPricingPage({ searchParams }: { searchParams:
     sb.from("point_packs").select("*").order("sort"),
     getSettings(),
   ]);
-  const rate = (a: string, d: number) => rates?.find((r) => r.action === a)?.points ?? d;
+  const byAction = Object.fromEntries(POINT_ACTIONS.map((a) => [a, rates?.find((r) => r.action === a)?.points ?? RATE_DEFAULTS[a]])) as Record<PointAction, number>;
   return (
     <PricingView
       initialTab={tab === "candidates" ? "candidates" : "plans"}
       plans={(plans ?? []).map((p) => ({ ...p, limits: (p.limits ?? {}) as PlanRow["limits"] }))}
       packs={(packs ?? []) as PackRow[]}
-      rates={{ cv_review: rate("cv_review", 10), practice_interview: rate("practice_interview", 50) }}
+      rates={byAction}
       pointsPerUsd={Number(settings.points_per_usd)}
       practice={{
         candidate_free_points: settings.candidate_free_points,

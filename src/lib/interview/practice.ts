@@ -5,6 +5,7 @@ import { getBalance } from "@/lib/points";
 import type { Profile } from "@/lib/auth";
 import { displayOrg, type JobRow, type OrgRow } from "./context";
 import { canUseJob, isExternal } from "@/lib/jobsources/access";
+import { practiceAction } from "@/lib/rates";
 
 export type PracticeJob = JobRow & { org: OrgRow };
 
@@ -62,7 +63,7 @@ export function isOpen(job: JobRow): boolean {
 export async function eligibility(profile: Profile, job: PracticeJob): Promise<Eligibility> {
   const [settings, cost, bal, { data: rows }] = await Promise.all([
     getSettings(),
-    getPointRate("practice_interview"),
+    getPointRate(practiceAction(job.source)),
     getBalance(profile.id),
     db()
       .from("interview_sessions")

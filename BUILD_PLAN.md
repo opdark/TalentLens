@@ -38,9 +38,9 @@ Demo accounts (password `TalentLens!2026`):
 2. **AI** goes only through `chat()` in `src/lib/ai/gateway.ts`.
    - Always pass `purpose`, `ctx` (`orgId`/`userId`/`sessionId`) for cost tracking, and a `mock` that returns realistic output for local dev.
    - Put stable context first in `messages` (platform rules → company → job pack), then the changing parts, so providers can cache the prefix.
-3. **Points.** Use `spend()` in `src/lib/points.ts` (atomic) for CV reviews (10 pts) and practice interviews (50 pts).
+3. **Points.** Use `spend()` in `src/lib/points.ts` (atomic) for CV reviews (10 pts) and practice interviews (50 pts on TalentLens jobs, 70 on outside jobs).
    - Employer-sponsored practice is free to the candidate (`interview_sessions.sponsored=true`).
-   - Call `ensureMonthlyFree(profile)` when a candidate opens their account or points.
+   - Call `ensureWelcomePoints(profile)` when a candidate opens their account or points (grants once, ever).
    - Refund with `refund()` if the AI call fails after spending.
 4. **Secrets:** integration secrets and OAuth tokens are encrypted with `encrypt`/`decrypt` in `src/lib/crypto.ts`. Never send them to the browser; show only `mask()`.
 5. **Employers never see technical terms:** no model, token, API, LLM, n8n or provider names in employer- or candidate-facing UI. Plain words: "AI", "interviews left this month".
@@ -148,8 +148,8 @@ Summary; the designs show the details.
 
 ### Candidates
 
-- **Free points:** 80 pts/month after verified email and phone.
-- **Point costs:** CV review 10 pts, practice 50 pts.
+- **Free points:** 100 pts once, after verified email and phone. Nothing expires.
+- **Point costs:** CV review 10 pts, practice 50 pts (70 for outside jobs).
 - **Top-ups:** packs paid through the active payment provider.
 - **Limits:** 2 attempts per job, 24 h cooldown.
 

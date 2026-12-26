@@ -75,7 +75,7 @@ export default async function CvResultPage({ params }: { params: Promise<{ id: s
           .then((r) => !!r.data)
       : Promise.resolve(false),
     listCvs(profile.id),
-    job ? practiceCost(job.id, profile.id) : Promise.resolve(null),
+    job ? practiceCost(job, profile.id) : Promise.resolve(null),
   ]);
   const again = `/cv-check?cv=${row.cv_id}${job ? `&job=${job.id}` : ""}`;
 

@@ -1,7 +1,9 @@
 import "server-only";
 import { db } from "@/lib/supabase/server";
+import { RATE_DEFAULTS, type PointAction } from "@/lib/rates";
 
 export type PlatformSettings = {
+  /** One-time welcome grant, given once per candidate (after verification when required). */
   candidate_free_points: number;
   attempts_per_job: number;
   practice_cooldown_hours: number;
@@ -18,7 +20,7 @@ export type PlatformSettings = {
 };
 
 const DEFAULTS: PlatformSettings = {
-  candidate_free_points: 80,
+  candidate_free_points: 100,
   attempts_per_job: 2,
   practice_cooldown_hours: 24,
   require_verification: true,
@@ -43,7 +45,7 @@ export async function setSetting<K extends keyof PlatformSettings>(key: K, value
     .upsert({ key, value: value as never, updated_at: new Date().toISOString() });
 }
 
-export async function getPointRate(action: "cv_review" | "practice_interview"): Promise<number> {
+export async function getPointRate(action: PointAction): Promise<number> {
   const { data } = await db().from("point_rates").select("points").eq("action", action).maybeSingle();
-  return (data as { points: number } | null)?.points ?? (action === "cv_review" ? 10 : 50);
+  return (data as { points: number } | null)?.points ?? RATE_DEFAULTS[action];
 }

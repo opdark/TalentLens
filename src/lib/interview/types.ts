@@ -35,8 +35,24 @@ export type PhaseRun = {
 
 export type Transition = { from: number; kind: "done" | "timeout"; until: string; line: string };
 
+/**
+ * Everything prepared before the interview starts (while the candidate does the room check):
+ * a pool of main questions per conversation/video phase, the MCQs and the video scenarios.
+ * Server only: never sent to the browser.
+ */
+export type Prep = {
+  status: "running" | "ready";
+  started_at: string;
+  done_at?: string;
+  /** Planned main questions per phase position, best first. The interviewer picks from them. */
+  questions: Record<string, string[]>;
+  mcq: Record<string, McqItem[]>;
+  briefs: Record<string, string>;
+};
+
 export type PhaseState = {
   v: number;
+  prep?: Prep;
   phases: Record<string, PhaseRun>;
   transition: Transition | null;
   heartbeat_at?: string;
@@ -71,12 +87,15 @@ export type SessionView = {
   candidateName: string;
   current: number;
   phases: ClientPhase[];
-  transition: (Transition & { nextName: string | null; nextKind: PhaseKind | null; nextIndex: number; total: number; nextQuestions: number; nextMinutes: number; fromName: string }) | null;
+  transition:
+    (Transition & { nextName: string | null; nextKind: PhaseKind | null; nextIndex: number; total: number; nextQuestions: number; nextMinutes: number; fromName: string }) | null;
   prompt: ClientPrompt;
   turns: ClientTurn[];
   serverNow: number;
   proctoringVerified: boolean;
   pauseSeconds: number;
+  /** Whether the questions are ready (prepared before the start). */
+  prep: "none" | "running" | "ready";
   /** The interviewer's last words once the interview is complete. */
   closing: string | null;
 };

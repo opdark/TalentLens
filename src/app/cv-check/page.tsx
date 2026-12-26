@@ -4,8 +4,6 @@ import { getBalance } from "@/lib/points";
 import { getPointRate, getSettings } from "@/lib/settings";
 import { listCvs } from "@/lib/candidate/cvs";
 import { openJobOptions } from "@/lib/candidate/jobs";
-import { nextReset } from "@/lib/candidate/account";
-import { shortDate } from "@/lib/candidate/format";
 import { CvCheckForm } from "@/components/candidate/CvCheckForm";
 import s from "./cv.module.css";
 
@@ -51,7 +49,6 @@ export default async function CvCheckPage({ searchParams }: { searchParams: Prom
         presetCv={sp.cv ?? null}
         balance={bal.balance}
         cost={cost}
-        resetsOn={shortDate(nextReset())}
         phoneVerified={!!profile.phone_verified_at}
         freePoints={settings.candidate_free_points}
       />

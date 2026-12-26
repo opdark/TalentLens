@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/supabase/server";
 import { getSettings, getPointRate } from "@/lib/settings";
+import { practiceAction } from "@/lib/rates";
 
 /**
  * Practice is sponsored (free to the candidate) when the platform lets employers cover practice
@@ -15,7 +16,9 @@ export async function practiceSponsored(jobId: string, candidateId: string | nul
   return !!data;
 }
 
-export async function practiceCost(jobId: string, candidateId: string | null): Promise<{ sponsored: boolean; points: number }> {
-  const [sponsored, points] = await Promise.all([practiceSponsored(jobId, candidateId), getPointRate("practice_interview")]);
+/** Native jobs use the practice rate; web and pasted jobs use the outside-job rate and are never sponsored. */
+export async function practiceCost(job: { id: string; source?: string | null }, candidateId: string | null): Promise<{ sponsored: boolean; points: number }> {
+  const action = practiceAction(job.source);
+  const [sponsored, points] = await Promise.all([action === "practice_interview" ? practiceSponsored(job.id, candidateId) : false, getPointRate(action)]);
   return { sponsored, points };
 }

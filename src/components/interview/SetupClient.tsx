@@ -7,7 +7,7 @@ import { startPractice } from "@/app/practice/[jobId]/actions";
 import { MicIcon } from "./icons";
 import { useMicMeter } from "./media";
 
-export function SetupClient(p: { jobId: string; orgName: string; sponsored: boolean; cost: number; balance: number; blocked: string | null; resumeId: string | null; resetLabel: string }) {
+export function SetupClient(p: { jobId: string; orgName: string; sponsored: boolean; cost: number; balance: number; blocked: string | null; resumeId: string | null }) {
   const router = useRouter();
   const [mode, setMode] = useState<"voice" | "text">("voice");
   const [out, setOut] = useState(false);
@@ -41,7 +41,14 @@ export function SetupClient(p: { jobId: string; orgName: string; sponsored: bool
           <button type="button" aria-pressed={mode === "voice"} onClick={() => setMode("voice")}>
             Voice
           </button>
-          <button type="button" aria-pressed={mode === "text"} onClick={() => { setMode("text"); mic.stop(); }}>
+          <button
+            type="button"
+            aria-pressed={mode === "text"}
+            onClick={() => {
+              setMode("text");
+              mic.stop();
+            }}
+          >
             Text
           </button>
         </div>
@@ -52,11 +59,28 @@ export function SetupClient(p: { jobId: string; orgName: string; sponsored: bool
           <MicIcon size={18} color="var(--muted)" />
           <div aria-hidden="true" style={{ flex: "1 1 120px", display: "flex", gap: 3, alignItems: "flex-end", height: 18 }}>
             {bars.map((h, i) => (
-              <span key={i} style={{ width: 6, height: mic.state === "on" ? Math.max(4, h * Math.min(1, mic.level * 2.2)) : h, background: mic.state === "on" ? (i < lit ? "var(--accent)" : "var(--accent-line)") : "var(--line-strong)", borderRadius: 2, transition: "height .1s" }} />
+              <span
+                key={i}
+                style={{
+                  width: 6,
+                  height: mic.state === "on" ? Math.max(4, h * Math.min(1, mic.level * 2.2)) : h,
+                  background: mic.state === "on" ? (i < lit ? "var(--accent)" : "var(--accent-line)") : "var(--line-strong)",
+                  borderRadius: 2,
+                  transition: "height .1s",
+                }}
+              />
             ))}
           </div>
           <span role="status" style={{ fontSize: 13, fontWeight: 600, color: mic.state === "blocked" ? "var(--bad-ink)" : mic.heard ? "var(--ok-ink)" : "var(--muted)" }}>
-            {mic.state === "blocked" ? "Mic blocked" : mic.state === "on" ? (mic.heard ? "Mic working" : "Say something") : mic.state === "asking" ? "Allow the mic" : "Mic not tested"}
+            {mic.state === "blocked"
+              ? "Mic blocked"
+              : mic.state === "on"
+                ? mic.heard
+                  ? "Mic working"
+                  : "Say something"
+                : mic.state === "asking"
+                  ? "Allow the mic"
+                  : "Mic not tested"}
           </span>
           <button type="button" className="tl-btn tl-btn-secondary tl-btn-sm" onClick={() => (mic.state === "on" ? mic.stop() : mic.start())}>
             {mic.state === "on" ? "Stop" : "Test"}
@@ -108,7 +132,7 @@ export function SetupClient(p: { jobId: string; orgName: string; sponsored: bool
         }
       >
         <p className="tl-muted" style={{ margin: 0, fontSize: 14 }}>
-          Free points reset {p.resetLabel}
+          Top up to keep going.
         </p>
       </Modal>
     </>

@@ -4,7 +4,7 @@ import { db } from "@/lib/supabase/server";
 import { sha256, safeEqual } from "@/lib/crypto";
 import { sendSms } from "@/lib/sms";
 import { env } from "@/lib/env";
-import { ensureMonthlyFree } from "@/lib/points";
+import { ensureWelcomePoints } from "@/lib/points";
 import type { Profile } from "@/lib/auth";
 import { UserError } from "@/lib/candidate/cvs";
 
@@ -68,14 +68,14 @@ export async function verifyPhoneCode(profile: Profile, code: string): Promise<{
   if (!v || new Date(v.expires_at).getTime() < Date.now()) throw new UserError("This code has expired. Send a new one.");
   if (v.attempts >= MAX_ATTEMPTS) throw new UserError("Too many tries. Send a new code.");
   if (!safeEqual(hashCode(profile.id, v.phone, clean), v.code_hash)) {
-    await db().from("phone_verifications").update({ attempts: v.attempts + 1 }).eq("id", v.id);
+    await db()
+      .from("phone_verifications")
+      .update({ attempts: v.attempts + 1 })
+      .eq("id", v.id);
     throw new UserError("That code is not right. Check it and try again.");
   }
   const now = new Date().toISOString();
   await db().from("phone_verifications").update({ verified_at: now }).eq("id", v.id);
   await db().from("profiles").update({ phone: v.phone, phone_verified_at: now }).eq("id", profile.id);
-  const before = await db().from("points_ledger").select("id", { count: "exact", head: true }).eq("user_id", profile.id).eq("reason", "monthly_free");
-  await ensureMonthlyFree({ ...profile, phone: v.phone, phone_verified_at: now });
-  const after = await db().from("points_ledger").select("id", { count: "exact", head: true }).eq("user_id", profile.id).eq("reason", "monthly_free");
-  return { granted: (after.count ?? 0) > (before.count ?? 0) };
+  return { granted: await ensureWelcomePoints({ ...profile, phone: v.phone, phone_verified_at: now }) };
 }

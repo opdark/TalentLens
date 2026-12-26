@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
 import { InsufficientPointsError, refund, spend } from "@/lib/points";
+import { practiceAction } from "@/lib/rates";
 import { eligibility, getPracticeJob } from "@/lib/interview/practice";
 
 export type StartResult = { ok: true; id: string } | { ok: false; error: string; needPoints?: number };
@@ -25,7 +26,7 @@ export async function startPractice(input: { jobId: string }): Promise<StartResu
   let spent = 0;
   if (!el.sponsored) {
     try {
-      spent = (await spend(profile.id, "practice_interview", id)).spent;
+      spent = (await spend(profile.id, practiceAction(job.source), id)).spent;
     } catch (e) {
       if (e instanceof InsufficientPointsError) return { ok: false, error: e.message, needPoints: e.needed };
       return { ok: false, error: "We couldn't use your points. Please try again." };

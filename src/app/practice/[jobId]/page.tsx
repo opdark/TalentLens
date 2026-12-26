@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth";
-import { ensureMonthlyFree } from "@/lib/points";
+import { ensureWelcomePoints } from "@/lib/points";
 import { db } from "@/lib/supabase/server";
 import { eligibility, getPracticeJob, isOpen } from "@/lib/interview/practice";
 import { PageHeader } from "@/components/interview/PageHeader";
@@ -19,7 +19,7 @@ export default async function PracticeSetupPage({ params }: { params: Promise<{ 
   const profile = await requireRole("candidate", `/practice/${jobId}`);
   const job = await getPracticeJob(jobId, profile.id);
   if (!job) notFound();
-  await ensureMonthlyFree(profile);
+  await ensureWelcomePoints(profile);
   // Outside jobs opened from a CV check get their interview designed in the background; make sure it's ready.
   if (job.source !== "native") await ensurePhases(job.id, profile.id).catch((e) => console.error("[practice] phases", e));
   const [el, { data: phases }] = await Promise.all([
@@ -28,8 +28,6 @@ export default async function PracticeSetupPage({ params }: { params: Promise<{ 
   ]);
   const rows = (phases ?? []) as { position: number; kind: string; name: string; duration_sec: number; question_count: number }[];
   const minutes = Math.max(5, Math.round(rows.reduce((n, p) => n + p.duration_sec, 0) / 60 / 5) * 5);
-  const now = new Date();
-  const reset = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
   return (
     <div className="tl-iv">
@@ -96,7 +94,6 @@ export default async function PracticeSetupPage({ params }: { params: Promise<{ 
           balance={el.balance}
           blocked={el.blocked?.message ?? null}
           resumeId={el.resumeId}
-          resetLabel={reset}
         />
       </main>
     </div>

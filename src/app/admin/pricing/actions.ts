@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/supabase/server";
 import { setSetting } from "@/lib/settings";
+import { RATE_LABEL } from "@/lib/rates";
 import { audit, firstError, type ActionResult } from "@/lib/admin/common";
 
 const money = z.number().min(0, "Prices can't be negative.").max(1_000_000).nullable();
@@ -23,7 +24,12 @@ const planSchema = z.object({
 });
 
 const cents = (v: number | null) => (v == null ? null : Math.round(v * 100));
-const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "plan";
+const slugify = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 40) || "plan";
 
 export async function savePlan(input: z.input<typeof planSchema>): Promise<ActionResult> {
   const admin = await requireAdmin();
@@ -72,7 +78,11 @@ export async function savePlan(input: z.input<typeof planSchema>): Promise<Actio
 const practiceSchema = z.object({
   candidate_free_points: z.number().int().min(0).max(100_000),
   attempts_per_job: z.number().int().min(0).max(100),
-  practice_cooldown_hours: z.number().int().min(0).max(24 * 90),
+  practice_cooldown_hours: z
+    .number()
+    .int()
+    .min(0)
+    .max(24 * 90),
   require_verification: z.boolean(),
   sponsored_practice_uses_employer_plan: z.boolean(),
 });
@@ -87,7 +97,10 @@ export async function savePracticeSettings(input: z.input<typeof practiceSchema>
   return { ok: true, message: "Free plan updated" };
 }
 
-const rateSchema = z.object({ action: z.enum(["cv_review", "practice_interview"]), points: z.number().int("Use whole points.").min(0).max(100_000) });
+const rateSchema = z.object({
+  action: z.enum(["cv_review", "practice_interview", "practice_interview_external"]),
+  points: z.number().int("Use whole points.").min(0).max(100_000),
+});
 
 export async function setPointRate(input: z.input<typeof rateSchema>): Promise<ActionResult> {
   const admin = await requireAdmin();
@@ -97,7 +110,7 @@ export async function setPointRate(input: z.input<typeof rateSchema>): Promise<A
   if (error) return { ok: false, error: "Could not save the rate." };
   await audit(admin.id, "point_rate.update", p.data.action, { points: p.data.points });
   revalidatePath("/admin/pricing");
-  return { ok: true, message: `${p.data.action === "cv_review" ? "CV review" : "Practice interview"} now ${p.data.points} pts` };
+  return { ok: true, message: `${RATE_LABEL[p.data.action]} now ${p.data.points} pts` };
 }
 
 const perUsdSchema = z.number().int("Use whole points.").min(1, "Use at least 1 point.").max(10_000);
@@ -137,7 +150,11 @@ export async function savePack(input: z.input<typeof packSchema>): Promise<Actio
     if (error) return { ok: false, error: "Could not save the pack." };
   } else {
     const { data: last } = await sb.from("point_packs").select("sort").order("sort", { ascending: false }).limit(1).maybeSingle();
-    const { data, error } = await sb.from("point_packs").insert({ ...row, sort: (last?.sort ?? 0) + 1 }).select("id").single();
+    const { data, error } = await sb
+      .from("point_packs")
+      .insert({ ...row, sort: (last?.sort ?? 0) + 1 })
+      .select("id")
+      .single();
     if (error || !data) return { ok: false, error: "Could not create the pack." };
     packId = data.id;
   }

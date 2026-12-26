@@ -5,7 +5,7 @@ Record at 1280×800, light mode, with one switch to dark mode. Sign-ins use the 
 | Time | Screen | Say (short) |
 |---|---|---|
 | 0:00 | Job board `/` | "Hiring starts with a pile of CVs and a slow, uneven first round. TalentLens fixes both sides." Filter Sector → Healthcare, Agriculture. |
-| 0:25 | Job page → Check my fit (Ama) | "Candidates see their fit and exact edits. A check costs 10 points; everyone gets 80 free a month." |
+| 0:25 | Job page → Check my fit (Ama) | "Candidates see their fit and exact edits. A check costs 10 points; everyone gets 100 free when they join." |
 | 0:50 | Practice interview → device check → room | "Practise with an Assistant that is an expert in the field. Mic always on; it never interrupts. Short, plain questions." Answer one question by voice, show the orb. |
 | 1:30 | 15 s transition → spoken MCQ | "Phases lock when done. Multiple-choice is read aloud." |
 | 1:50 | Practice feedback | "Feedback per phase, no levels shown." |

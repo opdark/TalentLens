@@ -1692,7 +1692,7 @@ export type Database = {
       bump_tts_calls: { Args: { p_max: number; p_session: string }; Returns: boolean };
       claim_job_source: { Args: { p_lock_seconds: number; p_min_seconds: number; p_source: string }; Returns: boolean };
       credit_payment: { Args: { p_raw: Json; p_reference: string }; Returns: boolean };
-      grant_monthly_free: { Args: { p_amount: number; p_user: string }; Returns: boolean };
+      grant_welcome_points: { Args: { p_amount: number; p_user: string }; Returns: boolean };
       spend_points: { Args: { p_amount: number; p_reason: string; p_ref: string; p_user: string }; Returns: number };
       spend_today_usd: { Args: Record<PropertyKey, never>; Returns: number };
     };

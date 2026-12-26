@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { Drawer, Field, Modal, Pager, Select, useConfirm, usePager, useToast } from "@/components/ui";
 import { deletePack, savePack, savePlan, savePracticeSettings, setPointRate, setPointsPerUsd } from "@/app/admin/pricing/actions";
 import { Icon, Pill } from "./bits";
+import { RATE_LABEL, type PointAction } from "@/lib/rates";
 
 type Limits = { jobs?: number | null; interviews?: number | null; cv_screens?: number | null; seats?: number | null };
 export type PlanRow = {
@@ -27,12 +28,13 @@ type Practice = {
   require_verification: boolean;
   sponsored_practice_uses_employer_plan: boolean;
 };
-type Rates = { cv_review: number; practice_interview: number };
+type Rates = Record<PointAction, number>;
 
 const CURRENCIES = ["USD", "GHS", "NGN", "KES", "ZAR", "EUR", "GBP"] as const;
 type Cur = (typeof CURRENCIES)[number];
 const SYM: Record<string, string> = { USD: "$", GHS: "GH₵", NGN: "₦", KES: "KSh ", ZAR: "R", EUR: "€", GBP: "£" };
-const price = (cents: number | null, cur: string) => (cents == null ? "Custom" : cents === 0 ? "Free" : `${SYM[cur] ?? cur + " "}${(cents / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}`);
+const price = (cents: number | null, cur: string) =>
+  cents == null ? "Custom" : cents === 0 ? "Free" : `${SYM[cur] ?? cur + " "}${(cents / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 const lim = (n: number | null | undefined) => (n == null ? "Unlimited" : n.toLocaleString("en-US"));
 const pts = (n: number) => `${n.toLocaleString("en-US")} pts`;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -163,8 +165,9 @@ export function PricingView({
                 <tbody>
                   {(
                     [
-                      ["cv_review", "CV review"],
-                      ["practice_interview", "Practice interview"],
+                      ["cv_review", RATE_LABEL.cv_review],
+                      ["practice_interview", RATE_LABEL.practice_interview],
+                      ["practice_interview_external", RATE_LABEL.practice_interview_external],
                     ] as const
                   ).map(([k, label]) => (
                     <tr key={k} className="ad-row-btn" onClick={() => setRate(k)}>
@@ -345,7 +348,7 @@ function PracticeCard({ practice, rates }: { practice: Practice; rates: Rates })
         Free plan
       </h2>
       <div className="ap-grid3">
-        <Field label="Points / month" note={equiv ? `= ${equiv}` : undefined}>
+        <Field label="Welcome points" note={equiv ? `Once · = ${equiv}` : "Once"}>
           <input type="number" min={0} value={points} onChange={(e) => setPoints(e.target.value)} />
         </Field>
         <Field label="Attempts per job">
@@ -360,7 +363,7 @@ function PracticeCard({ practice, rates }: { practice: Practice; rates: Rates })
         <input type="checkbox" role="switch" checked={sponsored} onChange={(e) => setSponsored(e.target.checked)} />
       </label>
       <label className="ad-sw">
-        Require verified email and phone for free points
+        Require verified email and phone for welcome points
         <input type="checkbox" role="switch" checked={verified} onChange={(e) => setVerified(e.target.checked)} />
       </label>
       {err ? <span className="tl-error">{err}</span> : null}
@@ -377,7 +380,7 @@ function PracticeCard({ practice, rates }: { practice: Practice; rates: Rates })
 function RateModal({ action, points, onClose }: { action: keyof Rates; points: number; onClose: () => void }) {
   const { ask, busy, err, setErr, run } = useSaver();
   const [v, setV] = useState(String(points));
-  const label = action === "cv_review" ? "CV review" : "Practice interview";
+  const label = RATE_LABEL[action];
   const save = async () => {
     const n = Math.round(Number(v));
     if (v.trim() === "" || !Number.isFinite(n) || n < 0) return setErr("Enter 0 or more points.");
@@ -452,7 +455,12 @@ function PlanDrawer({ plan, onClose }: { plan: PlanRow | null; onClose: () => vo
   const [currency, setCurrency] = useState<Cur>((CURRENCIES as readonly string[]).includes(plan?.currency ?? "") ? (plan!.currency as Cur) : "USD");
   const [monthly, setMonthly] = useState(plan?.price_monthly_cents == null ? "" : String(plan.price_monthly_cents / 100));
   const [annual, setAnnual] = useState(plan?.price_annual_cents == null ? "" : String(plan.price_annual_cents / 100));
-  const [limits, setLimits] = useState({ jobs: s(plan?.limits.jobs), interviews: s(plan?.limits.interviews), cv_screens: s(plan?.limits.cv_screens), seats: s(plan?.limits.seats) });
+  const [limits, setLimits] = useState({
+    jobs: s(plan?.limits.jobs),
+    interviews: s(plan?.limits.interviews),
+    cv_screens: s(plan?.limits.cv_screens),
+    seats: s(plan?.limits.seats),
+  });
   const [features, setFeatures] = useState<string[]>(plan?.features.length ? plan.features : [""]);
   const [isPublic, setPublic] = useState(plan?.is_public ?? true);
   const [popular, setPopular] = useState(plan?.is_popular ?? false);

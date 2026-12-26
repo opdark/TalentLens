@@ -12,7 +12,9 @@ insert into plans (slug, name, price_monthly_cents, price_annual_cents, limits, 
 
 insert into point_rates (action, points) values
   ('cv_review', 10),
-  ('practice_interview', 50);
+  ('practice_interview', 50),
+  ('practice_interview_external', 70)
+on conflict (action) do update set points = excluded.points;
 
 insert into point_packs (name, points, price_cents, best_value, sort) values
   ('Starter', 100, 300, false, 0),
@@ -20,7 +22,7 @@ insert into point_packs (name, points, price_cents, best_value, sort) values
   ('Pro', 1000, 2400, false, 2);
 
 insert into platform_settings (key, value) values
-  ('candidate_free_points', '80'),
+  ('candidate_free_points', '100'),
   ('attempts_per_job', '2'),
   ('practice_cooldown_hours', '24'),
   ('require_verification', 'true'),
@@ -29,7 +31,8 @@ insert into platform_settings (key, value) values
   ('phase_pause_seconds', '15'),
   ('points_per_usd', '33'),
   ('job_sources', '{"remotive":true,"himalayas":true,"arbeitnow":true}'),
-  ('job_sync_hours', '6');
+  ('job_sync_hours', '6')
+on conflict (key) do update set value = excluded.value;
 
 insert into integrations (id, category, name, status, is_active, config) values
   ('deepseek', 'ai', 'DeepSeek', 'needs_key', true, '{"base_url":"https://api.deepseek.com","default_model":"deepseek-chat"}'),

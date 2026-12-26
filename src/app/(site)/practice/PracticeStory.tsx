@@ -175,8 +175,22 @@ export function FeedbackInfographic() {
   );
 }
 
-/** 3. Points: what the monthly free points buy, as one segmented bar. */
-export function PointsInfographic({ free, practice, cv, attempts, cooldown }: { free: number; practice: number; cv: number; attempts: number; cooldown: number }) {
+/** 3. Points: what the welcome points buy, as one segmented bar. */
+export function PointsInfographic({
+  free,
+  practice,
+  outside,
+  cv,
+  attempts,
+  cooldown,
+}: {
+  free: number;
+  practice: number;
+  outside: number;
+  cv: number;
+  attempts: number;
+  cooldown: number;
+}) {
   const practices = Math.floor(free / practice);
   const left = free - practices * practice;
   const checks = cv > 0 ? Math.floor(left / cv) : 0;
@@ -190,7 +204,7 @@ export function PointsInfographic({ free, practice, cv, attempts, cooldown }: { 
       <div className={s.head}>
         <p className={s.eyebrow}>Points, simply</p>
         <h2 id="points" className={s.h2}>
-          {free} free points every month.
+          {free} free points when you join.
         </h2>
         <p className={s.sub}>
           That covers {practices} practice{practices === 1 ? "" : "s"}
@@ -215,7 +229,7 @@ export function PointsInfographic({ free, practice, cv, attempts, cooldown }: { 
       <dl className={s.facts}>
         <div>
           <dt>{practice} pts</dt>
-          <dd>per practice</dd>
+          <dd>per practice, {outside} for jobs from elsewhere</dd>
         </div>
         <div>
           <dt>{cv} pts</dt>

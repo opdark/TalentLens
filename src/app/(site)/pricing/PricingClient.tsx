@@ -66,7 +66,13 @@ export function PricingPlans({ plans, save }: { plans: PlanView[]; save: number 
             <div
               key={p.slug}
               className="tl-card"
-              style={{ display: "flex", flexDirection: "column", gap: 16, padding: 24, ...(p.is_popular ? { border: "2px solid var(--accent)", boxShadow: "0 12px 32px var(--shadow)" } : {}) }}
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: 16,
+                padding: 24,
+                ...(p.is_popular ? { border: "2px solid var(--accent)", boxShadow: "0 12px 32px var(--shadow)" } : {}),
+              }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 24 }}>
                 <h2 className="tl-h2" style={{ fontSize: 18, flex: 1 }}>
@@ -80,7 +86,9 @@ export function PricingPlans({ plans, save }: { plans: PlanView[]; save: number 
                   <span style={{ fontSize: 40, fontWeight: 700, letterSpacing: "-0.03em", color: "var(--ink)" }}>{custom ? "Custom" : money(cents ?? 0, p.currency)}</span>
                   {!custom && !free ? <span style={{ fontSize: 15, color: "var(--muted)" }}>/mo</span> : null}
                 </div>
-                <span style={{ fontSize: 13, color: "var(--muted)" }}>{custom ? "Tailored to your volume" : free ? (trialDays ?? "Free to start") : annual ? "Billed annually" : "Billed monthly"}</span>
+                <span style={{ fontSize: 13, color: "var(--muted)" }}>
+                  {custom ? "Tailored to your volume" : free ? (trialDays ?? "Free to start") : annual ? "Billed annually" : "Billed monthly"}
+                </span>
               </div>
               <Link className={p.is_popular ? "tl-btn tl-btn-primary" : "tl-btn tl-btn-secondary"} href={href}>
                 {cta}
@@ -105,7 +113,7 @@ export function PricingPlans({ plans, save }: { plans: PlanView[]; save: number 
 }
 
 const QA: [string, string][] = [
-  ["Do candidates pay?", "No. Applying is always free. Candidates get free monthly points for CV checks and practice, and can top up if they want more."],
+  ["Do candidates pay?", "No. Applying is always free. New candidates get free points for CV checks and practice, and can top up if they want more."],
   ["How do I get started?", "Start a free trial (we approve new employers within 1 business day) or book a demo and we'll set it up for you."],
   ["Can I change plans?", "Yes. Upgrade or downgrade any time. Changes apply from your next bill."],
   ["What counts as an Assistant interview?", "One completed candidate session. Unfinished sessions don't count."],
@@ -126,7 +134,22 @@ export function Faq() {
                 type="button"
                 aria-expanded={isOpen}
                 onClick={() => setOpen(isOpen ? -1 : i)}
-                style={{ width: "100%", minHeight: 56, display: "flex", alignItems: "center", gap: 12, background: "transparent", border: 0, padding: "14px 4px", color: "var(--ink)", font: "inherit", fontSize: 16, fontWeight: 600, textAlign: "left", cursor: "pointer" }}
+                style={{
+                  width: "100%",
+                  minHeight: 56,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 12,
+                  background: "transparent",
+                  border: 0,
+                  padding: "14px 4px",
+                  color: "var(--ink)",
+                  font: "inherit",
+                  fontSize: 16,
+                  fontWeight: 600,
+                  textAlign: "left",
+                  cursor: "pointer",
+                }}
               >
                 <span style={{ flex: 1 }}>{q}</span>
                 <span style={{ color: "var(--muted)", display: "flex" }}>
