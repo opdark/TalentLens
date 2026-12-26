@@ -142,6 +142,9 @@
   padding-bottom: 7px;
   font-size: 14px;
 }
+.level :global(.tl-dd-btn) {
+  min-height: 36px;
+}
 .card {
   display: flex;
   gap: 16px;

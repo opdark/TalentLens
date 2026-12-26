@@ -119,7 +119,8 @@ export function HeroSearch() {
   );
 }
 
-export function BoardFilters({ counts, toggles = true }: { counts: Record<string, number>; toggles?: boolean }) {
+/** Sector, and on the board also seniority and "Practice available", in one row. */
+export function BoardFilters({ counts, toggles = true, levels }: { counts: Record<string, number>; toggles?: boolean; levels?: string[] }) {
   const { params, go } = useParamNav();
   const initial = (params.get("sector") ?? "").split(",").filter((x) => DOMAINS.includes(x));
   const [sectors, setSectors] = useState<string[]>(initial);
@@ -138,6 +139,7 @@ export function BoardFilters({ counts, toggles = true }: { counts: Record<string
         <div ref={comboWrap}>
           <Combobox label="Sector" placeholder="Search sectors" options={options} value={sectors} onChange={setSec} multiple />
         </div>
+        {levels ? <LevelSelect levels={levels} /> : null}
         {toggles ? (
           <label className={s.switch}>
             <input type="checkbox" role="switch" checked={practice} onChange={() => go({ practice: practice ? null : "1" })} />
@@ -177,12 +179,11 @@ export function LevelSelect({ levels }: { levels: string[] }) {
   const { params, go } = useParamNav();
   return (
     <div className={s.level}>
-      Seniority
       <Select
         label="Seniority"
         value={params.get("level") ?? ""}
         onChange={(v) => go({ level: v || null })}
-        options={[{ value: "", label: "Any level" }, ...levels.map((l) => ({ value: l, label: l }))]}
+        options={[{ value: "", label: "Any seniority" }, ...levels.map((l) => ({ value: l, label: l }))]}
       />
     </div>
   );

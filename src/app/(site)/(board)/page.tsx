@@ -6,7 +6,7 @@ import { UrlPager } from "@/components/site/UrlPager";
 import { LensArt } from "@/components/site/LensArt";
 import { getProfile } from "@/lib/auth";
 import { searchWebJobs } from "@/lib/jobsources/search";
-import { BoardFilters, HeroSearch, LevelSelect } from "./BoardControls";
+import { BoardFilters, HeroSearch } from "./BoardControls";
 import { WebResults } from "./WebResults";
 import s from "./board.module.css";
 
@@ -79,15 +79,12 @@ export default async function JobBoard({ searchParams }: { searchParams: Promise
 
       <main className={s.main} id="jobs" style={{ scrollMarginTop: 16 }}>
         <Suspense>
-          <BoardFilters key={sector} counts={counts} />
+          <BoardFilters key={sector} counts={counts} levels={LEVELS} />
         </Suspense>
         <div className={s.countRow}>
           <p>
             {total} {total === 1 ? "role" : "roles"}
           </p>
-          <Suspense>
-            <LevelSelect levels={LEVELS} />
-          </Suspense>
         </div>
 
         {jobs.map((j) => {
