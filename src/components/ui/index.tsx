@@ -702,3 +702,47 @@ export function Field({ label, help, error, children, group }: { label: string; 
 }
 
 export { DOMAINS } from "@/lib/domains";
+
+/**
+ * Small "?" button that reveals a short help text on hover, keyboard focus or tap.
+ * Use it to keep forms clean: put secondary guidance here instead of under the field.
+ */
+export function InfoTip({ children, label = "More info", align = "start" }: { children: ReactNode; label?: string; align?: "start" | "end" }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (ref.current?.contains(e.target as Node)) return;
+      setOpen(false);
+      (document.activeElement as HTMLElement | null)?.blur();
+    };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [open]);
+  return (
+    <span
+      ref={ref}
+      className="tl-tip"
+      data-open={open || undefined}
+      data-align={align}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape") return;
+        e.preventDefault();
+        setOpen(false);
+        (document.activeElement as HTMLElement | null)?.blur();
+      }}
+    >
+      <button type="button" className="tl-tip-btn" aria-label={label} aria-describedby={id} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17.5h.01" />
+        </svg>
+      </button>
+      <span role="tooltip" id={id} className="tl-tip-body">
+        {children}
+      </span>
+    </span>
+  );
+}

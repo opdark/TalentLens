@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Combobox } from "@/components/ui";
+import { Combobox, InfoTip } from "@/components/ui";
 import { shortDate } from "@/lib/candidate/format";
 import { cvCheckAction } from "@/app/cv-check/actions";
 import { CvDrop } from "./CvDrop";
@@ -100,6 +100,7 @@ export function CvCheckForm({
             <div className={s.cvField}>
               <h2 className={s.cvLabel} id="cv-job-label">
                 Job (optional)
+                <InfoTip label="About the job">Pick a job to see how well you fit it, or leave it on General check for an overall review.</InfoTip>
               </h2>
               <Combobox
                 label={job ? `${job.title} · ${job.org}` : "General check"}
@@ -111,11 +112,13 @@ export function CvCheckForm({
               />
             </div>
             <div className={s.cvField}>
-              <h2 className={s.cvLabel}>Your CV</h2>
+              <h2 className={s.cvLabel}>
+                Your CV
+                <InfoTip label="About your CV">PDF, Word or text, up to 8 MB. Drop the file or choose it.</InfoTip>
+              </h2>
               <CvDrop compact onDone={(c) => setCvId(c.id)} />
             </div>
           </div>
-          <span className="tl-help">Pick a job to see your fit, or leave it for a general review. CV as PDF, Word or text, up to 8 MB.</span>
           {cvs.length ? (
             <div role="radiogroup" aria-label="Your CVs" className={s.cvList}>
               {cvs.map((c) => (

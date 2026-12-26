@@ -266,6 +266,9 @@
   border-top: 1px solid var(--line);
 }
 .cvLabel {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   margin: 0;
   font-size: 13px;
   font-weight: 600;
