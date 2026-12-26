@@ -1,7 +1,7 @@
 "use client";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
-import { Combobox, DOMAINS, Select } from "@/components/ui";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { Combobox, DOMAINS, Select, Spinner } from "@/components/ui";
 import s from "./board.module.css";
 
 export function useParamNav() {
@@ -22,27 +22,73 @@ export function useParamNav() {
   return { params, go, pending };
 }
 
+/** Hero search: filters as you type (300 ms pause, URL replaced so Back skips the letters). The button applies at once and scrolls to the results. */
 export function HeroSearch() {
-  const { params, go } = useParamNav();
+  const router = useRouter();
+  const path = usePathname();
+  const params = useSearchParams();
   const [q, setQ] = useState(params.get("q") ?? "");
   const [loc, setLoc] = useState(params.get("loc") ?? "");
+  const [pending, start] = useTransition();
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const apply = (nq: string, nloc: string) => {
+    const vq = nq.trim();
+    const vl = nloc.trim();
+    if (vq === (params.get("q") ?? "") && vl === (params.get("loc") ?? "")) return;
+    const sp = new URLSearchParams(params.toString());
+    for (const [k, v] of [["q", vq], ["loc", vl]] as const) {
+      if (v) sp.set(k, v);
+      else sp.delete(k);
+    }
+    sp.delete("page");
+    const qs = sp.toString();
+    start(() => router.replace(qs ? `${path}?${qs}` : path, { scroll: false }));
+  };
+  const later = (nq: string, nloc: string) => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => apply(nq, nloc), 300);
+  };
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+
   return (
     <form
       className={s.search}
       role="search"
       onSubmit={(e) => {
         e.preventDefault();
-        go({ q: q.trim() || null, loc: loc.trim() || null });
+        if (timer.current) clearTimeout(timer.current);
+        apply(q, loc);
         document.getElementById("jobs")?.scrollIntoView({ behavior: "smooth", block: "start" });
       }}
     >
       <label className={s.field}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" />
-          <path d="M20 20l-3.5-3.5" />
-        </svg>
+        {pending ? (
+          <Spinner />
+        ) : (
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" />
+          </svg>
+        )}
         <span className="tl-sr-only">Role or skill</span>
-        <input type="search" name="q" placeholder="Role, skill or company" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input
+          type="search"
+          name="q"
+          placeholder="Role, skill or company"
+          autoComplete="off"
+          value={q}
+          aria-busy={pending}
+          onChange={(e) => {
+            setQ(e.target.value);
+            later(e.target.value, loc);
+          }}
+        />
       </label>
       <label className={`${s.field} ${s.fieldLoc}`}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -50,7 +96,16 @@ export function HeroSearch() {
           <circle cx="12" cy="10" r="2.5" />
         </svg>
         <span className="tl-sr-only">Location</span>
-        <input name="loc" placeholder="City or remote" value={loc} onChange={(e) => setLoc(e.target.value)} />
+        <input
+          name="loc"
+          placeholder="City or remote"
+          autoComplete="off"
+          value={loc}
+          onChange={(e) => {
+            setLoc(e.target.value);
+            later(q, e.target.value);
+          }}
+        />
       </label>
       <button className="tl-btn tl-btn-primary tl-btn-lg" type="submit">
         Search jobs

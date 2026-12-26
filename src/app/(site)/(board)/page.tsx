@@ -44,7 +44,7 @@ export default async function JobBoard({ searchParams }: { searchParams: Promise
             <h1 className={s.h1}>Find the role. Prove your fit.</h1>
             <p className={s.lead}>Check your CV. Practise the interview. Apply with confidence.</p>
             <Suspense>
-              <HeroSearch key={`${q}|${loc}`} />
+              <HeroSearch />
             </Suspense>
           </div>
           <div className={s.art}>
