@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
-import { Combobox, Confirm, DOMAINS, Drawer, Modal, Select, useConfirm } from "@/components/ui";
+import { useId, useState } from "react";
+import { Combobox, Confirm, DOMAINS, Drawer, Field, InfoTip, Modal, Select, useConfirm } from "@/components/ui";
 import { LEVEL_LABEL, LEVELS, practiceLevel, type Level } from "@/lib/phases";
 import { closeJob, draftPhases, publishJob, savePhases, setPractice, updateExpertise, updateJobSettings, type PhaseInputT } from "@/lib/employer/actions/jobs";
 import { GearIcon, PlusIcon, SparkIcon, TrashIcon } from "./icons";
@@ -279,6 +279,7 @@ export function Designer({ job, phases: initial, approved, calendar }: { job: Jo
 function PhaseDrawer({ index, phase, practice, hasOtherVideo, onClose, onSave }: { index: number; phase: Phase; practice: boolean; hasOtherVideo: boolean; onClose: () => void; onSave: (p: Phase) => void }) {
   const [p, setP] = useState<Phase>(phase);
   const [tab, setTab] = useState<"Competency" | "Scoring" | "Timing">("Competency");
+  const switchId = useId();
   const set = <K extends keyof Phase>(k: K, v: Phase[K]) => setP((c) => ({ ...c, [k]: v }));
   const lv = p.live_level as Level;
   return (
@@ -340,20 +341,18 @@ function PhaseDrawer({ index, phase, practice, hasOtherVideo, onClose, onSave }:
             </label>
           </div>
           {practice ? <span className="tl-help">Practice: {LEVEL_LABEL[practiceLevel(lv)]}</span> : null}
-          <label className="emp-switch-row" style={{ padding: "12px 0", borderTop: "1px solid var(--line)", borderBottom: "1px solid var(--line)" }}>
-            <span style={{ flex: 1 }}>
+          <label className="emp-switch-row" htmlFor={switchId} style={{ padding: "12px 0", borderTop: "1px solid var(--line)", borderBottom: "1px solid var(--line)" }}>
+            <span style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 4 }}>
               <b>{p.kind === "video" ? "One video per role" : "New questions for each candidate"}</b>
-              <span className="tl-help">{p.kind === "video" ? "Every candidate sees the same video." : "Same competency and rubric, different questions."}</span>
+              <InfoTip label={p.kind === "video" ? "About one video per role" : "About new questions"}>{p.kind === "video" ? "Every candidate sees the same video." : "Same competency and rubric, different questions."}</InfoTip>
             </span>
-            <input type="checkbox" role="switch" checked={p.kind !== "video"} disabled readOnly aria-label="New questions for each candidate" />
+            <input id={switchId} type="checkbox" role="switch" checked={p.kind !== "video"} disabled readOnly aria-label="New questions for each candidate" />
           </label>
           {p.kind === "video" ? (
             <>
-              <label className="tl-label">
-                Video link
+              <Field label="Video link" help="Leave empty and the Assistant writes a scenario from the brief.">
                 <input type="url" placeholder="https://" value={p.video_url ?? ""} onChange={(e) => set("video_url", e.target.value || null)} />
-                <span className="tl-help">Leave empty and the Assistant writes a scenario from the brief.</span>
-              </label>
+              </Field>
               <label className="tl-label">
                 Scenario brief
                 <textarea rows={3} value={p.video_brief ?? ""} placeholder="What happens in the video, and what a strong answer notices" onChange={(e) => set("video_brief", e.target.value || null)} />
@@ -414,15 +413,21 @@ function AddPhase({ open, hasVideo, onClose, onAdd }: { open: boolean; hasVideo:
       }
     >
       <fieldset style={{ border: 0, margin: 0, padding: 0, display: "flex", flexDirection: "column" }}>
-        <legend className="tl-help" style={{ marginBottom: 6 }}>The Assistant drafts the questions. You can edit them.</legend>
+        <legend className="tl-label" style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 4, padding: 0, marginBottom: 6 }}>
+          Phase type
+          <InfoTip label="About phases">The Assistant drafts the questions. You can edit them.</InfoTip>
+        </legend>
         {ADD_OPTS.map((o) => {
           const off = o.key === "video" && hasVideo;
           return (
             <label key={o.key} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", borderBottom: "1px solid var(--line)", cursor: off ? "not-allowed" : "pointer", opacity: off ? 0.55 : 1 }}>
-              <input type="radio" name="add-kind" checked={pick === o.key} disabled={off} onChange={() => setPick(o.key)} />
+              <input type="radio" name="add-kind" aria-label={o.label} checked={pick === o.key} disabled={off} onChange={() => setPick(o.key)} />
               <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                <span style={{ fontSize: 15, fontWeight: 600 }}>{o.label}</span>
-                <span className="tl-help">{off ? "One video per role" : o.note}</span>
+                <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 15, fontWeight: 600 }}>
+                  {o.label}
+                  {off ? null : <InfoTip label={`About ${o.label.toLowerCase()}`}>{o.note}</InfoTip>}
+                </span>
+                {off ? <span className="tl-help">One video per role</span> : null}
               </span>
             </label>
           );
@@ -454,7 +459,10 @@ function ExpertModal({ job, onClose, onSave }: { job: Job; onClose: () => void; 
     >
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         <div className="tl-label">
-          <span>Domain</span>
+          <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
+            Domain
+            <InfoTip label="About these details">Taken from the job description and used to write questions. Changes apply to new sessions.</InfoTip>
+          </span>
           <Combobox label="Domain" fullWidth placeholder="Search domains" options={DOMAINS.map((x) => ({ value: x, label: x }))} value={[domain]} onChange={(v) => v[0] && setDomain(v[0])} />
         </div>
         <label className="tl-label">
@@ -462,7 +470,6 @@ function ExpertModal({ job, onClose, onSave }: { job: Job; onClose: () => void; 
           <input type="text" value={persona} onChange={(e) => setPersona(e.target.value)} />
         </label>
         <TagList label="Expert in" tone="indigo" values={terms} onChange={setTerms} />
-        <span className="tl-help">From the job description · used to write questions. New sessions use these.</span>
       </div>
     </Modal>
   );

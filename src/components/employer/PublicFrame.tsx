@@ -2,7 +2,7 @@
 import "./employer.css";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Combobox, DOMAINS, LogoMark, Select, ThemeToggle } from "@/components/ui";
+import { Combobox, DOMAINS, Field, LogoMark, Select, ThemeToggle } from "@/components/ui";
 
 export function PublicFrame({ children, signIn = true }: { children: ReactNode; signIn?: boolean }) {
   return (
@@ -62,11 +62,9 @@ export function CompanyFields({ f, set }: { f: CompanyForm; set: <K extends keyo
         Registration number (optional)
         <input type="text" value={f.registration_no} onChange={(e) => set("registration_no", e.target.value)} />
       </label>
-      <label className="tl-label">
-        What you do
+      <Field label="What you do" help="Gives the Assistant context about your company.">
         <textarea rows={3} placeholder="A sentence or two about your business" value={f.about} onChange={(e) => set("about", e.target.value)} />
-        <span className="tl-help">Gives the Assistant context about your company.</span>
-      </label>
+      </Field>
     </>
   );
 }

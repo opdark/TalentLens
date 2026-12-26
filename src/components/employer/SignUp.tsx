@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Confirm, useToast } from "@/components/ui";
+import { Confirm, Field, useToast } from "@/components/ui";
 import { createWorkspace, signUpEmployer } from "@/lib/employer/actions/onboarding";
 import { CheckIcon, LockIcon } from "./icons";
 import { CompanyFields, EMPTY_COMPANY, PublicFrame, type CompanyForm } from "./PublicFrame";
@@ -87,11 +87,9 @@ export function EmployerSignUp({ submitted }: { submitted?: Submitted }) {
             Full name
             <input type="text" autoComplete="name" value={acc.full_name} onChange={(e) => setAcc({ ...acc, full_name: e.target.value })} />
           </label>
-          <label className="tl-label">
-            Work email
+          <Field label="Work email" help="Use your company email, not a personal one.">
             <input type="email" autoComplete="email" value={acc.email} onChange={(e) => setAcc({ ...acc, email: e.target.value })} />
-            <span className="tl-help">Use your company email</span>
-          </label>
+          </Field>
           <label className="tl-label">
             Password
             <input type="password" autoComplete="new-password" placeholder="At least 8 characters" value={acc.password} onChange={(e) => setAcc({ ...acc, password: e.target.value })} />

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
-import { Modal, Select, useConfirm, useToast } from "@/components/ui";
+import { useId, useState } from "react";
+import { InfoTip, Modal, Select, useConfirm, useToast } from "@/components/ui";
 import { markHired, rejectApplication } from "@/lib/employer/actions/pipeline";
 import { createShare, revokeShare, type ShareInfo } from "@/lib/employer/actions/reports";
 import { BAND_PILL, bandOf, initials, longDate, shortDate } from "@/lib/employer/format";
@@ -257,6 +257,7 @@ function DownloadModal({ kind, reportId, anonLabel, onClose }: { kind: Kind; rep
   const isReport = kind === "report";
   const [inc, setInc] = useState<string[]>(isReport ? SECTIONS.slice(0, 4).map(([k]) => k) : T_OPTS.map(([k]) => k));
   const [anon, setAnon] = useState(false);
+  const anonId = useId();
   const [busy, setBusy] = useState(false);
   const items = isReport ? SECTIONS : T_OPTS;
   const go = async () => {
@@ -308,11 +309,12 @@ function DownloadModal({ kind, reportId, anonLabel, onClose }: { kind: Kind; rep
           </label>
         ))}
       </fieldset>
-      <label style={{ display: "flex", alignItems: "center", gap: 12, paddingTop: 12, borderTop: "1px solid var(--line)", cursor: "pointer" }}>
-        <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2, fontSize: 14, fontWeight: 600, color: "var(--ink-2)" }}>
-          Hide candidate name<span className="tl-help">Shares as {anonLabel}</span>
+      <label htmlFor={anonId} style={{ display: "flex", alignItems: "center", gap: 12, paddingTop: 12, borderTop: "1px solid var(--line)", cursor: "pointer" }}>
+        <span style={{ flex: 1, display: "flex", alignItems: "center", gap: 4, fontSize: 14, fontWeight: 600, color: "var(--ink-2)" }}>
+          Hide candidate name
+          <InfoTip label="About hiding the name">Shares as {anonLabel}</InfoTip>
         </span>
-        <input type="checkbox" role="switch" checked={anon} onChange={(e) => setAnon(e.target.checked)} />
+        <input id={anonId} type="checkbox" role="switch" aria-label="Hide candidate name" checked={anon} onChange={(e) => setAnon(e.target.checked)} />
       </label>
       <span style={{ fontSize: 12, color: "var(--muted)" }}>Prepared by the TalentLens Assistant. Decisions stay with you.</span>
     </Modal>

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { Combobox, DOMAINS, Select, useToast } from "@/components/ui";
+import { Combobox, DOMAINS, InfoTip, Select, useToast } from "@/components/ui";
 import { analyseJd, saveJobDraft, type AnalyseResult } from "@/lib/employer/actions/jobs";
 import { dateInput } from "@/lib/employer/format";
 import { DriveIcon, FileIcon, UploadIcon } from "./icons";
@@ -172,7 +172,10 @@ export function NewJob({ driveConnected }: { driveConnected: boolean }) {
           <div role="group" aria-label="Assistant context" style={{ display: "flex", flexDirection: "column", gap: 14, paddingBottom: 18, borderBottom: "1px solid var(--line)" }}>
             <div className="emp-grid">
               <div className="tl-label">
-                <span>Domain</span>
+                <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                  Domain
+                  <InfoTip label="About these details">Domain, persona, key terms and must verify are detected from the job description and your company profile. You can change them.</InfoTip>
+                </span>
                 <Combobox label="Domain" fullWidth placeholder="Search domains" options={DOMAINS.map((x) => ({ value: x, label: x }))} value={[d.domain]} onChange={(v) => v[0] && set("domain", v[0])} />
               </div>
               <label className="tl-label">
@@ -182,7 +185,6 @@ export function NewJob({ driveConnected }: { driveConnected: boolean }) {
             </div>
             <TagList label="Key terms" values={d.key_terms} onChange={(v) => set("key_terms", v)} />
             <TagList label="Must verify" tone="info" values={d.must_verify} onChange={(v) => set("must_verify", v)} />
-            <p className="tl-help" style={{ margin: 0 }}>Detected from the job description and your company profile</p>
           </div>
 
           <div className="emp-grid">
@@ -238,10 +240,10 @@ export function NewJob({ driveConnected }: { driveConnected: boolean }) {
             </label>
           </div>
           <label className="emp-switch-row">
-            <input type="checkbox" role="switch" checked={d.practice_enabled} onChange={(e) => set("practice_enabled", e.target.checked)} />
-            <span>
+            <input type="checkbox" role="switch" aria-label="Allow practice interviews" checked={d.practice_enabled} onChange={(e) => set("practice_enabled", e.target.checked)} />
+            <span style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
               <b>Allow practice interviews</b>
-              <span className="tl-help">Candidates can practise before the live interview.</span>
+              <InfoTip label="About practice interviews">Candidates can practise before the live interview.</InfoTip>
             </span>
           </label>
           <div className="emp-actions">

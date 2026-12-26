@@ -345,7 +345,7 @@ function PracticeCard({ practice, rates }: { practice: Practice; rates: Rates })
         Free plan
       </h2>
       <div className="ap-grid3">
-        <Field label="Points / month" help={equiv ? `= ${equiv}` : undefined}>
+        <Field label="Points / month" note={equiv ? `= ${equiv}` : undefined}>
           <input type="number" min={0} value={points} onChange={(e) => setPoints(e.target.value)} />
         </Field>
         <Field label="Attempts per job">
@@ -436,7 +436,7 @@ function PerUsdModal({ points, onClose }: { points: number; onClose: () => void 
           </>
         }
       >
-        <Field label="Points" help={Number.isFinite(n) && n > 0 ? `$10 buys ${pts(Math.floor(n * 10))}` : undefined} error={err || undefined}>
+        <Field label="Points" note={Number.isFinite(n) && n > 0 ? `$10 buys ${pts(Math.floor(n * 10))}` : undefined} error={err || undefined}>
           <input type="number" min={1} step={1} value={v} onChange={(e) => (setV(e.target.value), setErr(""))} data-testid="points-per-usd-input" />
         </Field>
       </Modal>

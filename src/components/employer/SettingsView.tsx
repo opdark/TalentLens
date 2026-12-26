@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { Combobox, DOMAINS, Modal, Pager, Select, useConfirm, usePager } from "@/components/ui";
+import { Combobox, DOMAINS, Field, InfoTip, Modal, Pager, Select, useConfirm, usePager } from "@/components/ui";
 import {
   cancelInvite,
   connectCalcom,
@@ -114,11 +114,9 @@ function CompanyTab({ company, canManage, approved }: Props) {
             />
           </div>
         </div>
-        <label className="tl-label">
-          What your business does
+        <Field label="What your business does" help="Gives the Assistant context about your company.">
           <textarea rows={2} value={c.about} onChange={(e) => set("about", e.target.value)} disabled={!canManage} />
-        </label>
-        <span className="tl-help">Gives the Assistant context about your company.</span>
+        </Field>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 12, paddingTop: 18, borderTop: "1px solid var(--line)" }}>
         <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>Data and privacy</h3>
@@ -540,11 +538,9 @@ function AccountsTab({ calendar, google, canManage }: Props) {
           </>
         }
       >
-        <label className="tl-label">
-          Booking page link
+        <Field label="Booking page link" help="Shortlisted candidates get this link to pick a time.">
           <input type="url" placeholder="https://cal.com/your-team/interview" value={url} onChange={(e) => setUrl(e.target.value)} />
-          <span className="tl-help">Shortlisted candidates get this link to pick a time.</span>
-        </label>
+        </Field>
       </Modal>
       {ask.element}
       {act.element}
@@ -576,7 +572,10 @@ function BillingTab({ plan, usage, plans }: Props) {
           </button>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 14, paddingTop: 18, borderTop: "1px solid var(--line)" }}>
-          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>This month</h3>
+          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600, display: "flex", alignItems: "center", gap: 4 }}>
+            This month
+            <InfoTip label="About this month">All Assistant and integration costs are included.</InfoTip>
+          </h3>
           {bars.map(([label, used, cap]) => {
             const pct = cap > 0 ? Math.min(100, Math.round((used / cap) * 100)) : 0;
             return (
@@ -594,7 +593,6 @@ function BillingTab({ plan, usage, plans }: Props) {
             );
           })}
         </div>
-        <span className="tl-help">All Assistant and integration costs are included.</span>
       </section>
 
       <section className="tl-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>

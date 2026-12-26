@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Modal, useToast } from "@/components/ui";
+import { InfoTip, Modal, useToast } from "@/components/ui";
 import { applyAction } from "@/app/(site)/jobs/[id]/actions";
 import { shortDate } from "@/lib/candidate/format";
 import { CV_ACCEPT, FileIcon } from "./CvsTab";
@@ -102,11 +102,13 @@ export function ApplyButton({
                   ))}
                 </div>
               ) : null}
-              <label className={`tl-btn tl-btn-secondary ${s.up}`} style={{ alignSelf: "flex-start" }}>
-                {file ? `Selected: ${file.name}` : cvs.length ? "Upload a different CV" : "Upload your CV"}
-                <input type="file" accept={CV_ACCEPT} aria-label="Upload a CV (PDF, Word, Markdown or text)" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-              </label>
-              <span className="tl-help">PDF, Word, Markdown or text, up to 8 MB.</span>
+              <span style={{ display: "flex", alignItems: "center", gap: 4, alignSelf: "flex-start", minWidth: 0, maxWidth: "100%" }}>
+                <label className={`tl-btn tl-btn-secondary ${s.up}`} style={{ minWidth: 0 }}>
+                  {file ? `Selected: ${file.name}` : cvs.length ? "Upload a different CV" : "Upload your CV"}
+                  <input type="file" accept={CV_ACCEPT} aria-label="Upload a CV (PDF, Word, Markdown or text, up to 8 MB)" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+                </label>
+                <InfoTip label="About CV files">PDF, Word, Markdown or text, up to 8 MB.</InfoTip>
+              </span>
             </>
           )}
           {error ? (

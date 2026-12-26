@@ -688,14 +688,44 @@ export function Signal({ level }: { level: 0 | 1 | 2 | 3 | 4 }) {
   );
 }
 
-/** `group` renders a div instead of a <label>: use it around Select/Combobox, which name themselves via `label` (a wrapping <label> would re-open them on pick). */
-export function Field({ label, help, error, children, group }: { label: string; help?: string; error?: string; children: ReactNode; group?: boolean }) {
+/**
+ * `group` renders a div instead of a <label>: use it around Select/Combobox, which name themselves via `label` (a wrapping <label> would re-open them on pick).
+ * `help` shows as an InfoTip next to the label; the field's control is described by it (aria-describedby).
+ */
+/** `help` shows as a "?" tip by the label; `note` stays visible under the control (use it for live values, e.g. "= 3 practices"). */
+export function Field({ label, help, note, error, children, group }: { label: string; help?: string; note?: ReactNode; error?: string; children: ReactNode; group?: boolean }) {
   const Tag = group ? "div" : "label";
+  const uid = useId();
+  const textId = `${uid}-label`;
+  const tipId = `${uid}-help`;
+  const ref = useRef<HTMLElement>(null);
+  const [forId, setForId] = useState<string>();
+  useEffect(() => {
+    // The "?" button is labelable, so a wrapping <label> would label it instead of the input:
+    // point the label at the real control, name the control by the label text only, and describe it with the tip.
+    const ctl = ref.current?.querySelector<HTMLElement>(group ? "input, select, textarea, button:not(.tl-tip-btn)" : "input, select, textarea");
+    if (!ctl) return;
+    const ids = (ctl.getAttribute("aria-describedby") ?? "").split(/\s+/).filter((x) => x && x !== tipId);
+    if (help) ids.push(tipId);
+    if (ids.length) ctl.setAttribute("aria-describedby", ids.join(" "));
+    else ctl.removeAttribute("aria-describedby");
+    if (!help || group) return;
+    if (!ctl.id) ctl.id = `${uid}-control`;
+    if (!ctl.hasAttribute("aria-label") && !ctl.hasAttribute("aria-labelledby")) ctl.setAttribute("aria-labelledby", textId);
+    setForId(ctl.id);
+  }, [help, group, uid, textId, tipId]);
   return (
-    <Tag className="tl-label" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-      <span>{label}</span>
+    <Tag ref={ref as never} htmlFor={group ? undefined : forId} className="tl-label" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+      <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
+        <span id={textId}>{label}</span>
+        {help ? (
+          <InfoTip id={tipId} label={`About ${label.toLowerCase()}`}>
+            {help}
+          </InfoTip>
+        ) : null}
+      </span>
       {children}
-      {help ? <span className="tl-help">{help}</span> : null}
+      {note ? <span className="tl-help">{note}</span> : null}
       {error ? <span className="tl-error">{error}</span> : null}
     </Tag>
   );
@@ -707,10 +737,23 @@ export { DOMAINS } from "@/lib/domains";
  * Small "?" button that reveals a short help text on hover, keyboard focus or tap.
  * Use it to keep forms clean: put secondary guidance here instead of under the field.
  */
-export function InfoTip({ children, label = "More info", align = "start" }: { children: ReactNode; label?: string; align?: "start" | "end" }) {
-  const id = useId();
+export function InfoTip({ children, label = "More info", align = "start", id: idProp }: { children: ReactNode; label?: string; align?: "start" | "end"; id?: string }) {
+  const autoId = useId();
+  const id = idProp ?? autoId;
   const [open, setOpen] = useState(false);
+  const [shift, setShift] = useState<number>();
   const ref = useRef<HTMLSpanElement>(null);
+  // Before showing, slide the bubble so it stays inside the viewport (8px margin), starting from the preferred side.
+  const place = () => {
+    const box = ref.current;
+    const body = box?.querySelector<HTMLElement>(".tl-tip-body");
+    if (!box || !body) return;
+    const r = box.getBoundingClientRect();
+    const w = body.offsetWidth;
+    const vw = document.documentElement.clientWidth;
+    const want = align === "start" ? -8 : r.width + 8 - w;
+    setShift(Math.max(8 - r.left, Math.min(want, vw - 8 - w - r.left)));
+  };
   useEffect(() => {
     if (!open) return;
     const away = (e: PointerEvent) => {
@@ -727,6 +770,8 @@ export function InfoTip({ children, label = "More info", align = "start" }: { ch
       className="tl-tip"
       data-open={open || undefined}
       data-align={align}
+      onPointerEnter={place}
+      onFocus={place}
       onKeyDown={(e) => {
         if (e.key !== "Escape") return;
         e.preventDefault();
@@ -740,7 +785,7 @@ export function InfoTip({ children, label = "More info", align = "start" }: { ch
           <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17.5h.01" />
         </svg>
       </button>
-      <span role="tooltip" id={id} className="tl-tip-body">
+      <span role="tooltip" id={id} className="tl-tip-body" style={shift == null ? undefined : { left: shift, right: "auto" }}>
         {children}
       </span>
     </span>
