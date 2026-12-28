@@ -276,3 +276,29 @@ export async function closeJob(jobId: string): Promise<ActionResult> {
   revalidatePath(`/employer/jobs/${jobId}/design`);
   return { ok: true, message: "Applications closed" };
 }
+
+/** How much a job's deletion would remove, so the employer can confirm with the facts in front of them. */
+export async function jobDeletionImpact(jobId: string): Promise<ActionResult<{ applications: number; interviews: number }>> {
+  const ctx = await requireEmployer();
+  const job = z.string().uuid().safeParse(jobId).success ? await getJob(ctx.org.id, jobId) : null;
+  if (!job) return { ok: false, error: "Job not found" };
+  const [apps, sessions] = await Promise.all([
+    db().from("applications").select("id", { count: "exact", head: true }).eq("job_id", jobId),
+    db().from("interview_sessions").select("id", { count: "exact", head: true }).eq("job_id", jobId).eq("kind", "live"),
+  ]);
+  return { ok: true, data: { applications: apps.count ?? 0, interviews: sessions.count ?? 0 } };
+}
+
+/** Deletes a job with its interview design, applications, interviews and reports, and its uploaded file. */
+export async function deleteJob(jobId: string): Promise<ActionResult> {
+  const ctx = await requireEmployer();
+  const job = z.string().uuid().safeParse(jobId).success ? await getJob(ctx.org.id, jobId) : null;
+  if (!job) return { ok: false, error: "Job not found" };
+  const { error } = await db().from("jobs").delete().eq("id", jobId).eq("org_id", ctx.org.id);
+  if (error) return { ok: false, error: "Could not delete the job. Please try again." };
+  if (job.jd_file_path?.startsWith(`${ctx.org.id}/`)) await db().storage.from("job-files").remove([job.jd_file_path]);
+  revalidatePath("/employer");
+  revalidatePath("/employer/jobs");
+  revalidatePath("/employer/designs");
+  return { ok: true, message: `${job.title} deleted` };
+}

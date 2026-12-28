@@ -9,7 +9,7 @@ import { CollapseButton, DashNavLink, useSideCollapsed } from "@/components/dash
 import { InfoIcon, MenuIcon } from "./icons";
 
 const NAV = [
-  { href: "/employer", label: "Jobs", icon: "jobs", match: (p: string) => p === "/employer" || p === "/employer/jobs/new" || /^\/employer\/jobs\/[^/]+$/.test(p) },
+  { href: "/employer", label: "Jobs", icon: "jobs", match: (p: string) => p === "/employer" || p === "/employer/jobs" || p === "/employer/jobs/new" || /^\/employer\/jobs\/[^/]+(\/edit)?$/.test(p) },
   { href: "/employer/candidates", label: "Candidates", icon: "candidates", match: (p: string) => p.startsWith("/employer/candidates") || p.startsWith("/employer/reports") },
   { href: "/employer/designs", label: "Interview designs", icon: "designs", match: (p: string) => p.startsWith("/employer/designs") || /^\/employer\/jobs\/[^/]+\/design/.test(p) },
   { href: "/employer/settings", label: "Settings", icon: "settings", match: (p: string) => p.startsWith("/employer/settings") },

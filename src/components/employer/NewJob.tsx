@@ -10,19 +10,20 @@ import { VoiceJob } from "./VoiceJob";
 import { TagList } from "./TagList";
 
 const SENIORITY = ["Graduate", "Mid-level", "Senior", "Lead"] as const;
-type Draft = AnalyseResult["pack"] & { opens_at: string; closes_at: string; practice_enabled: boolean };
+export type Draft = AnalyseResult["pack"] & { opens_at: string; closes_at: string; practice_enabled: boolean };
+export type EditJob = { id: string; draft: Draft; source: { text: string; fileName: string | null; filePath: string | null } };
 
-export function NewJob({ driveConnected }: { driveConnected: boolean }) {
+export function NewJob({ driveConnected, edit }: { driveConnected: boolean; edit?: EditJob }) {
   const router = useRouter();
   const toast = useToast();
-  const [step, setStep] = useState<1 | 2>(1);
+  const [step, setStep] = useState<1 | 2>(edit ? 2 : 1);
   const [busy, setBusy] = useState<null | "read" | "save" | "design">(null);
   const [pasting, setPasting] = useState(false);
   const [voice, setVoice] = useState(false);
   const [pasted, setPasted] = useState("");
   const [over, setOver] = useState(false);
-  const [source, setSource] = useState<{ text: string; fileName: string | null; filePath: string | null } | null>(null);
-  const [d, setD] = useState<Draft | null>(null);
+  const [source, setSource] = useState<{ text: string; fileName: string | null; filePath: string | null } | null>(edit?.source ?? null);
+  const [d, setD] = useState<Draft | null>(edit?.draft ?? null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const analyse = async (fd: FormData, keepFile = false) => {
@@ -61,13 +62,18 @@ export function NewJob({ driveConnected }: { driveConnected: boolean }) {
   const save = async (design: boolean) => {
     if (!d || !source) return;
     setBusy(design ? "design" : "save");
-    const res = await saveJobDraft({ ...d, description_md: source.text, jd_file_path: source.filePath, location: d.location || null }, { design }).catch(() => ({
+    const res = await saveJobDraft({ ...d, ...(edit ? { id: edit.id } : {}), description_md: source.text, jd_file_path: source.filePath, location: d.location || null }, { design }).catch(() => ({
       ok: false as const,
       error: "Something went wrong. Please try again.",
     }));
     if (!res.ok) {
       setBusy(null);
       toast(res.error);
+      return;
+    }
+    if (edit) {
+      toast("Job saved");
+      router.push(design ? `/employer/jobs/${edit.id}/design` : "/employer/jobs");
       return;
     }
     toast(design ? "Interview drafted" : "Draft saved");
@@ -82,12 +88,13 @@ export function NewJob({ driveConnected }: { driveConnected: boolean }) {
   return (
     <div className="emp-page emp-narrow">
       <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-        <Link href="/employer" className="emp-back">
+        <Link href={edit ? "/employer/jobs" : "/employer"} className="emp-back">
           Back to jobs
         </Link>
-        <h1 className="tl-h1">Post a job</h1>
+        <h1 className="tl-h1">{edit ? `Edit ${edit.draft.title}` : "Post a job"}</h1>
       </div>
 
+      {edit ? null : (
       <ol aria-label="Steps" className="emp-steps">
         {steps.map((s) => (
           <li key={s.n}>
@@ -106,6 +113,7 @@ export function NewJob({ driveConnected }: { driveConnected: boolean }) {
           </li>
         ))}
       </ol>
+      )}
 
       {busy === "read" ? (
         <section
@@ -327,10 +335,10 @@ export function NewJob({ driveConnected }: { driveConnected: boolean }) {
               Re-analyse
             </button>
             <button type="button" className="tl-btn tl-btn-secondary" aria-busy={busy === "save"} disabled={!!busy} onClick={() => save(false)}>
-              Save draft
+              {edit ? "Save changes" : "Save draft"}
             </button>
             <button type="button" className="tl-btn tl-btn-primary" aria-busy={busy === "design"} disabled={!!busy} onClick={() => save(true)}>
-              Design the interview
+              {edit ? "Save and open the interview" : "Design the interview"}
             </button>
           </div>
         </section>

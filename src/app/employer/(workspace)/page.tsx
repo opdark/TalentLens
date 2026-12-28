@@ -5,6 +5,7 @@ import { listApplications, listJobs } from "@/lib/employer/data";
 import { jobMeta, minutes, shortDate } from "@/lib/employer/format";
 import { Pipeline } from "@/components/employer/Pipeline";
 import { LockIcon } from "@/components/employer/icons";
+import { JobsViewSwitch } from "@/components/employer/JobsViewSwitch";
 
 export const metadata: Metadata = { title: "Jobs" };
 
@@ -21,6 +22,7 @@ export default async function EmployerJobsPage({ searchParams }: { searchParams:
       <div className="emp-head">
         <h1 className="tl-h1">Jobs</h1>
         <span style={{ flex: 1 }} />
+        <JobsViewSwitch current="job" />
         <Link href="/employer/jobs/new" className="tl-btn tl-btn-primary">
           Post a job
         </Link>
