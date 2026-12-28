@@ -40,6 +40,25 @@ function meta(it: IntegrationView) {
   return it.uses ? `${it.uses.toLocaleString("en-US")} ${unit} this month` : "Connected";
 }
 
+/** Where each provider's key or credentials are created. Opens in a new tab. */
+const KEY_PAGE: Record<string, { url: string; what: string }> = {
+  deepseek: { url: "https://platform.deepseek.com/api_keys", what: "Create an API key in DeepSeek" },
+  openai: { url: "https://platform.openai.com/api-keys", what: "Create an API key in OpenAI" },
+  anthropic: { url: "https://console.anthropic.com/settings/keys", what: "Create an API key in the Claude Console" },
+  moonshot: { url: "https://platform.moonshot.ai/console/api-keys", what: "Create an API key in Moonshot" },
+  n8n: { url: "https://app.n8n.cloud/", what: "Open n8n to copy your webhook URL" },
+  calcom: { url: "https://app.cal.com/settings/developer/api-keys", what: "Create an API key in Cal.com" },
+  google: { url: "https://console.cloud.google.com/apis/credentials", what: "Create an OAuth client in Google Cloud" },
+  gemini: { url: "https://aistudio.google.com/apikey", what: "Create an API key in Google AI Studio" },
+  gemini_live: { url: "https://aistudio.google.com/apikey", what: "Create an API key in Google AI Studio" },
+  smallest: { url: "https://app.smallest.ai/", what: "Get an API key from Smallest.ai" },
+  twilio: { url: "https://console.twilio.com/", what: "Copy your Account SID and token from Twilio" },
+  paystack: { url: "https://dashboard.paystack.com/#/settings/developers", what: "Copy your keys from Paystack" },
+  flutterwave: { url: "https://app.flutterwave.com/dashboard/settings/apis/live", what: "Copy your keys from Flutterwave" },
+  stripe: { url: "https://dashboard.stripe.com/apikeys", what: "Copy your keys from Stripe" },
+  hubtel: { url: "https://unity.hubtel.com/", what: "Get your API keys from Hubtel" },
+};
+
 /** Official marks in /public/integrations (Simple Icons, CC0, or the provider's own site icon). */
 const LOGO: Record<string, string> = {
   anthropic: "svg",
@@ -382,6 +401,13 @@ function IntegrationDrawer({ it, appUrl, mocks, activePayName, onClose }: { it: 
           </div>
         }
       >
+        {KEY_PAGE[it.id] ? (
+          <a href={KEY_PAGE[it.id].url} target="_blank" rel="noopener noreferrer" className="ai-keylink" data-testid="key-page-link">
+            {KEY_PAGE[it.id].what}
+            <span aria-hidden="true"> ↗</span>
+            <span className="tl-sr-only"> (opens in a new tab)</span>
+          </a>
+        ) : null}
         {spec.fields.map(field)}
         {(spec.readonly ?? []).map((r) => {
           const value = r.value.replace("{app}", appUrl);

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Drawer, Field, Select, useConfirm, useToast } from "@/components/ui";
+import { Drawer, Field, InfoTip, Select, useConfirm, useToast } from "@/components/ui";
 import { saveAgent } from "@/app/admin/agents/actions";
 import { CONTEXT_LAYERS } from "@/lib/admin/constants";
 import { AGENT_FILE_MAX_BYTES, buildAgentFile, CONTEXT_MAX, parseAgentFile, RULES_MAX, rulesList } from "@/lib/ai/agent-file";
@@ -245,9 +245,7 @@ function AgentDrawer({ a, providers, onClose }: { a: AgentRow; providers: Provid
         }
       >
         <div className="ag-filebar">
-          <span className="tl-help" style={{ flex: "1 1 200px" }}>
-            Keep this agent as a Markdown file: download it, edit it anywhere, and upload it back.
-          </span>
+          <span style={{ flex: 1 }} />
           <input
             ref={fileRef}
             type="file"
@@ -266,6 +264,9 @@ function AgentDrawer({ a, providers, onClose }: { a: AgentRow; providers: Provid
           <button type="button" className="tl-btn tl-btn-ghost tl-btn-sm" onClick={download}>
             Download .md
           </button>
+          <InfoTip label="About agent files" align="end">
+            Keep this agent as a Markdown file: download it, edit it anywhere, and upload it back. A header between --- lines can set the model, temperature, tone and turn length; # Rules and # Context headings fill each layer.
+          </InfoTip>
         </div>
         {notes.length ? (
           <div className="ag-notes" role="status">
@@ -354,14 +355,16 @@ function AgentDrawer({ a, providers, onClose }: { a: AgentRow; providers: Provid
               ]}
             />
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <label htmlFor="ag-temp" style={{ fontSize: 13, color: "var(--ink-2)", fontWeight: 500 }}>
-                Temperature
-              </label>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <label htmlFor="ag-temp" style={{ fontSize: 13, color: "var(--ink-2)", fontWeight: 500 }}>
+                  Temperature
+                </label>
+                <InfoTip label="About temperature">Lower is steadier, higher is more varied.</InfoTip>
+              </span>
               <span className="ag-temp">
                 <input id="ag-temp" type="range" min={0} max={1} step={0.05} value={temp} onChange={(e) => setTemp(Number(e.target.value))} />
                 <output htmlFor="ag-temp">{temp.toFixed(2)}</output>
               </span>
-              <span className="tl-help">Lower is steadier, higher is more varied.</span>
             </div>
           </section>
         ) : null}
@@ -391,7 +394,10 @@ function AgentDrawer({ a, providers, onClose }: { a: AgentRow; providers: Provid
               placeholder={"## House style\nWe hire for kindness and clear thinking.\n\n## Glossary\n- **UPI**: India's instant payment system"}
               help="Background the agent should always know: house style, glossary, policies. Long context costs more on every call, but stays cached while it doesn't change."
             />
-            <span style={{ fontSize: 13, color: "var(--ink-2)", fontWeight: 500, marginTop: 6 }}>Added automatically for each session</span>
+            <span style={{ fontSize: 13, color: "var(--ink-2)", fontWeight: 500, marginTop: 6, display: "inline-flex", alignItems: "center", gap: 6 }}>
+              Added automatically for each session
+              <InfoTip label="About built-in layers">Stable layers come first and are cached to save cost.</InfoTip>
+            </span>
             <ol aria-label="Context layers" className="ag-ctx">
               {CONTEXT_LAYERS.map(([label, note], i) => (
                 <li key={label}>
@@ -403,7 +409,6 @@ function AgentDrawer({ a, providers, onClose }: { a: AgentRow; providers: Provid
                 </li>
               ))}
             </ol>
-            <span className="tl-help">Stable layers are cached to save cost</span>
           </section>
         ) : null}
         {err ? <span className="tl-error">{err}</span> : null}
@@ -418,9 +423,12 @@ function MdEditor({ id, label, value, onChange, max, placeholder, help }: { id: 
   return (
     <div className="ag-md">
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-        <label htmlFor={id} style={{ fontSize: 13, color: "var(--ink-2)", fontWeight: 500, flex: 1 }}>
-          {label}
-        </label>
+        <span style={{ flex: 1, display: "inline-flex", alignItems: "center", gap: 6 }}>
+          <label htmlFor={id} style={{ fontSize: 13, color: "var(--ink-2)", fontWeight: 500 }}>
+            {label}
+          </label>
+          <InfoTip label={`About ${label}`}>{help}</InfoTip>
+        </span>
         <div role="group" aria-label={`${label} view`} className="tl-seg">
           <button type="button" aria-pressed={mode === "write"} onClick={() => setMode("write")}>
             Write
@@ -435,8 +443,7 @@ function MdEditor({ id, label, value, onChange, max, placeholder, help }: { id: 
       ) : (
         <div className="ag-md-preview">{value.trim() ? <Markdown text={value.replace(/<!--[\s\S]*?-->/g, "")} /> : <span className="tl-muted">Nothing yet.</span>}</div>
       )}
-      <span className="tl-help" style={{ display: "flex", gap: 8, justifyContent: "space-between", flexWrap: "wrap" }}>
-        <span>{help}</span>
+      <span className="tl-help" style={{ display: "flex", justifyContent: "flex-end" }}>
         <span aria-live="polite">
           {value.length.toLocaleString("en-GB")} / {max.toLocaleString("en-GB")}
         </span>
