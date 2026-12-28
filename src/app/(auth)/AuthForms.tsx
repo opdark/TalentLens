@@ -191,7 +191,7 @@ export function SignUpForm({ next }: { next: string }) {
         <form action={action} className={s.form} noValidate>
           <label className="tl-label">
             Full name
-            <input type="text" name="name" autoComplete="name" placeholder="Ama Mensah" />
+            <input type="text" name="name" autoComplete="name" placeholder="Emily Carter" />
           </label>
           <label className="tl-label">
             Email

@@ -106,7 +106,7 @@ export function HeroSearch() {
         <span className="tl-sr-only">Location</span>
         <input
           name="loc"
-          placeholder="Cities or remote, e.g. Accra, Lagos"
+          placeholder="Cities or remote, e.g. London, Bengaluru"
           autoComplete="off"
           value={loc}
           onChange={(e) => {

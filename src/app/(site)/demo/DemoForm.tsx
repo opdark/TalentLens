@@ -89,8 +89,8 @@ export function DemoForm() {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
             {(
               [
-                ["Name", "name", "text", "name", "Ama Owusu"],
-                ["Work email", "email", "email", "email", "ama@company.com"],
+                ["Name", "name", "text", "name", "Emily Carter"],
+                ["Work email", "email", "email", "email", "emily@company.com"],
                 ["Company", "company", "text", "organization", "Company name"],
               ] as const
             ).map(([label, k, type, ac, ph]) => (

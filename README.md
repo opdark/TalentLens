@@ -74,11 +74,11 @@ These come from `supabase/seed.sql` (platform settings) and `scripts/seed-demo.t
 |---|---|
 | admin@talentlens.example | Platform admin |
 | hiring@northwind.example | Employer, Northwind Payments (tech) |
-| hr@korlehealth.example | Employer, Korle Health (healthcare) |
+| hr@brightwaterhealth.example | Employer, Brightwater Health (healthcare) |
 | jobs@harbourline.example | Employer, Harbourline (logistics and agriculture) |
-| owner@kora.example | Employer awaiting approval |
-| ama@candidate.example | Candidate with CV and practice history |
-| kwame@candidate.example | Candidate |
+| owner@atlaslogistics.example | Employer awaiting approval (Atlas Logistics) |
+| emily@candidate.example | Candidate (Emily Carter) |
+| james@candidate.example | Candidate (James Walker) |
 | new@candidate.example | New candidate |
 
 **Platform defaults** (all editable by the admin):

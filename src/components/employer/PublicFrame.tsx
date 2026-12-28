@@ -29,9 +29,9 @@ export function PublicFrame({ children, signIn = true }: { children: ReactNode; 
 }
 
 export type CompanyForm = { company: string; industry: string; size: string; country: string; registration_no: string; about: string; website: string };
-export const EMPTY_COMPANY: CompanyForm = { company: "", industry: "", size: "11–50", country: "Ghana", registration_no: "", about: "", website: "" };
+export const EMPTY_COMPANY: CompanyForm = { company: "", industry: "", size: "11–50", country: "United Kingdom", registration_no: "", about: "", website: "" };
 export const SIZES = ["1–10", "11–50", "51–200", "201–1,000", "1,000+"];
-export const COUNTRIES = ["Ghana", "Nigeria", "Kenya", "South Africa", "Côte d'Ivoire", "Senegal", "Rwanda", "Uganda", "Tanzania", "Egypt", "United Kingdom", "United States", "Other"];
+export const COUNTRIES = ["United Kingdom", "United States", "India", "Canada", "Australia", "Germany", "United Arab Emirates", "Singapore", "Ghana", "Nigeria", "Kenya", "South Africa", "Other"];
 
 export function CompanyFields({ f, set }: { f: CompanyForm; set: <K extends keyof CompanyForm>(k: K, v: CompanyForm[K]) => void }) {
   return (

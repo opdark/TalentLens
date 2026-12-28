@@ -9,7 +9,7 @@ const demoLogins: DemoLogins | null =
     ? {
         password: "TalentLens!2026",
         accounts: [
-          ["Candidate", "ama@candidate.example"],
+          ["Candidate", "emily@candidate.example"],
           ["Employer", "hiring@northwind.example"],
           ["Admin", "admin@talentlens.example"],
         ],

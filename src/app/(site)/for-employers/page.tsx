@@ -19,9 +19,9 @@ const FEATURES: [string, string, React.ReactNode][] = [
 ];
 
 const COLS: { title: string; rows: [string, string, string, string][] }[] = [
-  { title: "CV screened", rows: [["AO", "Ama Owusu", "tl-pill tl-pill-strong", "Strong fit"], ["LF", "Lena Fischer", "tl-pill tl-pill-good", "Good fit"], ["TB", "Tunde Bello", "tl-pill tl-pill-partial", "Partial fit"]] },
-  { title: "Assistant interview", rows: [["KM", "Kwame Mensah", "tl-pill tl-pill-ok", "Completed"], ["PN", "Priya Nair", "tl-pill tl-pill-info", "In progress"], ["DR", "Diego Ruiz", "tl-pill tl-pill-grey", "Invited"]] },
-  { title: "Shortlist", rows: [["SH", "Sara Haile", "tl-pill tl-pill-indigo", "Ranked 1st"], ["KM", "Kwame Mensah", "tl-pill tl-pill-indigo", "Ranked 2nd"], ["JL", "Jin Lee", "tl-pill tl-pill-indigo", "Ranked 3rd"]] },
+  { title: "CV screened", rows: [["EC", "Emily Carter", "tl-pill tl-pill-strong", "Strong fit"], ["LF", "Lena Fischer", "tl-pill tl-pill-good", "Good fit"], ["TB", "Tom Bennett", "tl-pill tl-pill-partial", "Partial fit"]] },
+  { title: "Assistant interview", rows: [["JW", "James Walker", "tl-pill tl-pill-ok", "Completed"], ["PN", "Priya Nair", "tl-pill tl-pill-info", "In progress"], ["DR", "Diego Ruiz", "tl-pill tl-pill-grey", "Invited"]] },
+  { title: "Shortlist", rows: [["SH", "Sarah Hughes", "tl-pill tl-pill-indigo", "Ranked 1st"], ["JW", "James Walker", "tl-pill tl-pill-indigo", "Ranked 2nd"], ["JL", "Jin Lee", "tl-pill tl-pill-indigo", "Ranked 3rd"]] },
 ];
 const AV = ["var(--accent-tint)|var(--accent-ink)", "var(--info-tint)|var(--info-ink)", "var(--warn-tint)|var(--warn-ink)", "var(--ok-tint)|var(--ok-ink)"];
 
