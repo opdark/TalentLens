@@ -125,7 +125,9 @@
 .ai-meta>span:last-child{overflow:hidden;text-overflow:ellipsis}
 .ai-dot{width:6px;height:6px;border-radius:50%;flex:none;background:var(--line-strong)}
 .ai-dot[data-tone="ok"]{background:#16a34a}.ai-dot[data-tone="indigo"]{background:var(--accent)}.ai-dot[data-tone="warn"]{background:#d97706}
-.ai-filter{display:flex;gap:8px;flex-wrap:nowrap}
+.ai-filter{display:flex;gap:16px;flex-wrap:nowrap}
+.ai-filter .tl-dd{flex:0 0 260px;min-width:0}
+.ai-filter .tl-dd .tl-dd-btn{width:100%;justify-content:space-between}
 .ai-filter input{flex:1 1 240px;min-width:0;height:36px;font-size:13px;padding:0 12px}
 .ai-filter select{flex:0 1 200px;min-width:0}
 .ai-filter :is(.tl-select-btn,.tl-combo-btn,button){height:36px;font-size:13px}
@@ -137,7 +139,7 @@
 .ai-sources .tl-table th{padding:8px 12px;font-size:11.5px}
 .ai-sources .tl-table td{padding:8px 12px;white-space:nowrap}
 .ai-chips{display:flex;flex-wrap:wrap;gap:6px}
-@media (max-width:640px){.ai-filter select{flex:0 1 150px}.ai-mark{width:28px;height:28px}.tl-card.ai-tile{padding:9px 10px;column-gap:8px}}
+@media (max-width:640px){.ai-filter{gap:10px}.ai-filter select,.ai-filter .tl-dd{flex:0 1 170px}.ai-mark{width:28px;height:28px}.tl-card.ai-tile{padding:9px 10px;column-gap:8px}}
 
 /* ---------- Agents ---------- */
 .tl-card.ag-list{display:flex;flex-direction:column;padding:0;overflow:hidden}
