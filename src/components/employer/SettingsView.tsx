@@ -29,6 +29,7 @@ type Props = {
   approved: boolean;
   me: string;
   company: { name: string; industry: string; about: string; website: string; size: string; data_retention_days: number };
+  retention: { due: { applications: number; interviews: number }; last: { at: string; applications: number; interviews: number } | null };
   members: { id: string; role: Role; name: string; email: string }[];
   invites: { id: string; email: string; role: Role; expires_at: string }[];
   defaults: { tone: "friendly" | "neutral" | "formal"; turn_length: "short" | "standard"; practice: boolean; level: "foundation" | "intermediate" | "advanced" | "expert" };
@@ -85,7 +86,29 @@ export function SettingsView(p: Props) {
   );
 }
 
-function CompanyTab({ company, canManage, approved }: Props) {
+const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+const PERIOD: Record<number, string> = { 90: "90 days", 180: "6 months", 365: "1 year" };
+
+/** Explains the automatic cleanup that enforces the setting above, with what is due soon. */
+function RetentionNote({ days, retention }: { days: number; retention: Props["retention"] }) {
+  const { due, last } = retention;
+  return (
+    <div data-testid="retention-note" style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 13, color: "var(--muted)" }}>
+      <p style={{ margin: 0 }}>
+        Applications and interview reports are deleted automatically {PERIOD[days] ?? `${days} days`} after a candidate&apos;s last activity.
+        Candidates keep their own CVs.
+      </p>
+      <p style={{ margin: 0 }}>
+        {due.applications || due.interviews
+          ? `Due in the next 30 days: ${plural(due.applications, "application")} and ${plural(due.interviews, "interview")}.`
+          : "Nothing is due for deletion in the next 30 days."}
+        {last ? ` Last cleanup ${longDate(last.at)}: ${plural(last.applications, "application")} and ${plural(last.interviews, "interview")} deleted.` : ""}
+      </p>
+    </div>
+  );
+}
+
+function CompanyTab({ company, retention, canManage, approved }: Props) {
   const act = useAction();
   const [c, setC] = useState(company);
   const [busy, setBusy] = useState(false);
@@ -154,6 +177,7 @@ function CompanyTab({ company, canManage, approved }: Props) {
             Delete a candidate&apos;s data
           </button>
         </div>
+        <RetentionNote days={company.data_retention_days} retention={retention} />
       </div>
       <div>
         <button

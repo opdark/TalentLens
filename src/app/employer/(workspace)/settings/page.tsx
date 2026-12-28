@@ -21,7 +21,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const ctx = await requireEmployer();
   const { tab } = await searchParams;
   const orgId = ctx.org.id;
-  const [{ data: org }, { data: members }, { data: invites }, { data: conns }, plan, usage, { data: plans }] = await Promise.all([
+  const [{ data: org }, { data: members }, { data: invites }, { data: conns }, plan, usage, { data: plans }, { data: due }, { data: lastRun }] = await Promise.all([
     db().from("organizations").select("name, industry, about, website, size, data_retention_days, defaults, created_at, trial_ends_at").eq("id", orgId).single(),
     db().from("org_members").select("user_id, role, created_at").eq("org_id", orgId).order("created_at"),
     db().from("org_invites").select("id, email, role, expires_at").eq("org_id", orgId).is("accepted_at", null).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }),
@@ -29,7 +29,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     getPlan(orgId),
     getUsage(orgId),
     db().from("plans").select("id, slug, name, price_monthly_cents, limits, features, is_popular").eq("is_public", true).eq("status", "live").order("sort"),
+    // What the daily cleanup will delete in the next 30 days, and what it last deleted.
+    db().rpc("purge_candidate_data", { p_dry_run: true, p_org: orgId, p_ahead_days: 30 }),
+    db().from("audit_log").select("created_at, detail").eq("action", "retention.purged").eq("target", orgId).order("id", { ascending: false }).limit(1).maybeSingle(),
   ]);
+  const dueRow = due?.[0];
+  const last = lastRun ? { at: lastRun.created_at, ...(lastRun.detail as { applications?: number; interviews?: number }) } : null;
   const ids = (members ?? []).map((m) => m.user_id);
   const { data: profs } = ids.length ? await db().from("profiles").select("id, full_name, email").in("id", ids) : { data: [] };
   const pmap = new Map((profs ?? []).map((p) => [p.id, p]));
@@ -50,6 +55,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         website: org?.website ?? "",
         size: org?.size ?? "",
         data_retention_days: org?.data_retention_days ?? 180,
+      }}
+      retention={{
+        due: { applications: dueRow?.applications ?? 0, interviews: dueRow?.interviews ?? 0 },
+        last: last ? { at: last.at, applications: last.applications ?? 0, interviews: last.interviews ?? 0 } : null,
       }}
       members={(members ?? []).map((m) => ({ id: m.user_id, role: m.role, name: pmap.get(m.user_id)?.full_name || pmap.get(m.user_id)?.email.split("@")[0] || "Member", email: pmap.get(m.user_id)?.email ?? "" }))}
       invites={(invites ?? []).map((i) => ({ id: i.id, email: i.email, role: i.role, expires_at: i.expires_at }))}
