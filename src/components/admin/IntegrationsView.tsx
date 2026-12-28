@@ -88,7 +88,6 @@ export function IntegrationsView({ items, appUrl, mocks = false }: { items: Inte
   const connected = tiles.filter((t) => t.status === "connected");
   const available = tiles.filter((t) => t.status !== "connected");
   const activePay = items.find((i) => i.category === "payments" && i.is_active);
-  const activeSms = items.find((i) => i.category === "sms" && i.is_active);
   const open = items.find((i) => i.id === openId) ?? null;
 
   return (
@@ -106,15 +105,6 @@ export function IntegrationsView({ items, appUrl, mocks = false }: { items: Inte
           onChange={setCat}
           options={[{ value: "all", label: "All categories" }, ...CATS.map((c) => ({ value: c, label: CATEGORY_LABEL[c] }))]}
         />
-      </div>
-
-      <div className="ai-providers">
-        <span>
-          Payments <Pill tone="indigo">{activePay?.name ?? "None"}</Pill>
-        </span>
-        <span>
-          SMS <Pill tone="indigo">{activeSms?.name ?? "None"}</Pill>
-        </span>
       </div>
 
       {(
