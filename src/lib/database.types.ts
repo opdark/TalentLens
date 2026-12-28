@@ -27,6 +27,8 @@ export type Database = {
           practice_model: string | null;
           provider: string;
           rules: string[];
+          rules_md: string;
+          context_md: string;
           temperature: number;
           tone: string;
           turn_length: string;
@@ -39,6 +41,8 @@ export type Database = {
           practice_model?: string | null;
           provider?: string;
           rules?: string[];
+          rules_md?: string;
+          context_md?: string;
           temperature?: number;
           tone?: string;
           turn_length?: string;
@@ -50,6 +54,8 @@ export type Database = {
           practice_model?: string | null;
           provider?: string;
           rules?: string[];
+          rules_md?: string;
+          context_md?: string;
           temperature?: number;
           tone?: string;
           turn_length?: string;

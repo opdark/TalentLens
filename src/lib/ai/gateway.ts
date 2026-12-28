@@ -6,6 +6,7 @@ import { getIntegration } from "@/lib/integrations";
 import { env } from "@/lib/env";
 import { assertUnderDailyCap, recordUsage, type UsageCtx } from "@/lib/usage";
 import { tokenCost, type Price } from "@/lib/ai/pricing";
+import { agentLayers } from "@/lib/ai/agent-file";
 
 export type AgentName = "analyst" | "interviewer" | "evaluator" | "reporter" | "scenario_writer" | "jd_writer";
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
@@ -42,8 +43,19 @@ type AgentConfig = {
   practice_model: string | null;
   temperature: number;
   rules: string[];
+  rules_md: string;
+  context_md: string;
   tone: string;
   turn_length: string;
+};
+
+const AGENT_NAME: Record<AgentName, string> = {
+  analyst: "Analyst",
+  interviewer: "Interviewer",
+  evaluator: "Evaluator",
+  reporter: "Reporter",
+  scenario_writer: "Scenario Writer",
+  jd_writer: "Job Writer",
 };
 
 export async function getAgentConfig(agent: AgentName): Promise<AgentConfig> {
@@ -55,6 +67,8 @@ export async function getAgentConfig(agent: AgentName): Promise<AgentConfig> {
       practice_model: null,
       temperature: 0.4,
       rules: [],
+      rules_md: "",
+      context_md: "",
       tone: "neutral",
       turn_length: "short",
     }
@@ -86,6 +100,9 @@ const outputBudget = (model: string, answer: number) => (isReasoningModel(model)
 
 export async function chat<T = unknown>(o: ChatOptions<T>): Promise<ChatResult<T>> {
   const cfg = await getAgentConfig(o.agent);
+  // The admin's Markdown rules and context go first: they're stable, so providers cache them.
+  const layers = agentLayers(AGENT_NAME[o.agent], cfg.rules_md ?? "", cfg.context_md ?? "");
+  if (layers) o = { ...o, messages: [{ role: "system", content: layers }, ...o.messages] };
   const model = (o.practice && cfg.practice_model) || cfg.model;
   const integ = await getIntegration(cfg.provider);
 

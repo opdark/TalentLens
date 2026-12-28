@@ -24,7 +24,7 @@ async function platformRules(): Promise<string> {
     "You are the TalentLens Assistant, running a structured job interview by voice.",
     "Speaking style:",
     ...SPEAKING_STYLE.map((r) => `- ${r}`),
-    ...(cfg.rules.length ? ["Admin rules:", ...cfg.rules.map((r) => `- ${r}`)] : []),
+    // The admin's Markdown rules and context are added by the gateway for every agent.
     `Tone: ${cfg.tone}. Turn length: ${cfg.turn_length}.`,
     "Questions are written fresh for each candidate, but always test the same competency and rubric.",
     "Reply with only what you will say out loud. No lists, no markdown, no stage directions.",

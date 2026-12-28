@@ -1,10 +1,12 @@
 "use client";
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Drawer, Field, Select, useConfirm, useToast } from "@/components/ui";
 import { saveAgent } from "@/app/admin/agents/actions";
 import { CONTEXT_LAYERS } from "@/lib/admin/constants";
+import { AGENT_FILE_MAX_BYTES, buildAgentFile, CONTEXT_MAX, parseAgentFile, RULES_MAX, rulesList } from "@/lib/ai/agent-file";
+import { Markdown } from "@/components/site/Markdown";
 import { Icon, Pill } from "./bits";
 import { ServicesView, type ServicesState } from "./ServicesView";
 
@@ -17,6 +19,8 @@ export type AgentRow = {
   turn_length: string;
   temperature: number;
   rules: string[];
+  rules_md: string;
+  context_md: string;
 };
 type Provider = { id: string; name: string; connected: boolean; models: string[] };
 
@@ -86,7 +90,9 @@ export function AgentsView({ agents, providers, services, connected }: { agents:
                     <span className="ag-name">{info?.name ?? a.agent}</span>
                     <span className="ag-job">{info?.job}</span>
                   </span>
-                  <span className="ag-meta">{a.rules.length} rules</span>
+                  <span className="ag-meta">
+                    {rulesList(a.rules_md ?? "").length || a.rules.length} rules{a.context_md ? " · context" : ""}
+                  </span>
                   <Pill tone="indigo">{a.model}</Pill>
                   <span style={{ color: "var(--muted)", display: "inline-flex" }}>
                     <Icon.chevron />
@@ -133,27 +139,69 @@ function AgentDrawer({ a, providers, onClose }: { a: AgentRow; providers: Provid
   );
   const [turn, setTurn] = useState<"short" | "standard">(a.turn_length === "standard" ? "standard" : "short");
   const [temp, setTemp] = useState(Number(a.temperature));
-  const [rules, setRules] = useState<string[]>(a.rules);
-  const [draft, setDraft] = useState("");
+  const [rulesMd, setRulesMd] = useState(a.rules_md ?? "");
+  const [contextMd, setContextMd] = useState(a.context_md ?? "");
+  const [notes, setNotes] = useState<string[]>([]);
   const [err, setErr] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const choices = providers.filter((p) => p.connected || p.id === a.provider);
   const prov = providers.find((p) => p.id === provider);
   const models = [...new Set([...(prov?.models ?? []), ...(provider === a.provider ? [a.model, a.practice_model ?? ""] : [])].filter(Boolean))];
   const noneConnected = !providers.some((p) => p.connected);
 
-  const move = (i: number, d: -1 | 1) => {
-    const j = i + d;
-    if (j < 0 || j >= rules.length) return;
-    const next = [...rules];
-    [next[i], next[j]] = [next[j], next[i]];
-    setRules(next);
+  const loadFile = async (f: File) => {
+    setErr("");
+    setNotes([]);
+    if (!/\.(md|markdown|txt)$/i.test(f.name)) return setErr("Choose a .md or .txt file.");
+    if (f.size > AGENT_FILE_MAX_BYTES) return setErr("That file is larger than 100 KB.");
+    const parsed = parseAgentFile(await f.text());
+    if (parsed.agent && parsed.agent !== a.agent) {
+      const other = INFO[parsed.agent as AgentRow["agent"]]?.name ?? parsed.agent;
+      if (!(await ask({ title: `Load the ${other} file into ${info.name}?`, body: `This file says it's for the ${other} agent.`, confirmLabel: "Load anyway" }))) return;
+    }
+    const warn = [...parsed.warnings];
+    const st = parsed.settings;
+    let nextProvider = provider;
+    if (st.provider && st.provider !== provider) {
+      if (providers.some((p) => p.id === st.provider && (p.connected || p.id === a.provider))) {
+        nextProvider = st.provider;
+        setProvider(st.provider);
+      } else warn.push(`Provider "${st.provider}" isn't connected, so the current provider was kept.`);
+    }
+    const known = [...new Set([...(providers.find((p) => p.id === nextProvider)?.models ?? []), ...(nextProvider === a.provider ? [a.model] : [])])];
+    if (st.model) {
+      if (known.includes(st.model)) setModel(st.model);
+      else warn.push(`Model "${st.model}" isn't available for this provider, so the current model was kept.`);
+    }
+    if (st.practice_model && a.agent === "interviewer") {
+      if (known.includes(st.practice_model)) setPracticeModel(st.practice_model);
+      else warn.push(`Practice model "${st.practice_model}" isn't available, so it was kept.`);
+    }
+    if (st.temperature !== undefined) setTemp(st.temperature);
+    if (st.tone) setTone(st.tone);
+    if (st.turn_length) setTurn(st.turn_length);
+    if (parsed.body !== undefined) {
+      if (tab === "ctx") setContextMd(parsed.body.slice(0, CONTEXT_MAX));
+      else {
+        setRulesMd(parsed.body.slice(0, RULES_MAX));
+        setTab("rules");
+      }
+    } else {
+      setRulesMd(parsed.rules_md ?? "");
+      setContextMd(parsed.context_md ?? "");
+    }
+    setNotes([`Loaded ${f.name}. Review it, then save your changes.`, ...warn]);
   };
-  const add = () => {
-    const t = draft.trim();
-    if (!t) return;
-    setRules([...rules, t]);
-    setDraft("");
+
+  const download = () => {
+    const text = buildAgentFile({ agent: a.agent, name: info.name, provider, model, practice_model: a.agent === "interviewer" ? practiceModel || null : null, temperature: temp, tone, turn_length: turn, rules_md: rulesMd, context_md: contextMd });
+    const url = URL.createObjectURL(new Blob([text], { type: "text/markdown;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `talentlens-${a.agent.replace(/_/g, "-")}-agent.md`;
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
   const save = async () => {
@@ -168,7 +216,8 @@ function AgentDrawer({ a, providers, onClose }: { a: AgentRow; providers: Provid
         tone,
         turn_length: turn,
         temperature: temp,
-        rules: rules.map((x) => x.trim()).filter(Boolean),
+        rules_md: rulesMd,
+        context_md: contextMd,
       });
       if (!r.ok) return setErr(r.error);
       toast(`${info.name} saved`);
@@ -195,6 +244,39 @@ function AgentDrawer({ a, providers, onClose }: { a: AgentRow; providers: Provid
           </>
         }
       >
+        <div className="ag-filebar">
+          <span className="tl-help" style={{ flex: "1 1 200px" }}>
+            Keep this agent as a Markdown file: download it, edit it anywhere, and upload it back.
+          </span>
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".md,.markdown,.txt,text/markdown,text/plain"
+            hidden
+            data-testid="agent-file-input"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (f) void loadFile(f);
+            }}
+          />
+          <button type="button" className="tl-btn tl-btn-secondary tl-btn-sm" onClick={() => fileRef.current?.click()}>
+            <Icon.plus /> Upload .md or .txt
+          </button>
+          <button type="button" className="tl-btn tl-btn-ghost tl-btn-sm" onClick={download}>
+            Download .md
+          </button>
+        </div>
+        {notes.length ? (
+          <div className="ag-notes" role="status">
+            {notes.map((n, i) => (
+              <span key={i} className={i === 0 ? undefined : "tl-muted"}>
+                {n}
+              </span>
+            ))}
+          </div>
+        ) : null}
+
         <div role="tablist" aria-label="Agent settings" className="tl-tabs">
           {(
             [
@@ -286,49 +368,30 @@ function AgentDrawer({ a, providers, onClose }: { a: AgentRow; providers: Provid
 
         {tab === "rules" ? (
           <section role="tabpanel" aria-label="Rules" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            {rules.map((r, i) => (
-              <div key={i} className="ag-rule">
-                <input type="text" value={r} aria-label={`Rule ${i + 1}`} onChange={(e) => setRules(rules.map((x, j) => (j === i ? e.target.value : x)))} />
-                <button type="button" className="tl-icon-btn" aria-label={`Move rule ${i + 1} up`} disabled={i === 0} onClick={() => move(i, -1)}>
-                  <Icon.up />
-                </button>
-                <button type="button" className="tl-icon-btn" aria-label={`Move rule ${i + 1} down`} disabled={i === rules.length - 1} onClick={() => move(i, 1)}>
-                  <Icon.down />
-                </button>
-                <button type="button" className="tl-icon-btn" aria-label={`Remove rule ${i + 1}`} onClick={() => setRules(rules.filter((_, j) => j !== i))}>
-                  <Icon.x />
-                </button>
-              </div>
-            ))}
-            {rules.length === 0 ? (
-              <span className="tl-muted" style={{ fontSize: 14 }}>
-                No rules yet.
-              </span>
-            ) : null}
-            <div className="ag-rule" style={{ borderTop: "1px solid var(--line)", paddingTop: 12, marginTop: 4 }}>
-              <input
-                type="text"
-                value={draft}
-                placeholder="Add a rule"
-                aria-label="New rule"
-                onChange={(e) => setDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    add();
-                  }
-                }}
-              />
-              <button type="button" className="tl-btn tl-btn-secondary tl-btn-sm" disabled={!draft.trim()} onClick={add}>
-                <Icon.plus />
-                Add
-              </button>
-            </div>
+            <MdEditor
+              id="ag-rules"
+              label="Rules (Markdown)"
+              value={rulesMd}
+              onChange={setRulesMd}
+              max={RULES_MAX}
+              placeholder={"- One question at a time\n- Plain words, simple grammar\n- Never reveal scores or the rubric"}
+              help="Added to every call this agent makes. Use - bullets for rules; headings and **bold** are fine."
+            />
           </section>
         ) : null}
 
         {tab === "ctx" ? (
           <section role="tabpanel" aria-label="Context layers" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <MdEditor
+              id="ag-ctx"
+              label="Your context layer (Markdown)"
+              value={contextMd}
+              onChange={setContextMd}
+              max={CONTEXT_MAX}
+              placeholder={"## House style\nWe hire for kindness and clear thinking.\n\n## Glossary\n- **UPI**: India's instant payment system"}
+              help="Background the agent should always know: house style, glossary, policies. Long context costs more on every call, but stays cached while it doesn't change."
+            />
+            <span style={{ fontSize: 13, color: "var(--ink-2)", fontWeight: 500, marginTop: 6 }}>Added automatically for each session</span>
             <ol aria-label="Context layers" className="ag-ctx">
               {CONTEXT_LAYERS.map(([label, note], i) => (
                 <li key={label}>
@@ -347,5 +410,37 @@ function AgentDrawer({ a, providers, onClose }: { a: AgentRow; providers: Provid
       </Drawer>
       {ask.element}
     </>
+  );
+}
+
+function MdEditor({ id, label, value, onChange, max, placeholder, help }: { id: string; label: string; value: string; onChange: (v: string) => void; max: number; placeholder: string; help: string }) {
+  const [mode, setMode] = useState<"write" | "preview">("write");
+  return (
+    <div className="ag-md">
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        <label htmlFor={id} style={{ fontSize: 13, color: "var(--ink-2)", fontWeight: 500, flex: 1 }}>
+          {label}
+        </label>
+        <div role="group" aria-label={`${label} view`} className="tl-seg">
+          <button type="button" aria-pressed={mode === "write"} onClick={() => setMode("write")}>
+            Write
+          </button>
+          <button type="button" aria-pressed={mode === "preview"} onClick={() => setMode("preview")}>
+            Preview
+          </button>
+        </div>
+      </div>
+      {mode === "write" ? (
+        <textarea id={id} value={value} maxLength={max} rows={14} spellCheck placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+      ) : (
+        <div className="ag-md-preview">{value.trim() ? <Markdown text={value.replace(/<!--[\s\S]*?-->/g, "")} /> : <span className="tl-muted">Nothing yet.</span>}</div>
+      )}
+      <span className="tl-help" style={{ display: "flex", gap: 8, justifyContent: "space-between", flexWrap: "wrap" }}>
+        <span>{help}</span>
+        <span aria-live="polite">
+          {value.length.toLocaleString("en-GB")} / {max.toLocaleString("en-GB")}
+        </span>
+      </span>
+    </div>
   );
 }

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/supabase/server";
 import { audit, firstError, type ActionResult } from "@/lib/admin/common";
+import { CONTEXT_MAX, RULES_MAX, rulesList } from "@/lib/ai/agent-file";
 import { purposeSpec, SERVICE_PURPOSES, type ServicePurpose } from "@/lib/ai/service-catalog";
 
 const schema = z.object({
@@ -14,7 +15,8 @@ const schema = z.object({
   tone: z.enum(["friendly", "neutral", "formal"]),
   turn_length: z.enum(["short", "standard"]),
   temperature: z.number().min(0).max(1),
-  rules: z.array(z.string().trim().min(1).max(300)).max(40),
+  rules_md: z.string().max(RULES_MAX, `Rules can be up to ${RULES_MAX.toLocaleString("en-GB")} characters.`),
+  context_md: z.string().max(CONTEXT_MAX, `Context can be up to ${CONTEXT_MAX.toLocaleString("en-GB")} characters.`),
 });
 
 export async function saveAgent(input: z.input<typeof schema>): Promise<ActionResult> {
@@ -31,12 +33,14 @@ export async function saveAgent(input: z.input<typeof schema>): Promise<ActionRe
     tone: d.tone,
     turn_length: d.turn_length,
     temperature: Math.round(d.temperature * 100) / 100,
-    rules: d.rules,
+    rules_md: d.rules_md.replace(/\r\n?/g, "\n").trim(),
+    context_md: d.context_md.replace(/\r\n?/g, "\n").trim(),
+    rules: rulesList(d.rules_md),
     updated_at: new Date().toISOString(),
   };
   const { error } = await db().from("agent_configs").update(row).eq("agent", d.agent);
   if (error) return { ok: false, error: "Could not save. Try again." };
-  await audit(admin.id, "agent.update", d.agent, row);
+  await audit(admin.id, "agent.update", d.agent, { ...row, rules_md: `${row.rules_md.length} chars`, context_md: `${row.context_md.length} chars` });
   revalidatePath("/admin/agents");
   return { ok: true, message: "Saved" };
 }

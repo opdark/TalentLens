@@ -85,6 +85,8 @@ export function IntegrationsView({ items, appUrl, mocks = false }: { items: Inte
   const [cat, setCat] = useState("all");
   const [openId, setOpenId] = useState<string | null>(null);
   const tiles = useMemo(() => items.filter((t) => (cat === "all" || t.category === cat) && (!q.trim() || t.name.toLowerCase().includes(q.trim().toLowerCase()))), [items, q, cat]);
+  const connected = tiles.filter((t) => t.status === "connected");
+  const available = tiles.filter((t) => t.status !== "connected");
   const activePay = items.find((i) => i.category === "payments" && i.is_active);
   const activeSms = items.find((i) => i.category === "sms" && i.is_active);
   const open = items.find((i) => i.id === openId) ?? null;
@@ -115,21 +117,37 @@ export function IntegrationsView({ items, appUrl, mocks = false }: { items: Inte
         </span>
       </div>
 
-      <div className="ai-grid">
-        {tiles.map((t) => (
-          <button key={t.id} type="button" className="tl-card ai-tile" aria-current={openId === t.id ? "true" : undefined} onClick={() => setOpenId(t.id)}>
-            <IntegrationLogo id={t.id} />
-            <span className="ai-name" title={t.name}>
-              {t.name}
-            </span>
-            <span className="ai-meta">
-              <span className="ai-dot" data-tone={toneOf(t)} aria-hidden="true" />
-              <span>{statusText(t)}</span>
-            </span>
-          </button>
-        ))}
-      </div>
-      {tiles.length === 0 ? <p style={{ margin: 0, padding: "32px 0", textAlign: "center", color: "var(--muted)", fontSize: 14 }}>No matches.</p> : null}
+      {(
+        [
+          ["Connected", connected, "Nothing connected matches. Add a key to any integration below."],
+          ["Available", available, "Every integration that matches is connected."],
+        ] as const
+      ).map(([label, list, empty]) => (
+        <section key={label} aria-labelledby={`ai-${label}`} style={{ display: "flex", flexDirection: "column", gap: 10 }} data-testid={`integrations-${label.toLowerCase()}`}>
+          <h2 id={`ai-${label}`} className="tl-h2" style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
+            {label} <span style={{ color: "var(--muted)", fontWeight: 500, fontSize: 15 }}>{list.length}</span>
+          </h2>
+          {label === "Available" ? <span className="ad-sub" style={{ marginTop: -6 }}>Supported, but not set up yet. Open one to add its key.</span> : null}
+          {list.length ? (
+            <div className="ai-grid">
+              {list.map((t) => (
+                <button key={t.id} type="button" className="tl-card ai-tile" aria-current={openId === t.id ? "true" : undefined} onClick={() => setOpenId(t.id)}>
+                  <IntegrationLogo id={t.id} />
+                  <span className="ai-name" title={t.name}>
+                    {t.name}
+                  </span>
+                  <span className="ai-meta">
+                    <span className="ai-dot" data-tone={toneOf(t)} aria-hidden="true" />
+                    <span>{statusText(t)}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p style={{ margin: 0, padding: "12px 0", color: "var(--muted)", fontSize: 14 }}>{tiles.length === 0 ? "No matches." : empty}</p>
+          )}
+        </section>
+      ))}
 
       {open ? <IntegrationDrawer key={open.id} it={open} appUrl={appUrl} mocks={mocks} activePayName={activePay?.name} onClose={() => setOpenId(null)} /> : null}
     </>
