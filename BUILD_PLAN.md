@@ -18,12 +18,13 @@ Demo accounts (password `TalentLens!2026`):
 
 | Account | Role |
 |---|---|
-| ama@candidate.example | Candidate, verified, 80 pts |
+| emily@candidate.example | Candidate (Emily Carter), verified, 100 welcome points |
+| james@candidate.example | Candidate (James Walker), verified |
 | new@candidate.example | Candidate, phone not verified |
-| hiring@northwind.example | Employer (approved) |
-| hr@korlehealth.example | Employer (approved) |
-| jobs@harbourline.example | Employer (approved) |
-| owner@kora.example | Employer, pending approval |
+| hiring@northwind.example | Employer, Northwind Payments (Michael Reed), approved |
+| hr@brightwaterhealth.example | Employer, Brightwater Health (Sarah Thompson), approved |
+| jobs@harbourline.example | Employer, Harbourline Freight (Daniel Hughes), approved |
+| owner@atlaslogistics.example | Employer, Atlas Logistics (Ryan Cooper), pending approval |
 | admin@talentlens.example | Platform admin |
 
 **Local email:** Mailpit at http://127.0.0.1:54324.
