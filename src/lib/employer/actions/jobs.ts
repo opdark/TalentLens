@@ -153,6 +153,9 @@ export async function draftPhases(jobId: string): Promise<ActionResult> {
   const ctx = await requireEmployer();
   const job = z.string().uuid().safeParse(jobId).success ? await getJob(ctx.org.id, jobId) : null;
   if (!job) return { ok: false, error: "Job not found" };
+  // Live interviews already started use these phases; replacing them would break their reports.
+  const { count: live } = await db().from("interview_sessions").select("id", { count: "exact", head: true }).eq("job_id", jobId).eq("kind", "live");
+  if (live) return { ok: false, error: "Candidates have already been invited to this interview, so it can't be redrafted. Edit the phases instead." };
   await draftPhasesFor(ctx.org.id, ctx.profile.id, jobId);
   revalidatePath(`/employer/jobs/${jobId}/design`);
   return { ok: true, message: "Interview drafted" };

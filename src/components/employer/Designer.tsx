@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { DEFAULT_LANG, LANGS } from "@/lib/languages";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Combobox, Confirm, DOMAINS, Drawer, Field, InfoTip, Modal, Select, useConfirm } from "@/components/ui";
 import { LEVEL_LABEL, LEVELS, practiceLevel, type Level } from "@/lib/phases";
 import { closeJob, draftPhases, publishJob, savePhases, setPractice, updateExpertise, updateJobSettings, type PhaseInputT } from "@/lib/employer/actions/jobs";
@@ -80,9 +80,16 @@ export function Designer({
   const [adding, setAdding] = useState(false);
   const [expertOpen, setExpertOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(initial.length === 0);
   const [practice, setPracticeOn] = useState(job.practice_enabled);
   const [threshold, setThreshold] = useState(job.shortlist_threshold);
+  // No interview yet: the Assistant drafts one straight away so the employer starts from a design, not a blank page.
+  const autoDrafted = useRef(false);
+  useEffect(() => {
+    if (initial.length || autoDrafted.current) return;
+    autoDrafted.current = true;
+    void act.run(() => draftPhases(job.id)).finally(() => setBusy(false));
+  }, [initial.length, job.id, act]);
   const [langs, setLangs] = useState<string[]>(job.interview_languages.length ? job.interview_languages : [DEFAULT_LANG]);
   const toggleLang = async (code: string) => {
     if (code === DEFAULT_LANG) return;
@@ -203,8 +210,8 @@ export function Designer({
           </div>
           {phases.length === 0 ? (
             <div className="tl-card emp-locked">
-              <h2 className="tl-h2">No interview yet</h2>
-              <span>The Assistant drafts phases from the job description. You can change everything after.</span>
+              <h2 className="tl-h2">{busy ? "Drafting the interview…" : "No interview yet"}</h2>
+              <span>{busy ? "The Assistant is designing phases from the job description. This takes a few seconds." : "The Assistant drafts phases from the job description. You can change everything after."}</span>
               <button
                 type="button"
                 className="tl-btn tl-btn-primary"
@@ -278,9 +285,32 @@ export function Designer({
             ))
           )}
           {phases.length ? (
-            <button type="button" className="tl-btn tl-btn-secondary" style={{ width: "100%" }} onClick={() => setAdding(true)}>
-              <PlusIcon /> Add phase
-            </button>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <button type="button" className="tl-btn tl-btn-secondary" style={{ flex: "1 1 200px" }} onClick={() => setAdding(true)}>
+                <PlusIcon /> Add phase
+              </button>
+              <button
+                type="button"
+                className="tl-btn tl-btn-secondary"
+                style={{ flex: "1 1 200px" }}
+                data-testid="redraft-interview"
+                aria-busy={busy}
+                disabled={busy}
+                onClick={async () => {
+                  const ok = await ask({
+                    title: "Redraft the interview?",
+                    body: "The Assistant replaces these phases with a new draft from the job description. Your changes to the current phases will be lost.",
+                    confirmLabel: "Redraft",
+                  });
+                  if (!ok) return;
+                  setBusy(true);
+                  await act.run(() => draftPhases(job.id));
+                  setBusy(false);
+                }}
+              >
+                <SparkIcon /> Redraft with the Assistant
+              </button>
+            </div>
           ) : null}
         </section>
       ) : (

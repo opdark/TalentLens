@@ -51,9 +51,14 @@ export function DesignsTable({ jobs }: { jobs: Row[] }) {
                     <span className={STATUS[j.status][0]}>{STATUS[j.status][1]}</span>
                   </td>
                   <td style={{ textAlign: "right" }}>
-                    <Link href={`/employer/jobs/${j.id}/design`} className="tl-btn tl-btn-secondary tl-btn-sm">
-                      {j.phases ? "Edit" : "Design"}
-                    </Link>
+                    <span style={{ display: "inline-flex", gap: 6 }}>
+                      <Link href={`/employer?job=${j.id}`} className="tl-btn tl-btn-ghost tl-btn-sm">
+                        Candidates
+                      </Link>
+                      <Link href={`/employer/jobs/${j.id}/design`} className="tl-btn tl-btn-secondary tl-btn-sm">
+                        {j.phases ? "Edit" : "Design"}
+                      </Link>
+                    </span>
                   </td>
                 </tr>
               ))

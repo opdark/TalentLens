@@ -16,13 +16,14 @@ export default async function DesignPage({ params }: { params: Promise<{ id: str
   const [{ data: phases }, { data: cal }] = await Promise.all([
     db()
       .from("phases")
-      .select("kind, name, competency, duration_sec, live_level, follow_ups, question_count, rubric, video_url, video_brief")
+      .select("id, kind, name, competency, duration_sec, live_level, follow_ups, question_count, rubric, video_url, video_brief")
       .eq("job_id", job.id)
       .order("position"),
     db().from("org_connections").select("provider").eq("org_id", ctx.org.id).eq("kind", "calendar").maybeSingle(),
   ]);
   return (
     <Designer
+      key={(phases ?? []).map((p) => p.id).join("|") || "empty"}
       job={{
         id: job.id,
         title: job.title,
