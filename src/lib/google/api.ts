@@ -91,22 +91,42 @@ export async function ensureSheet(orgId: string): Promise<string> {
 }
 
 /** Sheet tab names: max 100 chars, none of []:*?/\ . */
-const tabName = (title: string, jobId: string) => `${title.replace(/[[\]:*?/\\]/g, " ").trim().slice(0, 80) || "Job"} (${jobId.slice(0, 4)})`;
+const tabName = (title: string, jobId: string) =>
+  `${
+    title
+      .replace(/[[\]:*?/\\]/g, " ")
+      .trim()
+      .slice(0, 80) || "Job"
+  } (${jobId.slice(0, 4)})`;
 const a1 = (tab: string, range: string) => encodeURIComponent(`'${tab.replace(/'/g, "''")}'!${range}`);
 
 /** One tab per job, with a header row. */
 async function ensureTab(orgId: string, sheetId: string, jobId: string, jobTitle: string) {
   const cfg = await connectionConfig(orgId, "google");
   const tabs = { ...((cfg.sheet_tabs ?? {}) as Record<string, string>) };
-  const meta = await gjson<{ sheets?: { properties: { title: string } }[] }>(orgId, "google", `${SHEETS}/${sheetId}?fields=sheets.properties.title`);
-  const existing = new Set((meta.sheets ?? []).map((s) => s.properties.title));
+  const meta = await gjson<{ sheets?: { properties: { title: string; sheetId: number } }[] }>(
+    orgId,
+    "google",
+    `${SHEETS}/${sheetId}?fields=sheets.properties.title,sheets.properties.sheetId`,
+  );
+  const sheets = meta.sheets ?? [];
+  const existing = new Set(sheets.map((s) => s.properties.title));
   if (tabs[jobId] && existing.has(tabs[jobId])) return tabs[jobId];
   const name = tabName(jobTitle, jobId);
   if (!existing.has(name)) {
+    // A new spreadsheet comes with one empty default tab ("Sheet1"). The first job tab replaces it,
+    // so the sheet opens on applicants rather than a blank page.
+    const jobTabs = new Set(Object.values(tabs));
+    const blank = sheets.length === 1 && !jobTabs.has(sheets[0].properties.title) ? sheets[0].properties.sheetId : null;
     await gjson(orgId, "google", `${SHEETS}/${sheetId}:batchUpdate`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ requests: [{ addSheet: { properties: { title: name, gridProperties: { frozenRowCount: 1 } } } }] }),
+      body: JSON.stringify({
+        requests: [
+          { addSheet: { properties: { title: name, index: 0, gridProperties: { frozenRowCount: 1 } } } },
+          ...(blank !== null ? [{ deleteSheet: { sheetId: blank } }] : []),
+        ],
+      }),
     });
     await gjson(orgId, "google", `${SHEETS}/${sheetId}/values/${a1(name, "A1:I1")}?valueInputOption=RAW`, {
       method: "PUT",
@@ -172,7 +192,13 @@ export async function appendApplicantRow(orgId: string, row: ApplicantRow) {
 }
 
 /** Updates the interview score / status / CV link on an applicant's existing row. Returns false if no row. */
-export async function updateApplicantRow(orgId: string, jobId: string, jobTitle: string, applicationId: string, patch: { interviewScore?: number | null; status?: string; cvLink?: string }) {
+export async function updateApplicantRow(
+  orgId: string,
+  jobId: string,
+  jobTitle: string,
+  applicationId: string,
+  patch: { interviewScore?: number | null; status?: string; cvLink?: string },
+) {
   const sheetId = await ensureSheet(orgId);
   const tab = await ensureTab(orgId, sheetId, jobId, jobTitle);
   const at = await findRow(orgId, sheetId, tab, applicationId);
@@ -192,10 +218,7 @@ export async function updateApplicantRow(orgId: string, jobId: string, jobTitle:
 }
 
 /** Creates an event with a Google Meet link on the employer's connected Google calendar and invites the attendees. */
-export async function createCalendarEvent(
-  orgId: string,
-  e: { summary: string; description?: string; start: string; end: string; attendees: string[]; timeZone?: string },
-) {
+export async function createCalendarEvent(orgId: string, e: { summary: string; description?: string; start: string; end: string; attendees: string[]; timeZone?: string }) {
   const ev = await gjson<{ id: string; htmlLink: string; hangoutLink?: string }>(
     orgId,
     "calendar",
